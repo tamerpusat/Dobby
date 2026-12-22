@@ -1,6 +1,12 @@
 # Dobby
 
-Masaüstünde yaşayan bir sfenks kedisi. Ekranın altında dolaşır, oturur, esner, gerinir, yalanır, evinde uyur, arada imlecini avlar.
+**Bilgisayarında yaşayan bir kedi.** Ekranının altında dolaşır, oturur, esner, gerinir, patisini yalar, imlecini avlar. Yorulunca pelüş evine girip uyur.
+
+![Dobby evinde ve dışarıda](resim/dobby.gif)
+
+Dobby gerçek bir sfenks kedisiydi. Bu projedeki her şey ondan geliyor: mavi gözleri, burnunun yanındaki beyaz leke, renkli kazağı, elle örülmüş yeleği ve kapısından başını uzattığı evi. Program onun anısına yapıldı.
+
+Kendi kedini de ekleyebilirsin. Birkaç fotoğrafını seçmen yeter, o da senin masaüstünde yaşamaya başlar.
 
 ![Dobby'nin gerçekçi ve pixel art hâlleri](resim/dobby.png)
 
@@ -25,13 +31,31 @@ Dobby gelir ve bilgisayar her açıldığında kendisi yeniden gelir. Yönetici 
 - **Tıkla:** sevilir.
 - **Tut ve taşı:** Dobby'yi de evini de istediğin yere koyabilirsin.
 - **Evine tıkla:** içeri girip uyur.
-- **Sağ tıkla:** ödül ver, uyut, evine gönder, imleci kovalat, kıyafetini, boyutunu ve görünümünü (gerçekçi, pixel art ya da piksel) seç. Mac'te aynı menü yukarıdaki 🐾 simgesinde de var.
+- **İmlecini yaklaştır:** gözleriyle takip eder, bazen pusup üstüne atlar.
+- **Sağ tıkla:** ödül ver, uyut, evine gönder, imleci kovalat. Mac'te aynı menü yukarıdaki 🐾 simgesinde de var.
 
-## Kendi kedin
+Sağ tık menüsünden seçebileceklerin:
 
-Sağ tıkla, **Kedi > Yeni kedi…** de. Birkaç fotoğraf ya da video seç (Windows'ta şimdilik yalnızca fotoğraf). Dobby renkleri ve deseni fotoğraftan tahmin eder, sen düzeltirsin: tüy uzunluğu, desen, kulaklar, göz ve burun rengi, kıyafet, adı. **Kaydet ve çiz** deyince bütün hareketleri senin bilgisayarında çizilir, bu birkaç dakika sürer. Fotoğrafların hiçbir yere gönderilmez.
+- **Görünüm:** gerçekçi, pixel art ya da piksel
+- **Kıyafet:** renkli kazak, çizgili yelek, haki yelek, "Annemin ördüğü"
+- **Boyut:** küçük, orta, büyük
 
-Yaptığın kediler listede kalır, istediğini seçebilirsin. Dobby hep listenin başındadır.
+## Kendi kedini ekle
+
+![Başka kediler: tekir, üç renkli, smokin, siyam ve sarı](resim/kediler.png)
+
+1. Dobby'ye ya da evine sağ tıkla, **Kedi > Yeni kedi…** de.
+2. Kedinin birkaç fotoğrafını seç. Mac'te ve Linux'ta video da olur (Linux'ta ffmpeg gerekir).
+3. Program renkleri ve deseni fotoğraftan tahmin eder. Tüy uzunluğunu, deseni, kulakları, göz ve burun rengini, kıyafetini ve adını sen düzeltirsin. Fotoğrafa tıklarsan rengi oradan alır.
+4. **Kaydet ve çiz** de. Bütün hareketleri senin bilgisayarında çizilir, bu birkaç dakika sürer.
+
+**En iyi sonuç için** kedinin tamamının göründüğü, aydınlık ve sade arka planlı fotoğraflar seç.
+
+**Birebir kopyası değil, ona benzeyen bir kedi çıkar.** Program tüyünü, desenini ve renklerini alır, yüz hatlarını kopyalamaz.
+
+**Fotoğrafların bilgisayarından çıkmaz.** Hiçbir yere gönderilmez, her şey sende çizilir.
+
+İstediğin kadar kedi ekleyebilirsin, hepsi listede kalır. Dobby hep listenin başındadır.
 
 Menüler Türkçe bilgisayarda Türkçe, diğerlerinde İngilizce açılır.
 
@@ -68,9 +92,9 @@ $env:DOBBY='kaldir'; irm https://raw.githubusercontent.com/tamerpusat/Dobby/main
 ## Kendin derlemek istersen
 
 ```bash
-./mac/derle.sh 1.0.0        # Xcode komut satırı araçları
-./linux/derle.sh 1.0.0      # gcc, pkg-config, libgtk-3-dev
-./windows/derle.sh 1.0.0    # mono-devel, gcc-mingw-w64-x86-64
+./mac/derle.sh 2.0.1        # Xcode komut satırı araçları
+./linux/derle.sh 2.0.1      # gcc, pkg-config, libgtk-3-dev
+./windows/derle.sh 2.0.1    # mono-devel, gcc-mingw-w64-x86-64
 ```
 
 `v1.2.3` gibi bir etiket gönderince GitHub üç sürümü de derler, dener ve yayınlar.
