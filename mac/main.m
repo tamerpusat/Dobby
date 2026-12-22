@@ -226,6 +226,7 @@ static int saatKac(void) { time_t t = time(NULL); struct tm m; localtime_r(&t, &
 - (void)soyle:(NSString *)baslik ayrinti:(NSString *)a { [NSApp activateIgnoringOtherApps:YES]; NSAlert *u = [[NSAlert new] autorelease]; [u setMessageText:D(baslik)]; [u setInformativeText:D(a)]; [u addButtonWithTitle:D(@"Tamam")]; [u runModal]; }
 - (void)kur { kuruluyor = YES; [NSThread detachNewThreadSelector:@selector(kurArkada) toTarget:self withObject:nil]; }
 - (void)kurArkada {   // betik Dobby'yi kapatıp yenisini açar; kendi oturumunda çalışır ki onunla birlikte kapanmasın
+  unsetenv("DOBBY_DENEME");   // yeni açılan Dobby denemeyi tekrarlamasın
   NSAutoreleasePool *h = [NSAutoreleasePool new]; NSString *yol = [[NSBundle mainBundle] pathForResource:@"kur" ofType:@"sh"], *kayit = [NSTemporaryDirectory() stringByAppendingPathComponent:@"dobby-guncelleme.txt"]; pid_t p = 0; int d = 1;
 #ifndef GNUSTEP
   if (yol) {

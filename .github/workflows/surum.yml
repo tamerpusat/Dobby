@@ -1,23 +1,121 @@
 name: Dobby
-on: { push: { branches: [deneme] } }
-permissions: { contents: write }
+on: { push: { branches: [deneme], tags: ['v*'] }, workflow_dispatch: {} }
+permissions: { contents: read }
+env: { S: "${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.0.0' }}" }
 jobs:
   mac:
-    runs-on: macos-15-intel
-    timeout-minutes: 30
+    runs-on: macos-15-intel   # iki işlemci için de derler; Apple işlemcili makinelerde sıra çok uzun olabiliyor
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - run: ./mac/derle.sh 0.0.0 && cd cikti && shasum -a 256 Dobby-mac.zip > Dobby-mac.zip.sha256 && echo 9.9.9 > surum.txt
-      - run: |
-          set +e; mkdir -p ekran; export DOBBY_KAYNAK="file://$PWD/cikti"; L=~/Library/LaunchAgents/io.github.tamerpusat.dobby.plist; bak() { echo "$1 $(date +%T) [$(pgrep -lx Dobby | tr '\n' ' ')] kediyap $(pgrep -x kediyap | wc -l) $(ps -axo pid,ppid,lstart,command | grep 'MacOS/Dobby' | grep -v grep | tr -s ' ' | cut -c1-90 | tr '\n' '|')" | tee -a ekran/ps.txt; }
-          cat kur.sh | bash; sleep 8; bak kurulum; pkill -x Dobby; sleep 1; bak kapandi
-          launchctl setenv DOBBY_KAYNAK "$DOBBY_KAYNAK"; launchctl setenv DOBBY_DENEME guncelle; launchctl bootstrap "gui/$(id -u)" $L; sleep 1.5; launchctl unsetenv DOBBY_DENEME; bak acilis; sleep 21; bak guncellendi; launchctl unsetenv DOBBY_KAYNAK
-          launchctl print gui/$(id -u)/io.github.tamerpusat.dobby | grep -E "state|runs|last exit|pid" | tee -a ekran/ps.txt
-          pkill -x Dobby; echo "pkill $?"; for i in 1 2 3 4 5 6 7 8; do sleep .5; bak "sonra$i"; done
-          ~/Applications/Dobby.app/Contents/MacOS/kediyap onizle "tuy=1 desen=2 kulak=.74 k1=a08a70 k2=3d3128 goz=9aa84a burun=b9736a" 3 watch 4 /tmp/kedi.png 2; bak onizle
-          DOBBY_HIZLI=1 DOBBY_FOTO=/tmp/kedi.png DOBBY_DENEME=kediDene ~/Applications/Dobby.app/Contents/MacOS/Dobby > ekran/cikti.txt 2>&1 & P=$!; echo "P=$P" | tee -a ekran/ps.txt
-          for i in $(seq 1 10); do sleep 3; bak "a$i"; screencapture -x ekran/a$i.png; done; kill -0 $P; echo "yasiyor mu $?" | tee -a ekran/ps.txt; ls ~/Library/Logs/DiagnosticReports | tee ekran/rapor.txt; cat ekran/cikti.txt
-      - if: always()
-        env: { GH_TOKEN: '${{ github.token }}' }
+      - name: Davranış denemesi
+        run: clang -O2 -Wall -o /tmp/dene ortak/beyin_test.c ortak/beyin.c && /tmp/dene
+      - name: Derle
         run: |
-          cd ekran; git init -q -b deneme-ekran; git add -A; git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm ekranlar; git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" deneme-ekran
+          ./mac/derle.sh "${S#v}"; cd cikti && shasum -a 256 Dobby-mac.zip > Dobby-mac.zip.sha256
+      - name: Gerçek bir Mac'te aç ve bak
+        run: |
+          mkdir -p ekran; sw_vers; lipo -info cikti/Dobby.app/Contents/MacOS/Dobby
+          for k in sev evine uyut saldir; do
+            DOBBY_DENEME=$k cikti/Dobby.app/Contents/MacOS/Dobby > ekran/$k.txt 2>&1 & P=$!
+            for i in 1 2 3 4; do sleep 5; screencapture -x ekran/$k-$i.png || true; done
+            ps -o rss=,%cpu= -p $P | tee ekran/$k-yuk.txt; kill $P; wait $P 2>/dev/null || true
+          done
+      - name: Kurulum komutunu dene
+        run: |
+          echo 9.9.9 > cikti/surum.txt; rm -f ~/Library/LaunchAgents/io.github.tamerpusat.dobby.plist; defaults delete io.github.tamerpusat.dobby || true
+          export DOBBY_KAYNAK="file://$PWD/cikti"
+          cat kur.sh | bash; sleep 8; screencapture -x ekran/kurulum.png || true
+          pgrep -x Dobby; plutil -lint ~/Library/LaunchAgents/io.github.tamerpusat.dobby.plist; cat ~/Library/LaunchAgents/io.github.tamerpusat.dobby.plist
+          cat kur.sh | bash; sleep 5; test "$(pgrep -x Dobby | wc -l)" -eq 1          # ikinci kez kurmak da sorunsuz olmalı
+          pkill -x Dobby; sleep 1                                                        # oturum açılışını taklit et
+          launchctl setenv DOBBY_KAYNAK "$DOBBY_KAYNAK"; launchctl setenv DOBBY_DENEME guncelle                 # hem oturum açılışı, hem menüdeki Güncelle
+          launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/io.github.tamerpusat.dobby.plist; sleep 1.5; P=$(pgrep -x Dobby); launchctl unsetenv DOBBY_DENEME; sleep 1; screencapture -x ekran/isik.png || true
+          sleep 20; cat "$TMPDIR/dobby-guncelleme.txt"; Y=$(pgrep -x Dobby); echo "eski $P yeni $Y"; test -n "$Y"; test "$P" != "$Y"; screencapture -x ekran/guncellendi.png || true; launchctl unsetenv DOBBY_KAYNAK
+          pkill -x Dobby; sleep 1; ~/Applications/Dobby.app/Contents/MacOS/kediyap onizle "tuy=1 desen=2 kulak=.74 k1=a08a70 k2=3d3128 goz=9aa84a burun=b9736a" 3 watch 4 /tmp/kedi.png 2   # kendi kedin: baştan sona
+          K=~/Library/Application\ Support/Dobby/Kediler; DOBBY_HIZLI=1 DOBBY_FOTO=/tmp/kedi.png DOBBY_DENEME=kediDene ~/Applications/Dobby.app/Contents/MacOS/Dobby & sleep 11; screencapture -x ekran/kendi-kedin.png || true; for i in $(seq 1 60); do ls "$K"/*/kareler.txt > /dev/null 2>&1 && break; sleep 8; done; sleep 9; screencapture -x ekran/kedi.png || true; test "$(cat "$K"/*/kareler.txt | wc -l)" -eq 98
+          cat kur.sh | bash -s kaldir; sleep 1; ! pgrep -x Dobby; test ! -e ~/Applications/Dobby.app; test ! -e ~/Library/LaunchAgents/io.github.tamerpusat.dobby.plist
+      - { uses: actions/upload-artifact@v4, if: always(), with: { name: ekran-mac, path: ekran } }
+      - { uses: actions/upload-artifact@v4, with: { name: Dobby-mac, path: cikti/Dobby-mac.zip* } }
+
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends libgtk-3-dev xvfb openbox picom imagemagick
+      - name: Derle
+        run: ./linux/derle.sh "${S#v}" && cd cikti && sha256sum Dobby-linux.tar.gz > Dobby-linux.tar.gz.sha256
+      - name: Kurulum komutunu dene
+        run: |
+          echo 9.9.9 > cikti/surum.txt; mkdir -p ekran; export DISPLAY=:9 DOBBY_KAYNAK="file://$PWD/cikti"
+          Xvfb :9 -screen 0 1600x900x24 & sleep 2; openbox & picom --backend xrender --config /dev/null & sleep 2
+          cat kur.sh | bash; sleep 8; pgrep -x dobby; import -window root ekran/kurulum.png; cat ~/.config/autostart/dobby.desktop
+          cat kur.sh | bash; sleep 5; test "$(pgrep -x dobby | wc -l)" -eq 1
+          pkill -x dobby; sleep 1; DOBBY_DENEME=guncelle ~/.local/share/dobby/dobby & P=$!; sleep 15; Y=$(pgrep -x dobby); echo "eski $P yeni $Y"; test -n "$Y"; test "$P" != "$Y"; import -window root ekran/guncellendi.png
+          pkill -x dobby; sleep 1; ~/.local/share/dobby/kediyap onizle "tuy=1 desen=2 kulak=.74 k1=a08a70 k2=3d3128 goz=9aa84a burun=b9736a" 3 watch 4 /tmp/kedi.png 2
+          LANGUAGE=tr DOBBY_HIZLI=1 DOBBY_FOTO=/tmp/kedi.png DOBBY_DENEME=kediDene ~/.local/share/dobby/dobby & sleep 11; import -window root ekran/kendi-kedin.png; for i in $(seq 1 60); do ls ~/.local/share/dobby-kediler/*/kareler.txt > /dev/null 2>&1 && break; sleep 8; done; sleep 9; import -window root ekran/kedi.png; test "$(cat ~/.local/share/dobby-kediler/*/kareler.txt | wc -l)" -eq 98
+          cat kur.sh | bash -s kaldir; sleep 1; ! pgrep -x dobby; test ! -e ~/.local/share/dobby; test ! -e ~/.config/autostart/dobby.desktop
+      - { uses: actions/upload-artifact@v4, if: always(), with: { name: ekran-linux, path: ekran } }
+      - { uses: actions/upload-artifact@v4, with: { name: Dobby-linux, path: cikti/Dobby-linux.tar.gz* } }
+
+  windows-derle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends mono-mcs mono-devel gcc-mingw-w64-x86-64
+      - run: ./windows/derle.sh "${S#v}" && cd cikti && sha256sum Dobby.exe > Dobby.exe.sha256
+      - { uses: actions/upload-artifact@v4, with: { name: Dobby-windows, path: cikti/Dobby.exe* } }
+
+  windows:
+    runs-on: windows-latest
+    needs: windows-derle
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - { uses: actions/download-artifact@v4, with: { name: Dobby-windows, path: cikti } }
+      - name: Kurulum komutunu dene
+        shell: powershell
+        run: |
+          function Cek($ad) { Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $r = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($r); $g.CopyFromScreen(0, 0, 0, 0, $r.Size); $r.Save("$PWD\ekran\$ad.png") }
+          New-Item ekran -ItemType Directory | Out-Null
+          '9.9.9' | Set-Content cikti\surum.txt -Encoding ascii; $sunucu = Start-Process python -ArgumentList '-m', 'http.server', '8123', '--directory', 'cikti' -PassThru -WindowStyle Hidden; Start-Sleep 3
+          $env:DOBBY_KAYNAK = 'http://localhost:8123'
+          Get-Content kur.ps1 -Raw | iex; Start-Sleep 12; Cek 'kurulum-1'; Start-Sleep 8; Cek 'kurulum-2'
+          $p = Get-Process Dobby; "Bellek: $([int]($p.WorkingSet64 / 1MB)) MB"; Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name Dobby
+          Get-Content kur.ps1 -Raw | iex; Start-Sleep 5; if (@(Get-Process Dobby).Count -ne 1) { throw 'ikinci kurulumda sorun var' }
+          Get-Process Dobby | Stop-Process; Start-Sleep 1; $env:DOBBY_DENEME = 'guncelle'; $eski = Start-Process "$env:LOCALAPPDATA\Dobby\Dobby.exe" -PassThru; Start-Sleep 25; $env:DOBBY_DENEME = $null
+          $yeni = @(Get-Process Dobby); "eski $($eski.Id) yeni $($yeni.Id)"; if ($yeni.Count -ne 1 -or $yeni[0].Id -eq $eski.Id) { throw 'guncellenmedi' }; Cek 'guncellendi'
+          Get-Process Dobby | Stop-Process; Start-Sleep 1; $env:DOBBY_HIZLI = '1'; $env:DOBBY_DENEME = 'yeniKedi'; Start-Process "$env:LOCALAPPDATA\Dobby\Dobby.exe"; Start-Sleep 9; Get-Process Dobby | Stop-Process; Start-Sleep 1
+          & "$env:LOCALAPPDATA\Dobby\kediyap.exe" onizle 'tuy=1 desen=2 kulak=.74 k1=a08a70 k2=3d3128 goz=9aa84a burun=b9736a' 3 watch 4 "$PWD\kedi.png" 2; $env:DOBBY_FOTO = "$PWD\kedi.png"; $env:DOBBY_DENEME = 'kediDene'; Start-Process "$env:LOCALAPPDATA\Dobby\Dobby.exe"; Start-Sleep 11; Cek 'kendi-kedin'
+          foreach ($i in 1..60) { if (Test-Path "$env:LOCALAPPDATA\Dobby\Kediler\*\kareler.txt") { break }; Start-Sleep 8 }; Start-Sleep 9; Cek 'kedi'; if (@(Get-Content "$env:LOCALAPPDATA\Dobby\Kediler\*\kareler.txt").Count -ne 98) { throw 'kedi cizilmedi' }; $env:DOBBY_DENEME = $null
+          $env:DOBBY = 'kaldir'; Get-Content kur.ps1 -Raw | iex; Start-Sleep 1
+          if (Get-Process Dobby -ErrorAction SilentlyContinue) { throw 'kapanmadi' }; if (Test-Path "$env:LOCALAPPDATA\Dobby") { throw 'silinmedi' }
+          Stop-Process $sunucu.Id
+      - { uses: actions/upload-artifact@v4, if: always(), with: { name: ekran-windows, path: ekran } }
+
+  ekranlar:   # yalnızca deneme dalında
+    if: always() && github.ref == 'refs/heads/deneme'
+    needs: [mac, linux, windows]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - { uses: actions/download-artifact@v4, with: { pattern: ekran-*, path: ekranlar } }
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd ekranlar; git init -q -b deneme-ekran; git add -A; git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm ekranlar
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" deneme-ekran
+
+  yayinla:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [mac, linux, windows]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - { uses: actions/download-artifact@v4, with: { pattern: Dobby-*, merge-multiple: true, path: dosyalar } }
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd dosyalar; for f in *.sha256; do sha256sum -c "$f"; done; echo "${GITHUB_REF_NAME#v}" > surum.txt; ls -la
+          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "Dobby ${GITHUB_REF_NAME#v}" --notes "Mac, Windows ve Linux sürümleri. Kurulum için README'deki tek satırlık komut yeter."
+          gh release upload "$GITHUB_REF_NAME" ./* -R "$GITHUB_REPOSITORY" --clobber
