@@ -62,7 +62,8 @@ int main(int ac, char **av) {
   const char *kls = av[4]; int parca = atoi(av[5]), toplam = atoi(av[6]), sira = 0; char yol[1024], bas[128]; snprintf(yol, sizeof yol, "%s/parca-%d.txt", kls, parca); FILE *liste = fopen(yol, "w"); snprintf(yol, sizeof yol, "%s/ilerleme-%d", kls, parca); FILE *iler = fopen(yol, "w"); if (!liste || !iler) return 1; paletYap(I, Z);
   for (int h = 0; h < HSAY; h++) for (int y = 1; y > -2; y -= 2) {
     if (y < 0 && (HAREKET[h].ev || !strcmp(HAREKET[h].ad, "turn"))) continue; if (sira++ % toplam != parca) continue; int ev = HAREKET[h].ev, n = HAREKET[h].n, W = ev ? EE : KE, H = ev ? EB : KB, px = ev ? EE / 2 : (int)lroundf(KE / 2 - KX * y * OLCEK), py = H - (ev ? ET : KT); u8 *f[32], *g[32]; char yn = y > 0 ? 'r' : 'l';
-    for (int i = 0; i < n; i++) { f[i] = malloc(W * H * 4); g[i] = malloc(W / P * (H / P) * 4); kare(h, i, y, 3, f[i], Z); pikselle(f[i], W, H, g[i]); fputc('.', iler); fflush(iler); }
+    for (int i = 0; i < n; i++) { f[i] = malloc(W * H * 4); g[i] = malloc(W / P * (H / P) * 4); if (i && getenv("DOBBY_HIZLI")) memcpy(f[i], f[0], W * H * 4); else kare(h, i, y, getenv("DOBBY_HIZLI") ? 1 : 3, f[i], Z);   // DOBBY_HIZLI: denemeler için, her hareketin tek karesi
+      pikselle(f[i], W, H, g[i]); fputc('.', iler); fflush(iler); }
     snprintf(yol, sizeof yol, "%s/gercekci/%s_%c.png", kls, HAREKET[h].ad, yn); snprintf(bas, sizeof bas, "gercekci %s %c %d %d %d", HAREKET[h].ad, yn, n, HAREKET[h].fps, HAREKET[h].dongu); if (!yapistir(f, n, W, H, px, py, 2, yol, liste, bas)) return 1;
     snprintf(yol, sizeof yol, "%s/piksel/%s_%c.png", kls, HAREKET[h].ad, yn); memcpy(bas, "piksel  ", 6); snprintf(bas, sizeof bas, "piksel %s %c %d %d %d", HAREKET[h].ad, yn, n, HAREKET[h].fps, HAREKET[h].dongu); if (!yapistir(g, n, W / P, H / P, (int)lroundf(px / (float)P), (int)lroundf(py / (float)P), 0, yol, liste, bas)) return 1;
     for (int i = 0; i < n; i++) { free(f[i]); free(g[i]); } fflush(liste);
