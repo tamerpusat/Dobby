@@ -41,7 +41,7 @@ jobs:
           launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/io.github.tamerpusat.dobby.plist; sleep 1.5; P=$(pgrep -x Dobby); launchctl unsetenv DOBBY_DENEME; sleep 1; screencapture -x ekran/isik.png || true
           sleep 20; cat "$TMPDIR/dobby-guncelleme.txt"; Y=$(pgrep -x Dobby); echo "eski $P yeni $Y"; test -n "$Y"; test "$P" != "$Y"; screencapture -x ekran/guncellendi.png || true; launchctl unsetenv DOBBY_KAYNAK
           pkill -x Dobby; sleep 1; ~/Applications/Dobby.app/Contents/MacOS/kediyap onizle "tuy=1 desen=2 kulak=.74 k1=a08a70 k2=3d3128 goz=9aa84a burun=b9736a" 3 watch 4 /tmp/kedi.png 2   # kendi kedin: baştan sona
-          K=~/Library/Application\ Support/Dobby/Kediler; DOBBY_HIZLI=1 DOBBY_FOTO=/tmp/kedi.png DOBBY_DENEME=kediDene ~/Applications/Dobby.app/Contents/MacOS/Dobby & sleep 11; screencapture -x ekran/kendi-kedin.png || true; for i in $(seq 1 60); do ls "$K"/*/kareler.txt > /dev/null 2>&1 && break; sleep 8; done; sleep 9; screencapture -x ekran/kedi.png || true; test "$(cat "$K"/*/kareler.txt | wc -l)" -eq 156
+          K=~/Library/Application\ Support/Dobby/Kediler; DOBBY_HIZLI=1 DOBBY_FOTO=/tmp/kedi.png DOBBY_DENEME=kediDene ~/Applications/Dobby.app/Contents/MacOS/Dobby & sleep 11; screencapture -x ekran/kendi-kedin.png || true; for i in $(seq 1 60); do ls "$K"/*/kareler.txt > /dev/null 2>&1 && break; sleep 8; done; sleep 9; screencapture -x ekran/kedi.png || true; test "$(cat "$K"/*/kareler.txt | wc -l)" -eq 156; defaults read io.github.tamerpusat.dobby kedi | grep -E '^[0-9]+$'
           cat kur.sh | bash -s kaldir; sleep 1; ! pgrep -x Dobby; test ! -e ~/Applications/Dobby.app; test ! -e ~/Library/LaunchAgents/io.github.tamerpusat.dobby.plist
       - { uses: actions/upload-artifact@v4, if: always(), with: { name: ekran-mac, path: ekran } }
       - { uses: actions/upload-artifact@v4, with: { name: Dobby-mac, path: cikti/Dobby-mac.zip* } }
@@ -62,7 +62,7 @@ jobs:
           cat kur.sh | bash; sleep 5; test "$(pgrep -x dobby | wc -l)" -eq 1
           pkill -x dobby; sleep 1; DOBBY_DENEME=guncelle ~/.local/share/dobby/dobby & P=$!; sleep 15; Y=$(pgrep -x dobby); echo "eski $P yeni $Y"; test -n "$Y"; test "$P" != "$Y"; import -window root ekran/guncellendi.png
           pkill -x dobby; sleep 1; ~/.local/share/dobby/kediyap onizle "tuy=1 desen=2 kulak=.74 k1=a08a70 k2=3d3128 goz=9aa84a burun=b9736a" 3 watch 4 /tmp/kedi.png 2
-          LANGUAGE=tr DOBBY_HIZLI=1 DOBBY_FOTO=/tmp/kedi.png DOBBY_DENEME=kediDene ~/.local/share/dobby/dobby & sleep 11; import -window root ekran/kendi-kedin.png; for i in $(seq 1 60); do ls ~/.local/share/dobby-kediler/*/kareler.txt > /dev/null 2>&1 && break; sleep 8; done; sleep 9; import -window root ekran/kedi.png; test "$(cat ~/.local/share/dobby-kediler/*/kareler.txt | wc -l)" -eq 156
+          LANGUAGE=tr DOBBY_HIZLI=1 DOBBY_FOTO=/tmp/kedi.png DOBBY_DENEME=kediDene ~/.local/share/dobby/dobby & sleep 11; import -window root ekran/kendi-kedin.png; for i in $(seq 1 60); do ls ~/.local/share/dobby-kediler/*/kareler.txt > /dev/null 2>&1 && break; sleep 8; done; sleep 9; import -window root ekran/kedi.png; test "$(cat ~/.local/share/dobby-kediler/*/kareler.txt | wc -l)" -eq 156; grep -E '^kedi=[0-9]+' ~/.config/dobby/ayarlar
           cat kur.sh | bash -s kaldir; sleep 1; ! pgrep -x dobby; test ! -e ~/.local/share/dobby; test ! -e ~/.config/autostart/dobby.desktop
       - { uses: actions/upload-artifact@v4, if: always(), with: { name: ekran-linux, path: ekran } }
       - { uses: actions/upload-artifact@v4, with: { name: Dobby-linux, path: cikti/Dobby-linux.tar.gz* } }
@@ -97,7 +97,7 @@ jobs:
           $yeni = @(Get-Process Dobby); "eski $($eski.Id) yeni $($yeni.Id)"; if ($yeni.Count -ne 1 -or $yeni[0].Id -eq $eski.Id) { throw 'guncellenmedi' }; Cek 'guncellendi'
           Get-Process Dobby | Stop-Process; Start-Sleep 1; $env:DOBBY_HIZLI = '1'; $env:DOBBY_DENEME = 'yeniKedi'; Start-Process "$env:LOCALAPPDATA\Dobby\Dobby.exe"; Start-Sleep 9; Get-Process Dobby | Stop-Process; Start-Sleep 1
           & "$env:LOCALAPPDATA\Dobby\kediyap.exe" onizle 'tuy=1 desen=2 kulak=.74 k1=a08a70 k2=3d3128 goz=9aa84a burun=b9736a' 3 watch 4 "$PWD\kedi.png" 2; $env:DOBBY_FOTO = "$PWD\kedi.png"; $env:DOBBY_DENEME = 'kediDene'; Start-Process "$env:LOCALAPPDATA\Dobby\Dobby.exe"; Start-Sleep 11; Cek 'kendi-kedin'
-          foreach ($i in 1..60) { if (Test-Path "$env:LOCALAPPDATA\Dobby\Kediler\*\kareler.txt") { break }; Start-Sleep 8 }; Start-Sleep 9; Cek 'kedi'; if (@(Get-Content "$env:LOCALAPPDATA\Dobby\Kediler\*\kareler.txt").Count -ne 156) { throw 'kedi cizilmedi' }; $env:DOBBY_DENEME = $null
+          foreach ($i in 1..60) { if (Test-Path "$env:LOCALAPPDATA\Dobby\Kediler\*\kareler.txt") { break }; Start-Sleep 8 }; Start-Sleep 9; Cek 'kedi'; if (@(Get-Content "$env:LOCALAPPDATA\Dobby\Kediler\*\kareler.txt").Count -ne 156) { throw 'kedi cizilmedi' }; if (-not (Select-String -Path "$env:APPDATA\Dobby\ayarlar.txt" -Pattern '^kedi=\d+' -Quiet)) { throw 'yeni kedi secilmedi' }; $env:DOBBY_DENEME = $null
           $env:DOBBY = 'kaldir'; Get-Content kur.ps1 -Raw | iex; Start-Sleep 1
           if (Get-Process Dobby -ErrorAction SilentlyContinue) { throw 'kapanmadi' }; if (Test-Path "$env:LOCALAPPDATA\Dobby") { throw 'silinmedi' }
           Stop-Process $sunucu.Id
