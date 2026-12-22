@@ -9,11 +9,14 @@ jobs:
       - uses: actions/checkout@v4
       - run: ./mac/derle.sh 0.0.0 && cd cikti && shasum -a 256 Dobby-mac.zip > Dobby-mac.zip.sha256 && echo 9.9.9 > surum.txt
       - run: |
-          set +e; mkdir -p ekran; export DOBBY_KAYNAK="file://$PWD/cikti"; cat kur.sh | bash; sleep 6; pkill -x Dobby; sleep 1
-          time ~/Applications/Dobby.app/Contents/MacOS/kediyap onizle "tuy=1 desen=2 kulak=.74 k1=a08a70 k2=3d3128 goz=9aa84a burun=b9736a" 3 watch 4 /tmp/kedi.png 2; ls -la /tmp/kedi.png
-          DOBBY_HIZLI=1 DOBBY_FOTO=/tmp/kedi.png DOBBY_DENEME=kediDene ~/Applications/Dobby.app/Contents/MacOS/Dobby > ekran/cikti.txt 2>&1 & P=$!
-          for i in $(seq 1 16); do sleep 3; echo "$i $(date +%T) P=$P $(pgrep -lx Dobby | tr '\n' ' ') $(pgrep -x kediyap | wc -l)" | tee -a ekran/ps.txt; screencapture -x ekran/a$i.png; done
-          sample $P 2 -file ekran/ornek.txt; ls -la ~/Library/Logs/DiagnosticReports | tee ekran/rapor.txt; cp ~/Library/Logs/DiagnosticReports/Dobby* ekran/; ls -laR ~/Library/Application\ Support/Dobby | head -40 | tee ekran/klasor.txt; cat ekran/cikti.txt
+          set +e; mkdir -p ekran; export DOBBY_KAYNAK="file://$PWD/cikti"; L=~/Library/LaunchAgents/io.github.tamerpusat.dobby.plist; bak() { echo "$1 $(date +%T) [$(pgrep -lx Dobby | tr '\n' ' ')] kediyap $(pgrep -x kediyap | wc -l) $(ps -axo pid,ppid,lstart,command | grep 'MacOS/Dobby' | grep -v grep | tr -s ' ' | cut -c1-90 | tr '\n' '|')" | tee -a ekran/ps.txt; }
+          cat kur.sh | bash; sleep 8; bak kurulum; pkill -x Dobby; sleep 1; bak kapandi
+          launchctl setenv DOBBY_KAYNAK "$DOBBY_KAYNAK"; launchctl setenv DOBBY_DENEME guncelle; launchctl bootstrap "gui/$(id -u)" $L; sleep 1.5; launchctl unsetenv DOBBY_DENEME; bak acilis; sleep 21; bak guncellendi; launchctl unsetenv DOBBY_KAYNAK
+          launchctl print gui/$(id -u)/io.github.tamerpusat.dobby | grep -E "state|runs|last exit|pid" | tee -a ekran/ps.txt
+          pkill -x Dobby; echo "pkill $?"; for i in 1 2 3 4 5 6 7 8; do sleep .5; bak "sonra$i"; done
+          ~/Applications/Dobby.app/Contents/MacOS/kediyap onizle "tuy=1 desen=2 kulak=.74 k1=a08a70 k2=3d3128 goz=9aa84a burun=b9736a" 3 watch 4 /tmp/kedi.png 2; bak onizle
+          DOBBY_HIZLI=1 DOBBY_FOTO=/tmp/kedi.png DOBBY_DENEME=kediDene ~/Applications/Dobby.app/Contents/MacOS/Dobby > ekran/cikti.txt 2>&1 & P=$!; echo "P=$P" | tee -a ekran/ps.txt
+          for i in $(seq 1 10); do sleep 3; bak "a$i"; screencapture -x ekran/a$i.png; done; kill -0 $P; echo "yasiyor mu $?" | tee -a ekran/ps.txt; ls ~/Library/Logs/DiagnosticReports | tee ekran/rapor.txt; cat ekran/cikti.txt
       - if: always()
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
