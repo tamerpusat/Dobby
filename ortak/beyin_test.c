@@ -14,7 +14,7 @@ int main(void) {
     const char *once = b.klip; int onceNo = 0; double ox = b.x; bool elle = false;
     for (int i = 0; i < 144000; i++) {
       elle = false; int e = rand() % 9000; if (e == 0) beyin_sev(&b); if (e == 1) beyin_odul(&b); if (e == 2) beyin_uyut(&b); if (e == 3) beyin_evine(&b); if (e == 4) beyin_cagir(&b); if (e == 5) beyin_uyandir(&b); if (e == 7) beyin_saldir(&b); if (e == 6) { beyin_tut(&b); elle = true; } if (b.tutuluyor && e > 8800) { b.x = 100 + rand() % 1700; b.y = 400; beyin_birak(&b); elle = true; }
-      if (rand() % 4000 == 0) { b.fareVar = !b.fareVar; b.fareX = b.x + rand() % 600 - 300; b.fareY = 900; }
+      if (rand() % 4000 == 0) { b.fareVar = !b.fareVar; b.fareX = rand() % 3 ? b.x + rand() % 600 - 300 : rand() % 3000 - 600; b.fareY = 900; }
       beyin_adim(&b, .025); if (!(b.x >= 49 && b.x <= 1871) || (!b.tutuluyor && !b.dusuyor && (b.y > 1000.5 || b.y < 600))) { hata++; printf("ekran disi %f\n", b.x); }
       if (!elle && !b.tutuluyor && !b.dusuyor && b.durus != EVDE && strcmp(once, "hin") && fabs(b.x - ox) > (strcmp(b.klip, "leap") && strcmp(once, "leap") ? 8 : 40)) { hata++; printf("zipladi %s>%s %f %f\n", once, b.klip, ox, b.x); }
       if (b.no < 0 || b.no >= kare(b.klip)) { hata++; printf("kare %s %d\n", b.klip, b.no); }

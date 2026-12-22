@@ -89,7 +89,7 @@ namespace Dobby
             while (p < target) { if (p == Posture.Stand) Add("sitdown", 1, Posture.Sit); else if (p == Posture.Sit) Add("liedown", 1, Posture.Loaf); else Add("doze", 1, Posture.Sleep); p++; }
             while (p > target) { if (p == Posture.Sleep) Add("doze", 1, Posture.Loaf, true); else if (p == Posture.Loaf) Add("liedown", 1, Posture.Sit, true); else Add("sitdown", 1, Posture.Stand, true); p--; }
         }
-        void WalkTo(double x) { plan.Enqueue(new Step { Clip = "walk", Loops = int.MaxValue, After = Posture.Stand, WalkTo = x }); }
+        void WalkTo(double x) { plan.Enqueue(new Step { Clip = "walk", Loops = int.MaxValue, After = Posture.Stand, WalkTo = Math.Max(Left, Math.Min(Right, x)) }); }
 
         void Decide()
         {

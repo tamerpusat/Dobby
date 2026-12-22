@@ -15,7 +15,7 @@ static bool iceride(const Beyin *b) { return b->mesgul ? b->simdi.sonra == EVDE 
 // ---- plan ----
 static void ekle(Beyin *b, const char *klip, int tekrar, Durus sonra, bool ters) { if (b->planSayisi >= 64) return; Adim a = {klip, ters, tekrar, sonra, false, 0, 0, false, false}; b->plan[b->planSayisi++] = a; }
 static void son(Beyin *b, char ne) { if (b->planSayisi) b->plan[b->planSayisi - 1].bitince = ne; }
-static void yuru(Beyin *b, double x) { ekle(b, "walk", INT_MAX, AYAKTA, false); if (b->planSayisi) { b->plan[b->planSayisi - 1].yuru = true; b->plan[b->planSayisi - 1].hedef = x; } }
+static void yuru(Beyin *b, double x) { ekle(b, "walk", INT_MAX, AYAKTA, false); if (b->planSayisi) { b->plan[b->planSayisi - 1].yuru = true; b->plan[b->planSayisi - 1].hedef = fmax(b->sol, fmin(b->sag, x)); } }
 static Adim siradaki(Beyin *b) { Adim a = b->plan[0]; memmove(b->plan, b->plan + 1, sizeof(Adim) * (size_t)(--b->planSayisi)); return a; }
 static void sil(Beyin *b) { b->planSayisi = 0; if (b->mesgul && b->simdi.yuru) { b->mesgul = false; b->durus = AYAKTA; } else if (b->mesgul && (b->simdi.tekrar > 1 || ayni(b->simdi.klip, "stalk"))) b->mesgul = false;
   if (b->pusuda) ekle(b, "crouch", 1, AYAKTA, true); else if (b->havada) ekle(b, "land", 1, AYAKTA, false); }   // av yarım kalırsa önce doğrulur
