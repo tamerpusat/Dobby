@@ -13,14 +13,14 @@ namespace Dobby
     public sealed class Companion : ApplicationContext
     {
         const int CatWidth = 520, CatHeight = 424, CatPivotX = 260, CatPivotY = 336, HouseWidth = 672, HouseHeight = 432, HousePivotX = 336, HousePivotY = 405; const double DoorOffset = -126, Scruff = 152;
-        readonly Settings settings = new Settings(); readonly SpriteStore store; readonly Brain brain; readonly Stage cat, house; readonly NotifyIcon tray; readonly CatWindow own = new CatWindow(); readonly Updater updater; readonly Timer daily = new Timer { Interval = 10000 }; readonly Timer timer = new Timer { Interval = 25 }; readonly Stopwatch watch = Stopwatch.StartNew();
+        readonly Settings settings = new Settings(); readonly SpriteStore store; readonly Brain brain; readonly Stage cat, house; readonly NotifyIcon tray; readonly CatWindow own = new CatWindow(); readonly Updater updater; readonly Timer daily = new Timer { Interval = 10000 }; readonly Timer timer = new Timer { Interval = 15 }; readonly Stopwatch watch = Stopwatch.StartNew();
         readonly double dpi; double last, onTop; double houseX; bool hidden; Screen screen;
 
         public Companion()
         {
             using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) dpi = Math.Max(1, g.DpiX / 96.0);
             if (settings.Own != "" && !File.Exists(Path.Combine(Cats.Root, settings.Own, "kareler.txt"))) settings.Own = ""; store = new SpriteStore(settings.Look, Scale); brain = new Brain(store, Environment.TickCount) { Scale = Scale, HouseVisible = settings.House }; screen = Screen.PrimaryScreen; Measure(); brain.X = (brain.Left + brain.Right) / 2; brain.Y = brain.Ground;
-            house = new Stage(store, "Dobby'nin evi", HouseWidth, HouseHeight, HousePivotX, HousePivotY); cat = new Stage(store, "Dobby", CatWidth, CatHeight, CatPivotX, CatPivotY);
+            house = new Stage(store, "Dobby'nin evi", HouseWidth, HouseHeight, HousePivotX, HousePivotY) { Base = "house" }; cat = new Stage(store, "Dobby", CatWidth, CatHeight, CatPivotX, CatPivotY);
             cat.Clicked += () => brain.Pet(); cat.Lifted += () => brain.PickUp(); cat.Carried += p => { brain.X = p.X; brain.Y = p.Y + Scruff * Scale; screen = Screen.FromPoint(p); }; cat.Dropped += () => { Measure(); brain.Drop(); };
             house.Clicked += () => { if (brain.AtHome) brain.Pet(); else brain.GoHome(); }; house.Carried += p => { Rectangle a = screen.WorkingArea; settings.HouseAt = Math.Max(0, Math.Min(1, (p.X - a.Left) / (double)a.Width)); Measure(); }; house.Dropped += () => settings.Save();
             own.Finished += id => { store.ReadCats(); Become(id); }; ContextMenuStrip menu = BuildMenu(); cat.ContextMenuStrip = house.ContextMenuStrip = menu; tray = new NotifyIcon { Text = "Dobby", Visible = true, ContextMenuStrip = menu, Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) };

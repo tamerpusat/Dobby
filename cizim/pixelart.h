@@ -38,7 +38,7 @@ static int ornekle(v3 o, v3 rd, Orn *r) {
   float t = 0; int m = 0, hit = 0; for (int i = 0; i < 110; i++) { float d = map(mad(o, rd, t), 0, &m); if (d < .0012f) { hit = 1; break; } t += d * .85f; if (t > 6) break; } if (!hit) return 0;
   v3 p = mad(o, rd, t); int q; static const float k[4][3] = {{1, -1, -1}, {-1, -1, 1}, {-1, 1, -1}, {1, 1, 1}}; v3 n = V(0, 0, 0); float e = .006f; for (int i = 0; i < 4; i++) { v3 K = V(k[i][0], k[i][1], k[i][2]); n = mad(n, K, map(mad(p, K, e), 0, &q)); } n = nrm(n);
   v3 KL = nrm(V(-.42f, .80f, .56f)); float ndl = dot(n, KL), sh = ndl > -.1f ? shadow(mad(p, n, .012f), KL) : 0, ao = occl(p, n); r->isik = .62f * sat((ndl + .30f) / 1.30f) * mixf(.30f, 1, sh) + .38f * ao * (.55f + .45f * n.y) + .06f; r->z = t; r->k = 1;
-  if (HOUSE && p.z < .32f && m != WALL && m != ROOF && m != DONUT && m != CUSH) { float a = ss(-.24f, .30f, p.z); r->k = a * a; }
+  if (HOUSE && p.z < .32f && m != WALL && m != ROOF && m != DONUT && m != CUSH && m != PELUS) { float a = ss(-.24f, .30f, p.z); r->k = a * a; }
   v3 hq = headq(p); r->yer = 0; float s, x; int sg; float bd = torso(p, &s, &sg); for (int i = 0; i < 4; i++) if (len(sub(p, G.lc[i])) < G.lr[i] + .06f) { float d = legd(p, i, &x); if (d < bd - .004f && x > (i < 2 ? .35f : .15f)) { bd = d; r->yer = 2 + i; } } { float d = taild(p, &x); if (d < bd && x > .08f) { bd = d; r->yer = 6; } }
   float kn = 9, ka = 0, kl = 0; int bas = 0; if (len(hq) < .50f) { int hm; float hd = headd(p, &hm, 0); if (hd < bd + .006f) { bas = 1; float ke = eard(hq, &kn, &ka, &kl); r->yer = ke < .02f && ka > .12f ? (hq.z < 0 ? 8 : 9) : 7; if (ke > .02f) ka = -1; } }
   if (m == SKIN) {
@@ -61,7 +61,7 @@ static int ornekle(v3 o, v3 rd, Orn *r) {
   if (m == MOUTH) { r->id = hq.x > .10f && G.p.tongue > .2f ? O_DIL : O_AGIZ; r->yer = 7; return 1; } if (m == TOOTH) { r->id = O_DIS; r->yer = 7; return 1; }
   if (m == STICK) { int tp; stickd(p, &tp); r->id = tp == 1 ? O_KREM : tp == 2 ? O_ODUL2 : tp == 3 ? O_ODUL3 : O_ODUL1; r->yer = 10; return 1; }
   r->yer = 20 + (m > 90 ? 9 : m); float sheen; v3 c = housecol(p, m, &sheen); int E = MZN - 6;
-  if (m == WALL || m == CUSH) r->id = okl(c).l < .30f ? E + 3 : E; else if (m == ROOF) { r->id = E + 1; r->isik += .34f * (.55f - worley(V(p.x * 9, p.y * 9, p.z * 9))); } else if (m == DONUT) { r->id = okl(c).l < .35f ? E + 3 : E + 2; r->isik += .16f * (.5f - worley(V(p.x * 14, p.y * 14, p.z * 14))); } else if (m == INSIDE) r->id = E + 4; else r->id = E + 5;
+  if (m == WALL || m == CUSH) r->id = okl(c).l < .42f ? E + 3 : E; else if (m == ROOF) { r->id = E + 1; r->isik += .34f * (.55f - worley(V(p.x * 9, p.y * 9, p.z * 9))); } else if (m == DONUT) { r->id = okl(c).l < .35f ? E + 3 : E + 2; r->isik += .16f * (.5f - worley(V(p.x * 14, p.y * 14, p.z * 14))); } else if (m == PELUS) { r->id = E + 2; r->isik = .62f + (p.y > CMY ? .30f : .0f) * (maxf(fabsf(p.x - CMX), fabsf(p.y - CMY)) > CMR - .02f); } else if (m == INSIDE) r->id = E + 4; else r->id = E + 5;
   return 1;
 }
 static void pixelart(const char *an, int fr, int cnt, int dir, int W, int H, float S, float cx, float base, unsigned char *I) {
@@ -91,6 +91,6 @@ static void pixelart(const char *an, int fr, int cnt, int dir, int W, int H, flo
   if (CATON && G.p.eye > .35f) for (int s = -1; s < 2; s += 2) {   // gözündeki parıltı: hep aynı yerde tek piksel
     v3 g = nrm(V(.93f, .02f + G.p.gazey, s * .33f + G.p.gaze)), q = add(V(EX, EY, s * EZ), mul(g, .046f)), w = add(G.hc, mul(add(add(mul(G.hf, q.x), mul(G.hu, q.y)), mul(G.hr, q.z)), HS)); int x = (int)floorf((dot(w, cR) - cx) * S + W * .5f), y = (int)floorf(H - base - dot(w, cU) * S);
     int en = -1; float d0 = 9; for (int j = -2; j <= 1; j++) for (int i = -2; i <= 1; i++) { int xx = x + i, yy = y + j; if (xx < 1 || yy < 1 || xx >= W || yy >= H) continue; int k = yy * W + xx; if (id[k] == O_GOZBEBEK || id[k] == O_IRISKOYU || id[k] == O_IRIS) { float d = fabsf(i + 1.f) + fabsf(j + 1.f); if (d < d0) { d0 = d; en = k; } } } if (en >= 0) { I[4 * en] = 250; I[4 * en + 1] = 252; I[4 * en + 2] = 255; } }
-  if (HOUSE) { v3 c = tonu(MZN - 3, 1); unsigned char k[3] = {255 * powf(c.x, 1 / 2.2f) + .5f, 255 * powf(c.y, 1 / 2.2f) + .5f, 255 * powf(c.z, 1 / 2.2f) + .5f}; adPiksel(I, W, H, S, cx, base, k); }
+  if (HOUSE) { unsigned char k[4][3]; for (int j = 0; j < 4; j++) { v3 c = j ? tonu(MZN - 4, j) : tonu(MZN - 6, 0); if (!j) c = mul(c, .62f); k[j][0] = 255 * powf(c.x, 1 / 2.2f) + .5f; k[j][1] = 255 * powf(c.y, 1 / 2.2f) + .5f; k[j][2] = 255 * powf(c.z, 1 / 2.2f) + .5f; } adPiksel(I, W, H, S, cx, base, k); }
   SADE = 0; free(id); free(yer); free(b); free(y2); free(isik); free(z); free(kr);
 }

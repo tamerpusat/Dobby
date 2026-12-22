@@ -69,7 +69,7 @@ static Pose pose(const char *a, int f, int n) {
 #define IS(s) (!strcmp(a, s))
   if (IS("walk")) return walk(t);
   if (IS("stand")) { p = stand(); p.breathe = sinf(w); p.tail[2].y += .04f * sinf(w); p.tail[2].z += .08f * cosf(w); return p; }
-  if (IS("turn")) { p = stand(); p.byaw = mixf(.22f, PI - .22f, ease((f + 1.f) / (n + 1))); float k = cosf(p.byaw); p.hyaw = .72f * k; p.paw[0].x += .03f * sinf(w); p.paw[1].x -= .03f * sinf(w); p.paw[f % 2].y = .02f; return p; }
+  if (IS("turn")) { p = stand(); p.byaw = mixf(.22f, PI - .22f, ease((f + 1.f) / (n + 1))); float k = cosf(p.byaw); p.hyaw = .72f * k; p.paw[0].x += .03f * sinf(w); p.paw[1].x -= .03f * sinf(w); p.paw[0].y = .022f * maxf(0, sinf(w * 1.5f)); p.paw[1].y = .022f * maxf(0, -sinf(w * 1.5f)); return p; }
   if (IS("sitdown")) { float e = ease((f + 1.f) / (n + 1)); p = blend(stand(), sit(), e); p.head.y += .02f * sinf(PI * e); return p; }
   if (IS("sit")) { p = sit(); p.breathe = sinf(w * 2); p.head.y += .003f * sinf(w * 2); p.eye = 1 - bell(t, .30f, .335f, .345f, .38f); p.eartw = .30f * bell(t, .62f, .65f, .67f, .70f); p.tail[2].z += .05f * sinf(w); p.tail[2].y += .05f * maxf(0, sinf(w)); p.gaze = .10f * sinf(w); p.hyaw += .05f * sinf(w); return p; }
   if (IS("watch")) { p = sit(); float k = u * 2 - 1; p.hyaw = .77f - k * .80f - .0f; p.gaze = -.10f * k; p.pupil = .6f; p.hpitch = .0f; return p; }
