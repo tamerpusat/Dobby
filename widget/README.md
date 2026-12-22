@@ -10,6 +10,6 @@ iPhone için hava durumu widget'ı. Dobby bulunduğun yerin havasına göre giyi
 | 18 ile 25 derece arası | Haki yeleği |
 | 25 derece ve üstü | Kıyafetsiz |
 
-`widget.js` ve `widget.json` widget'ın kendisi, `resimler` klasörü Dobby'nin resimleri. Widget resimleri bu repodan alır, bu yüzden repo açık kalmalı ve `v1.0.0` etiketi silinmemeli.
+`widget.js` ve `widget.json` widget'ın kendisi, `resimler` klasörü Dobby'nin resimleri. Widget resimleri bu repodan alır, bu yüzden repo herkese açık kalmalı ve bu klasörün adı değişmemeli.
 
 **Mac'te kullanmak için:** Mac'te Sistem Ayarları > Masaüstü ve Dock > Araç Takımları bölümünde "iPhone araç takımlarını kullan" seçeneğini aç. Sonra masaüstüne sağ tıklayıp "Araç Takımlarını Düzenle"den ekle.

@@ -3,6 +3,7 @@
 #import <AppKit/AppKit.h>
 #include <math.h>
 #include "beyin.h"
+#import "kedi.h"
 #include <spawn.h>
 #include <sys/wait.h>
 #include <fcntl.h>
@@ -28,24 +29,30 @@ enum { KEDI_EN = 520, KEDI_BOY = 424, KEDI_X = 260, KEDI_Y = 336, EV_EN = 672, E
 @implementation Klip @end
 
 @interface Kareler : NSObject { NSMutableDictionary *hepsi; NSCondition *kilit; NSMutableArray *istek; unsigned long saat; @public NSString *stil; }
-- (Klip *)bilgi:(const char *)ad yon:(int)yon; - (Klip *)al:(const char *)ad yon:(int)yon; - (BOOL)var:(NSString *)kiyafet; @end
+- (Klip *)bilgi:(const char *)ad yon:(int)yon; - (Klip *)al:(const char *)ad yon:(int)yon; - (BOOL)var:(NSString *)kiyafet; - (void)kedileriOku; @end
 @implementation Kareler
 - (id)init {
   if (!(self = [super init])) return nil; hepsi = [NSMutableDictionary new]; istek = [NSMutableArray new]; kilit = [NSCondition new];
   NSString *yol = [[NSBundle mainBundle] pathForResource:@"kareler" ofType:@"txt" inDirectory:@"kareler"], *metin = [NSString stringWithContentsOfFile:yol encoding:NSUTF8StringEncoding error:NULL];
-  for (NSString *satir in [metin componentsSeparatedByString:@"\n"]) {   // stil klip yön kare hız döngü sütun en boy px py
-    NSArray *p = [satir componentsSeparatedByString:@" "]; if ([p count] < 11) continue; Klip *k = [Klip new]; k->kare = [[p objectAtIndex:3] intValue]; k->hiz = [[p objectAtIndex:4] doubleValue]; k->sutun = [[p objectAtIndex:6] intValue]; k->en = [[p objectAtIndex:7] intValue]; k->boy = [[p objectAtIndex:8] intValue]; k->px = [[p objectAtIndex:9] intValue]; k->py = [[p objectAtIndex:10] intValue];
-    k->dosya = [[NSString stringWithFormat:@"kareler/%@/%@_%@.png", [p objectAtIndex:0], [p objectAtIndex:1], [p objectAtIndex:2]] retain]; [hepsi setObject:k forKey:[NSString stringWithFormat:@"%@/%@_%@", [p objectAtIndex:0], [p objectAtIndex:1], [p objectAtIndex:2]]]; }
+  [self listeyiOku:metin yer:nil]; [self kedileriOku];
   if (![hepsi count]) { NSLog(@"Dobby: kareler bulunamadı"); exit(1); }
   [NSThread detachNewThreadSelector:@selector(yukle:) toTarget:self withObject:nil]; return self;
 }
+- (void)listeyiOku:(NSString *)metin yer:(NSString *)yer {   // yer: kişinin kendi kedisinin klasörü; nil: Dobby
+  for (NSString *satir in [metin componentsSeparatedByString:@"\n"]) {   // stil klip yön kare hız döngü sütun en boy px py
+    NSArray *p = [satir componentsSeparatedByString:@" "]; if ([p count] < 11) continue; Klip *k = [Klip new]; k->kare = [[p objectAtIndex:3] intValue]; k->hiz = [[p objectAtIndex:4] doubleValue]; k->sutun = [[p objectAtIndex:6] intValue]; k->en = [[p objectAtIndex:7] intValue]; k->boy = [[p objectAtIndex:8] intValue]; k->px = [[p objectAtIndex:9] intValue]; k->py = [[p objectAtIndex:10] intValue]; if (k->kare < 1 || k->hiz <= 0 || k->sutun < 1) continue;
+    NSString *st = yer ? [NSString stringWithFormat:@"%@/%@", [p objectAtIndex:0], [yer lastPathComponent]] : [p objectAtIndex:0], *kok = yer ? [yer stringByAppendingPathComponent:[p objectAtIndex:0]] : [[[NSBundle mainBundle] resourcePath] stringByAppendingPathComponent:[@"kareler" stringByAppendingPathComponent:[p objectAtIndex:0]]];
+    k->dosya = [[kok stringByAppendingPathComponent:[NSString stringWithFormat:@"%@_%@.png", [p objectAtIndex:1], [p objectAtIndex:2]]] retain]; [kilit lock]; [hepsi setObject:k forKey:[NSString stringWithFormat:@"%@/%@_%@", st, [p objectAtIndex:1], [p objectAtIndex:2]]]; [kilit unlock];
+  }
+}
+- (void)kedileriOku { for (NSString *k in [Kediler hepsi]) [self listeyiOku:[NSString stringWithContentsOfFile:[[Kediler yolu:k] stringByAppendingPathComponent:@"kareler.txt"] encoding:NSUTF8StringEncoding error:NULL] yer:[Kediler yolu:k]]; }
 - (BOOL)var:(NSString *)kiyafet { return kiyafet && [hepsi objectForKey:[NSString stringWithFormat:@"gercekci/%@/stand_r", kiyafet]] != nil; }
 - (Klip *)bilgi:(const char *)ad yon:(int)yon { Klip *k = yon < 0 ? [hepsi objectForKey:[NSString stringWithFormat:@"%@/%s_l", stil, ad]] : nil; return k ? k : [hepsi objectForKey:[NSString stringWithFormat:@"%@/%s_r", stil, ad]]; }
 // Hazırsa verir; değilse arka planda yüklenmesini ister ve nil döner.
 - (Klip *)al:(const char *)ad yon:(int)yon { Klip *k = [self bilgi:ad yon:yon]; [kilit lock]; k->kullanim = ++saat; BOOL var = k->resim != nil; if (!var && !k->isteniyor) { k->isteniyor = YES; [istek addObject:k]; [kilit signal]; } [kilit unlock]; return var ? k : nil; }
 - (void)yukle:(id)yok {
   (void)yok; for (;;) { NSAutoreleasePool *havuz = [NSAutoreleasePool new]; [kilit lock]; while (![istek count]) [kilit wait]; Klip *k = [istek objectAtIndex:0]; [istek removeObjectAtIndex:0]; [kilit unlock];
-    NSString *yol = [[[NSBundle mainBundle] resourcePath] stringByAppendingPathComponent:k->dosya]; NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithData:[NSData dataWithContentsOfFile:yol]]; NSImage *r = nil;
+    NSString *yol = k->dosya; NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithData:[NSData dataWithContentsOfFile:yol]]; NSImage *r = nil;
     if (rep) { NSSize b = NSMakeSize([rep pixelsWide], [rep pixelsHigh]); [rep setSize:b]; (void)[rep bitmapData]; r = [[NSImage alloc] initWithSize:b]; [r addRepresentation:rep]; [rep release]; }
     [kilit lock]; k->resim = r; k->isteniyor = NO; int say = 0; Klip *eski = nil; for (Klip *o in [hepsi objectEnumerator]) if (o->resim) { say++; if (o != k && (!eski || o->kullanim < eski->kullanim)) eski = o; } if (say > SAKLA && eski) { [eski->resim autorelease]; eski->resim = nil; } [kilit unlock]; [havuz release]; }
 }
@@ -56,7 +63,7 @@ enum { KEDI_EN = 520, KEDI_BOY = 424, KEDI_X = 260, KEDI_Y = 336, EV_EN = 672, E
 @interface Sahne : NSView { Klip *klip, *onceki; NSImage *resim, *oncekiResim; int no, oncekiNo; double gecis; NSPoint basildi; BOOL basili, tasiniyor; @public double olcek; int px, py, isik; BOOL piksel, evMi; Uygulama *sahip; }
 - (void)goster:(Klip *)k kare:(int)n sure:(double)dt; - (void)unut; @end
 
-@interface Uygulama : NSObject { Beyin b; Kareler *kareler; NSPanel *kediP, *evP; Sahne *kedi, *ev; NSStatusItem *cubuk; NSMenu *menu; NSTimeInterval son; double evX, evYeri; NSString *boyut; BOOL evVar; NSScreen *ekran; NSString *tarz, *kiyafet, *yeniSurum; BOOL istendi, kuruluyor; }
+@interface Uygulama : NSObject <KediSahibi, NSMenuDelegate> { Kediler *kediler; NSString *kedim; NSMenu *kediMenu;  Beyin b; Kareler *kareler; NSPanel *kediP, *evP; Sahne *kedi, *ev; NSStatusItem *cubuk; NSMenu *menu; NSTimeInterval son; double evX, evYeri; NSString *boyut; BOOL evVar; NSScreen *ekran; NSString *tarz, *kiyafet, *yeniSurum; BOOL istendi, kuruluyor; }
 - (void)tiklandi:(Sahne *)s; - (void)kaldirildi:(Sahne *)s; - (void)tasindi:(Sahne *)s; - (void)birakildi:(Sahne *)s; - (NSMenu *)menu; - (void)olc; - (void)kaydet; - (void)giydir; - (void)kur; - (void)guncelleYazisi:(NSMenuItem *)i; - (void)soyle:(NSString *)b ayrinti:(NSString *)a; @end
 
 @implementation Sahne
@@ -78,6 +85,10 @@ enum { KEDI_EN = 520, KEDI_BOY = 424, KEDI_X = 260, KEDI_Y = 336, EV_EN = 672, E
 - (void)drawRect:(NSRect)d {
   (void)d; [[NSColor clearColor] set]; NSRectFill([self bounds]); [[NSGraphicsContext currentContext] setImageInterpolation:piksel ? NSImageInterpolationNone : NSImageInterpolationHigh];
   if (onceki && gecis > 0) { [self ciz:onceki resim:oncekiResim kare:oncekiNo opak:1]; [self ciz:klip resim:resim kare:no opak:1 - gecis]; } else if (klip) [self ciz:klip resim:resim kare:no opak:1];
+  if (evMi && klip) {   // evin duvarında küçük bir tabela
+    NSString *y = D(@"Dobby'nin anısına"); double o = olcek, x = (px + 144) * o, z = (py - 40) * o; NSDictionary *n = [NSDictionary dictionaryWithObjectsAndKeys:[NSFont systemFontOfSize:fmax(5, 13.5 * o) weight:NSFontWeightMedium], NSFontAttributeName, [NSColor colorWithCalibratedRed:.27 green:.20 blue:.15 alpha:1], NSForegroundColorAttributeName, nil]; NSSize b = [y sizeWithAttributes:n]; NSRect t = NSMakeRect(x - b.width / 2 - 6 * o, z - b.height / 2 - 1.5 * o, b.width + 12 * o, b.height + 3 * o);
+    NSBezierPath *s = piksel ? [NSBezierPath bezierPathWithRect:t] : [NSBezierPath bezierPathWithRoundedRect:t xRadius:4 * o yRadius:4 * o]; [[NSColor colorWithCalibratedRed:.95 green:.92 blue:.86 alpha:1] set]; [s fill]; [[NSColor colorWithCalibratedRed:.50 green:.41 blue:.33 alpha:1] set]; [s setLineWidth:fmax(.7, 1.4 * o)]; [s stroke]; [y drawAtPoint:NSMakePoint(t.origin.x + 6 * o, z - b.height / 2) withAttributes:n];
+  }
   if (evMi && isik && klip) {   // evin kalbindeki ışık: yeşil güncel, kırmızı yeni sürüm var
     double x = (px + KALP_X) * olcek, y = (py + KALP_Y) * olcek, r = fmax(2, 5.5 * olcek); NSColor *c = isik == 2 ? [NSColor colorWithCalibratedRed:1 green:.27 blue:.23 alpha:1] : [NSColor colorWithCalibratedRed:.30 green:.85 blue:.39 alpha:1]; [[c colorWithAlphaComponent:.35] set];
     if (!piksel) { [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(x - r * 1.8, y - r * 1.8, r * 3.6, r * 3.6)] fill]; [c set]; [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(x - r, y - r, 2 * r, 2 * r)] fill]; } else { [c set]; NSRectFill(NSMakeRect(x - r, y - r, 2 * r, 2 * r)); }
@@ -113,7 +124,7 @@ static int saatKac(void) { time_t t = time(NULL); struct tm m; localtime_r(&t, &
 - (double)olcek { double s = [boyut isEqualToString:@"kucuk"] ? .42 : [boyut isEqualToString:@"buyuk"] ? .86 : .60; return kedi && kedi->piksel ? fmax(1, round(s * 4)) / 4 : s; }
 - (void)basla {
   NSUserDefaults *a = [NSUserDefaults standardUserDefaults]; [a registerDefaults:[NSDictionary dictionaryWithObjectsAndKeys:@"gercekci", @"stil", @"orta", @"boyut", @"kazak", @"kiyafet", [NSNumber numberWithBool:YES], @"ev", [NSNumber numberWithDouble:.80], @"evYeri", nil]];
-  K = kareler = [Kareler new]; tarz = [[a stringForKey:@"stil"] isEqualToString:@"piksel"] ? @"piksel" : @"gercekci"; kiyafet = [([kareler var:[a stringForKey:@"kiyafet"]] ? [a stringForKey:@"kiyafet"] : @"kazak") retain]; [self giydir]; boyut = [[a stringForKey:@"boyut"] retain]; evVar = [a boolForKey:@"ev"]; evYeri = [a doubleForKey:@"evYeri"];
+  K = kareler = [Kareler new]; tarz = [[a stringForKey:@"stil"] isEqualToString:@"piksel"] ? @"piksel" : @"gercekci"; kiyafet = [([kareler var:[a stringForKey:@"kiyafet"]] ? [a stringForKey:@"kiyafet"] : @"kazak") retain]; kedim = [([kareler var:[a stringForKey:@"kedi"]] && [[a stringForKey:@"kedi"] length] ? [a stringForKey:@"kedi"] : @"") retain]; kediler = [Kediler new]; kediler->sahip = self; [self giydir]; boyut = [[a stringForKey:@"boyut"] retain]; evVar = [a boolForKey:@"ev"]; evYeri = [a doubleForKey:@"evYeri"];
   if (![a boolForKey:@"tanisti"]) { [a setBool:YES forKey:@"tanisti"]; [self acilistaGelsin:YES]; } else if ([self acilistaGelir]) [self acilistaGelsin:YES];   // uygulama taşındıysa yolu tazelenir
   beyin_basla(&b, (unsigned)time(NULL)); b.kare = kareSay; b.hiz = kareHiz; b.hazir = kareHazir; b.saat = saatKac; ekran = [[NSScreen mainScreen] retain];
   evP = [self pencere:NSMakeSize(EV_EN, EV_BOY)]; kediP = [self pencere:NSMakeSize(KEDI_EN, KEDI_BOY)]; ev = [[Sahne alloc] initWithFrame:NSMakeRect(0, 0, EV_EN, EV_BOY)]; kedi = [[Sahne alloc] initWithFrame:NSMakeRect(0, 0, KEDI_EN, KEDI_BOY)]; ev->sahip = kedi->sahip = self; ev->evMi = YES; ev->px = EV_X; ev->py = EV_Y; kedi->px = KEDI_X; kedi->py = KEDI_Y; kedi->piksel = ev->piksel = [tarz isEqualToString:@"piksel"]; [evP setContentView:ev]; [kediP setContentView:kedi];
@@ -121,7 +132,7 @@ static int saatKac(void) { time_t t = time(NULL); struct tm m; localtime_r(&t, &
 #ifndef GNUSTEP
   [[cubuk button] setTitle:@"🐾"]; [[cubuk button] setToolTip:@"Dobby"];
 #endif
-  NSString *d = [[[NSProcessInfo processInfo] environment] objectForKey:@"DOBBY_DENEME"]; if (d) [self performSelector:NSSelectorFromString([d stringByAppendingString:@":"]) withObject:nil afterDelay:2]; else beyin_selamla(&b);   // denemeler için: sev, odul, saldir, uyut, evine, guncelle
+  NSString *d = [[[NSProcessInfo processInfo] environment] objectForKey:@"DOBBY_DENEME"]; if (d) [self performSelector:NSSelectorFromString([d stringByAppendingString:@":"]) withObject:nil afterDelay:2]; else beyin_selamla(&b);   // denemeler için: sev, odul, saldir, uyut, evine, guncelle, yeniKedi, kediDene
   [self performSelector:@selector(guncellemeyeBak:) withObject:nil afterDelay:d ? 1 : 10]; [NSTimer scheduledTimerWithTimeInterval:4 * 3600 target:self selector:@selector(guncellemeyeBak:) userInfo:nil repeats:YES];
   son = [NSDate timeIntervalSinceReferenceDate]; NSTimer *t = [NSTimer timerWithTimeInterval:1 / 40.0 target:self selector:@selector(tik:) userInfo:nil repeats:YES]; 
 #ifdef GNUSTEP
@@ -150,18 +161,19 @@ static int saatKac(void) { time_t t = time(NULL); struct tm m; localtime_r(&t, &
   if (s->evMi) { NSRect g = [ekran visibleFrame]; evYeri = fmax(0, fmin(1, (p.x - NSMinX(g)) / NSWidth(g))); } else { b.x = p.x; b.y = -p.y + ENSE * [self olcek]; }
 }
 - (void)birakildi:(Sahne *)s { if (s->evMi) [self kaydet]; else { [self olc]; beyin_birak(&b); } }
-- (void)kaydet { NSUserDefaults *a = [NSUserDefaults standardUserDefaults]; [a setObject:tarz forKey:@"stil"]; [a setObject:kiyafet forKey:@"kiyafet"]; [a setObject:boyut forKey:@"boyut"]; [a setBool:evVar forKey:@"ev"]; [a setDouble:evYeri forKey:@"evYeri"]; [a synchronize]; [self olc]; }
+- (void)kaydet { NSUserDefaults *a = [NSUserDefaults standardUserDefaults]; [a setObject:tarz forKey:@"stil"]; [a setObject:kiyafet forKey:@"kiyafet"]; [a setObject:kedim forKey:@"kedi"]; [a setObject:boyut forKey:@"boyut"]; [a setBool:evVar forKey:@"ev"]; [a setDouble:evYeri forKey:@"evYeri"]; [a synchronize]; [self olc]; }
 
 // ---- menü ----
-- (NSMenuItem *)satir:(NSString *)ad yap:(SEL)yap deger:(NSString *)d menu:(NSMenu *)m { NSMenuItem *i = [[[NSMenuItem alloc] initWithTitle:ad action:yap keyEquivalent:@""] autorelease]; [i setTarget:self]; [i setRepresentedObject:d]; [m addItem:i]; return i; }
+- (NSMenuItem *)satir:(NSString *)ad yap:(SEL)yap deger:(NSString *)d menu:(NSMenu *)m { NSMenuItem *i = [[[NSMenuItem alloc] initWithTitle:D(ad) action:yap keyEquivalent:@""] autorelease]; [i setTarget:self]; [i setRepresentedObject:d]; [m addItem:i]; return i; }
 - (NSMenu *)menu {
   if (menu) return menu; menu = [[NSMenu alloc] initWithTitle:@"Dobby"]; [self satir:@"Sev" yap:@selector(sev:) deger:nil menu:menu]; [self satir:@"Ödül ver" yap:@selector(odul:) deger:nil menu:menu]; [self satir:@"İmleci kovala" yap:@selector(saldir:) deger:nil menu:menu]; [self satir:@"Uyut" yap:@selector(uyut:) deger:nil menu:menu]; [self satir:@"Evine gönder" yap:@selector(evine:) deger:nil menu:menu]; [menu addItem:[NSMenuItem separatorItem]];
   NSMenu *g = [[[NSMenu alloc] initWithTitle:@"Görünüm"] autorelease], *o = [[[NSMenu alloc] initWithTitle:@"Boyut"] autorelease]; [self satir:@"Gerçekçi" yap:@selector(stilSec:) deger:@"gercekci" menu:g]; [self satir:@"Piksel" yap:@selector(stilSec:) deger:@"piksel" menu:g]; [self satir:@"Küçük" yap:@selector(boyutSec:) deger:@"kucuk" menu:o]; [self satir:@"Orta" yap:@selector(boyutSec:) deger:@"orta" menu:o]; [self satir:@"Büyük" yap:@selector(boyutSec:) deger:@"buyuk" menu:o];
+  kediMenu = [[NSMenu alloc] initWithTitle:@"Kedi"]; [kediMenu setDelegate:self]; [menu setSubmenu:kediMenu forItem:[self satir:@"Kedi" yap:NULL deger:nil menu:menu]];
   NSMenu *d = [[[NSMenu alloc] initWithTitle:@"Kıyafet"] autorelease]; [self satir:@"Renkli kazak" yap:@selector(kiyafetSec:) deger:@"kazak" menu:d]; [self satir:@"Çizgili yelek" yap:@selector(kiyafetSec:) deger:@"cizgili" menu:d]; [self satir:@"Haki yelek" yap:@selector(kiyafetSec:) deger:@"haki" menu:d]; [self satir:@"Annemin ördüğü" yap:@selector(kiyafetSec:) deger:@"orgu" menu:d]; [menu setSubmenu:d forItem:[self satir:@"Kıyafet" yap:NULL deger:nil menu:menu]];
   [menu setSubmenu:g forItem:[self satir:@"Görünüm" yap:NULL deger:nil menu:menu]]; [menu setSubmenu:o forItem:[self satir:@"Boyut" yap:NULL deger:nil menu:menu]]; [self satir:@"Evini göster" yap:@selector(evGoster:) deger:nil menu:menu]; [self satir:@"Mac açılınca gelsin" yap:@selector(acilis:) deger:nil menu:menu]; [menu addItem:[NSMenuItem separatorItem]]; [self satir:@"Güncelle" yap:@selector(guncelle:) deger:nil menu:menu]; [self satir:@"Çıkış" yap:@selector(cik:) deger:nil menu:menu]; return menu;
 }
 - (BOOL)validateMenuItem:(NSMenuItem *)i {
-  SEL a = [i action]; if (a == @selector(uyut:)) [i setTitle:b.durus == UYUYOR ? @"Uyandır" : @"Uyut"]; else if (a == @selector(evine:)) [i setTitle:beyin_evde(&b) ? @"Evinden çağır" : @"Evine gönder"]; else if (a == @selector(evGoster:)) [i setState:evVar]; else if (a == @selector(acilis:)) [i setState:[self acilistaGelir]]; else if (a == @selector(stilSec:)) [i setState:[[i representedObject] isEqual:tarz]]; else if (a == @selector(kiyafetSec:)) [i setState:[[i representedObject] isEqual:kiyafet]]; else if (a == @selector(guncelle:)) { [self guncelleYazisi:i]; return !kuruluyor; } else if (a == @selector(boyutSec:)) [i setState:[[i representedObject] isEqual:boyut]]; return YES;
+  SEL a = [i action]; if (a == @selector(uyut:)) [i setTitle:D(b.durus == UYUYOR ? @"Uyandır" : @"Uyut")]; else if (a == @selector(evine:)) [i setTitle:D(beyin_evde(&b) ? @"Evinden çağır" : @"Evine gönder")]; else if (a == @selector(evGoster:)) [i setState:evVar]; else if (a == @selector(acilis:)) [i setState:[self acilistaGelir]]; else if (a == @selector(stilSec:)) [i setState:[[i representedObject] isEqual:tarz]]; else if (a == @selector(kiyafetSec:)) { [i setState:![kedim length] && [[i representedObject] isEqual:kiyafet]]; return ![kedim length]; } else if (a == @selector(kediSec:)) [i setState:[[i representedObject] isEqual:kedim]]; else if (a == @selector(yeniKedi:)) return [kediler yuzde] < 0; else if (a == @selector(kediDuzenle:) || a == @selector(kediSil:)) return [kediler yuzde] < 0; else if (a == @selector(guncelle:)) { [self guncelleYazisi:i]; return !kuruluyor; } else if (a == @selector(boyutSec:)) [i setState:[[i representedObject] isEqual:boyut]]; return YES;
 }
 - (void)sev:(id)s { (void)s; beyin_sev(&b); }
 - (void)odul:(id)s { (void)s; beyin_odul(&b); }
@@ -170,7 +182,23 @@ static int saatKac(void) { time_t t = time(NULL); struct tm m; localtime_r(&t, &
 - (void)evine:(id)s { (void)s; if (beyin_evde(&b)) { beyin_cagir(&b); return; } if (!evVar) { evVar = YES; [self kaydet]; } beyin_evine(&b); }
 - (void)evGoster:(id)s { (void)s; evVar = !evVar; if (!evVar) beyin_cagir(&b); [self kaydet]; }
 - (void)acilis:(id)s { (void)s; [self acilistaGelsin:![self acilistaGelir]]; }
-- (void)giydir { NSString *s = [[NSString alloc] initWithFormat:@"%@/%@", tarz, kiyafet]; [kareler->stil release]; kareler->stil = s; }
+- (void)giydir { NSString *s = [[NSString alloc] initWithFormat:@"%@/%@", tarz, [kedim length] ? kedim : kiyafet]; [kareler->stil release]; kareler->stil = s; }
+// ---- kediler: Dobby hep listenin başındadır ve silinemez ----
+- (void)menuNeedsUpdate:(NSMenu *)m {
+  if (m != kediMenu) return; [m removeAllItems]; [self satir:@"Dobby" yap:@selector(kediSec:) deger:@"" menu:m]; for (NSString *k in [Kediler hepsi]) { NSMenuItem *i = [self satir:@"" yap:@selector(kediSec:) deger:k menu:m]; NSString *a = [[Kediler oku:k] objectForKey:@"ad"]; [i setTitle:a ? a : k]; }
+  [m addItem:[NSMenuItem separatorItem]]; int y = [kediler yuzde]; NSMenuItem *i = [self satir:@"Yeni kedi…" yap:@selector(yeniKedi:) deger:nil menu:m]; if (y >= 0) [i setTitle:[NSString stringWithFormat:@"%@ %%%d", D(@"Çiziliyor"), y]]; if ([kedim length]) { [self satir:@"Düzenle…" yap:@selector(kediDuzenle:) deger:nil menu:m]; [self satir:@"Sil…" yap:@selector(kediSil:) deger:nil menu:m]; }
+}
+- (void)kediOl:(NSString *)k { [kedim autorelease]; kedim = [k copy]; [self giydir]; [kedi unut]; [ev unut]; [self kaydet]; beyin_selamla(&b); }
+- (void)kediSec:(NSMenuItem *)i { [self kediOl:[i representedObject]]; }
+- (void)yeniKedi:(id)s { (void)s; [kediler ac:nil]; }
+- (void)kediDene:(id)s { (void)s; [kediler dene:[[[NSProcessInfo processInfo] environment] objectForKey:@"DOBBY_FOTO"]]; }   // denemeler için
+- (void)kediDuzenle:(id)s { (void)s; [kediler ac:kedim]; }
+- (void)kediSil:(id)s {
+  (void)s; NSString *k = [[kedim retain] autorelease]; [NSApp activateIgnoringOtherApps:YES]; NSAlert *u = [[NSAlert new] autorelease]; [u setMessageText:[NSString stringWithFormat:@"%@ %@", [[Kediler oku:k] objectForKey:@"ad"], D(@"silinsin mi?")]]; [u setInformativeText:D(@"Bu kedi ve çizimleri bilgisayardan silinir. Dobby kalır.")]; [u addButtonWithTitle:D(@"Vazgeç")]; [u addButtonWithTitle:D(@"Sil")];
+  if ([u runModal] == NSAlertSecondButtonReturn) { [self kediOl:@""]; [kediler sil:k]; }
+}
+- (void)kediHazir:(NSString *)k { [kareler kedileriOku]; [self kediOl:k]; }
+- (void)applicationWillTerminate:(NSNotification *)n { (void)n; [kediler durdur]; }
 - (void)stilSec:(NSMenuItem *)i { tarz = [[i representedObject] isEqual:@"piksel"] ? @"piksel" : @"gercekci"; [self giydir]; kedi->piksel = ev->piksel = [tarz isEqualToString:@"piksel"]; [kedi unut]; [ev unut]; [self kaydet]; }
 - (void)kiyafetSec:(NSMenuItem *)i { [kiyafet release]; kiyafet = [[i representedObject] retain]; [self giydir]; [kedi unut]; [ev unut]; [self kaydet]; }
 
@@ -185,17 +213,17 @@ static int saatKac(void) { time_t t = time(NULL); struct tm m; localtime_r(&t, &
 }
 - (void)surumGeldi:(NSString *)s {
   if (s) { [yeniSurum release]; yeniSurum = [s retain]; ev->isik = [self yeniVar] ? 2 : 1; [ev setNeedsDisplay:YES]; } if (!istendi) return; istendi = NO;   // evin kalbi: yeşil güncel, kırmızı yeni sürüm var
-  if ([self yeniVar]) [self kur]; else if (s) [self soyle:@"Dobby güncel" ayrinti:[NSString stringWithFormat:@"En son sürüm sende: %@", [self surum]]]; else [self soyle:@"Güncellemeye bakılamadı" ayrinti:@"İnternet bağlantını kontrol edip tekrar dener misin?"];
+  if ([self yeniVar]) [self kur]; else if (s) [self soyle:@"Dobby güncel" ayrinti:[NSString stringWithFormat:@"%@ %@", D(@"En son sürüm sende:"), [self surum]]]; else [self soyle:@"Güncellemeye bakılamadı" ayrinti:@"İnternet bağlantını kontrol edip tekrar dener misin?"];
 }
 - (void)guncelle:(id)s { (void)s; if (kuruluyor) return; istendi = YES; [self guncellemeyeBak:nil]; }
 - (void)guncelleYazisi:(NSMenuItem *)i {
-  if (kuruluyor) { [i setTitle:@"Güncelleniyor…"]; return; } [i setTitle:@"Güncelle"];
+  if (kuruluyor) { [i setTitle:D(@"Güncelleniyor…")]; return; } [i setTitle:D(@"Güncelle")];
 #ifndef GNUSTEP
-  if (![self yeniVar]) { [i setAttributedTitle:nil]; return; } NSMutableAttributedString *y = [[[NSMutableAttributedString alloc] initWithString:[NSString stringWithFormat:@"Güncelle  ●  %@ hazır", yeniSurum] attributes:[NSDictionary dictionaryWithObject:[NSFont menuFontOfSize:0] forKey:NSFontAttributeName]] autorelease];
+  if (![self yeniVar]) { [i setAttributedTitle:nil]; return; } NSMutableAttributedString *y = [[[NSMutableAttributedString alloc] initWithString:[NSString stringWithFormat:@"%@  ●  %@ %@", D(@"Güncelle"), yeniSurum, D(@"hazır")] attributes:[NSDictionary dictionaryWithObject:[NSFont menuFontOfSize:0] forKey:NSFontAttributeName]] autorelease];
   [y addAttribute:NSForegroundColorAttributeName value:[NSColor systemRedColor] range:[[y string] rangeOfString:@"●"]]; [i setAttributedTitle:y];
 #endif
 }
-- (void)soyle:(NSString *)baslik ayrinti:(NSString *)a { [NSApp activateIgnoringOtherApps:YES]; NSAlert *u = [[NSAlert new] autorelease]; [u setMessageText:baslik]; [u setInformativeText:a]; [u addButtonWithTitle:@"Tamam"]; [u runModal]; }
+- (void)soyle:(NSString *)baslik ayrinti:(NSString *)a { [NSApp activateIgnoringOtherApps:YES]; NSAlert *u = [[NSAlert new] autorelease]; [u setMessageText:D(baslik)]; [u setInformativeText:D(a)]; [u addButtonWithTitle:D(@"Tamam")]; [u runModal]; }
 - (void)kur { kuruluyor = YES; [NSThread detachNewThreadSelector:@selector(kurArkada) toTarget:self withObject:nil]; }
 - (void)kurArkada {   // betik Dobby'yi kapatıp yenisini açar; kendi oturumunda çalışır ki onunla birlikte kapanmasın
   NSAutoreleasePool *h = [NSAutoreleasePool new]; NSString *yol = [[NSBundle mainBundle] pathForResource:@"kur" ofType:@"sh"], *kayit = [NSTemporaryDirectory() stringByAppendingPathComponent:@"dobby-guncelleme.txt"]; pid_t p = 0; int d = 1;
@@ -214,7 +242,7 @@ static int saatKac(void) { time_t t = time(NULL); struct tm m; localtime_r(&t, &
 @end
 
 int main(void) {
-  NSAutoreleasePool *havuz = [NSAutoreleasePool new]; NSApplication *a = [NSApplication sharedApplication]; 
+  NSAutoreleasePool *havuz = [NSAutoreleasePool new]; NSString *dil = [[NSLocale preferredLanguages] count] ? [[NSLocale preferredLanguages] objectAtIndex:0] : @"en"; dil_sec([dil UTF8String]); NSApplication *a = [NSApplication sharedApplication]; 
 #ifndef GNUSTEP
   if ([[NSRunningApplication runningApplicationsWithBundleIdentifier:@"io.github.tamerpusat.dobby"] count] > 1) return 0;   // Dobby bir tane
   [a setActivationPolicy:NSApplicationActivationPolicyAccessory];
