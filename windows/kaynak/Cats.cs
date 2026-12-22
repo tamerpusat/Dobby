@@ -67,7 +67,7 @@ namespace Dobby
         public static string Guess(IList<Bitmap> photos)
         {
             var x = new List<float[]>(); var dice = new Random(7);
-            foreach (Bitmap b in photos) for (int i = 0; i < 24000 / photos.Count; i++) { double u = dice.NextDouble() * 2 - 1, v = dice.NextDouble() * 2 - 1; if (u * u + v * v > 1) continue; Color c = b.GetPixel((int)(b.Width / 2 + u * b.Width * .22), (int)(b.Height / 2 + v * b.Height * .22)); x.Add(new float[] { c.R, c.G, c.B }); }
+            foreach (Bitmap b in photos) for (int i = 0; i < 24000 / photos.Count; i++) { double u = dice.NextDouble() * 2 - 1, v = dice.NextDouble() * 2 - 1; if (u * u + v * v > 1) continue; Color c = b.GetPixel((int)(b.Width / 2 + u * b.Width * .22), (int)(b.Height / 2 + v * b.Height * .22)); if (c.A < 200) continue; x.Add(new float[] { c.R, c.G, c.B }); }
             if (x.Count < 200) return null; const int K = 4; var m = new float[K][]; var n = new int[K]; Func<float[], float[], float> far = (a, b) => (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]);
             for (int k = 0; k < K; k++) { float best = -1; for (int t = 0; t < x.Count; t += 7) { float d = k > 0 ? 1e9f : Math.Abs(x[t][0] + x[t][1] + x[t][2] - 380); for (int j = 0; j < k; j++) d = Math.Min(d, far(x[t], m[j])); if (d > best) { best = d; m[k] = (float[])x[t].Clone(); } } }
             for (int round = 0; round < 20; round++) { var s = new double[K, 4]; foreach (var p in x) { int e = 0; for (int k = 1; k < K; k++) if (far(p, m[k]) < far(p, m[e])) e = k; for (int c = 0; c < 3; c++) s[e, c] += p[c]; s[e, 3]++; } for (int k = 0; k < K; k++) { n[k] = (int)s[k, 3]; if (n[k] > 0) for (int c = 0; c < 3; c++) m[k][c] = (float)(s[k, c] / s[k, 3]); } }
