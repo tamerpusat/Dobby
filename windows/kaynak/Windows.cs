@@ -31,7 +31,7 @@ namespace Dobby
         public Stage(SpriteStore s, string title, int canvasWidth, int canvasHeight, int pivotFromLeft, int pivotFromTop) { store = s; Text = title; width = canvasWidth; height = canvasHeight; pivotX = pivotFromLeft; pivotY = pivotFromTop; }
         public void Draw(string clipName, int clipFrame, int dir, double x, double y, double scale, double dt)
         {
-            Clip c = store.Get(clipName, dir); if (c == null) { if (clip == null) return; } else if (c != clip) { bool cross = name != null && name != clipName || direction != dir; before = cross && !store.Crisp ? clip : null; frameBefore = frame; fade = before != null ? 1 : 0; clip = c; name = clipName; direction = dir; }
+            Clip c = store.Get(clipName, dir); if (c == null) { if (clip == null) return; } else if (c != clip) { bool cross = (name != null && name != clipName || direction != dir) && clipName != "leap" && clipName != "land"; before = cross && !store.Crisp ? clip : null; frameBefore = frame; fade = before != null ? 1 : 0; clip = c; name = clipName; direction = dir; }
             if (c != null) frame = clipFrame; if (fade > 0) { fade -= dt / Fade; if (fade <= 0) before = null; }
             int px = (int)Math.Round(pivotX * scale), py = (int)Math.Round(pivotY * scale), left = (int)Math.Round(x) - px, top = (int)Math.Round(y) - py; string key = name + direction + "/" + frame + "@" + left + "," + top + (before != null ? "~" + fade : "") + scale + "*" + Light; if (key == shown && Visible) return; shown = key;
             if (!Visible) Show(); int w = (int)Math.Ceiling(width * scale), h = (int)Math.Ceiling(height * scale);

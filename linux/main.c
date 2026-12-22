@@ -52,7 +52,8 @@ static void tiklanir(Sahne *s) { if (!s->klip || s->basili) return; double o = s
 static void goster(Sahne *s, Klip *k, int n, double dt) {
   if (s->gecis > 0) { s->gecis -= dt / .16; gtk_widget_queue_draw(s->w); if (s->gecis <= 0) { cairo_surface_destroy(s->oncekiResim); s->oncekiResim = NULL; s->onceki = NULL; } }
   if (!k || (k == s->klip && n == s->no && s->resim == k->resim)) return;
-  if (k != s->klip) { if (s->klip && !piksel()) { if (s->oncekiResim) cairo_surface_destroy(s->oncekiResim); s->oncekiResim = cairo_surface_reference(s->resim); s->onceki = s->klip; s->oncekiNo = s->no; s->gecis = 1; } s->klip = k; }
+  if (k != s->klip) { if (s->klip && !piksel() && !strstr(k->dosya, "/leap") && !strstr(k->dosya, "/land")) {   // zıplarken geçiş yok: çift görünür
+    if (s->oncekiResim) cairo_surface_destroy(s->oncekiResim); s->oncekiResim = cairo_surface_reference(s->resim); s->onceki = s->klip; s->oncekiNo = s->no; s->gecis = 1; } s->klip = k; }
   if (s->resim != k->resim) { if (s->resim) cairo_surface_destroy(s->resim); s->resim = cairo_surface_reference(k->resim); } s->no = n; gtk_widget_queue_draw(s->w); s->sekil = TRUE;
 }
 static void yerlestir(Sahne *s, double x, double y) { double o = olcek(); int nx = (int)round(x - s->px * o), ny = (int)round(y - s->py * o); if (s->olcek != o) { s->olcek = o; gtk_window_resize(GTK_WINDOW(s->w), (int)ceil(s->en * o), (int)ceil(s->boy * o)); s->sekil = TRUE; } if (nx != s->x || ny != s->y) { s->x = nx; s->y = ny; gtk_window_move(GTK_WINDOW(s->w), nx, ny); } if (!gtk_widget_get_visible(s->w)) { gtk_widget_show(s->w); s->sekil = TRUE; } if (s->sekil && gtk_widget_get_realized(s->w)) { tiklanir(s); s->sekil = FALSE; } }

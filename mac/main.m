@@ -66,7 +66,8 @@ enum { KEDI_EN = 520, KEDI_BOY = 424, KEDI_X = 260, KEDI_Y = 336, EV_EN = 672, E
 - (void)goster:(Klip *)k kare:(int)n sure:(double)dt {
   if (gecis > 0) { gecis -= dt / .16; [self setNeedsDisplay:YES]; if (gecis <= 0) { [oncekiResim release]; oncekiResim = nil; onceki = nil; } }
   if (!k) return; if (k == klip && n == no && resim == k->resim) return;
-  if (k != klip) { if (klip && !piksel) { [oncekiResim release]; oncekiResim = [resim retain]; onceki = klip; oncekiNo = no; gecis = 1; } klip = k; }
+  if (k != klip) { if (klip && !piksel && [k->dosya rangeOfString:@"/lea"].location == NSNotFound && [k->dosya rangeOfString:@"/land"].location == NSNotFound) {   // zıplarken geçiş yok: çift görünür
+    [oncekiResim release]; oncekiResim = [resim retain]; onceki = klip; oncekiNo = no; gecis = 1; } klip = k; }
   if (resim != k->resim) { [resim release]; resim = [k->resim retain]; } no = n; [self setNeedsDisplay:YES];
 }
 - (void)unut { [resim release]; [oncekiResim release]; resim = oncekiResim = nil; klip = onceki = nil; gecis = 0; }
