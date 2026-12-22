@@ -4,7 +4,7 @@ const INK = "#FFFFFF", SOFT = "#FFFFFFD9", SUN = "#FFD15C";
 const LOOKS = { clearDay: [P("#2A69B0", "#173F6E"), P("#1D4E87", "#0F2C4F")], cloudyDay: [P("#46688F", "#2A425F"), P("#314C6C", "#1B2D43")], rain: [P("#3A5674", "#22364C"), P("#273D55", "#152434")], snow: [P("#4F6F96", "#2C4360"), P("#38526F", "#1C2E44")], night: [P("#232F58", "#1A2344"), P("#171F3D", "#10172F")] };
 
 // ---- Dobby: pictures of the same 3D model that walks over the desktop ----
-const HOME = "https://raw.githubusercontent.com/tamerpusat/Dobby/v1.0.0/widget/resimler/";
+const HOME = "https://raw.githubusercontent.com/tamerpusat/Dobby/main/widget/resimler/";
 const WORN = { hot: "sade", mild: "haki", cool: "cizgili", cold: "orgu", rain: "kazak" };   // only what Dobby really wore; the warmest one was knitted for him by hand
 const POSES = { otur: { w: 416, h: 592, base: 23 }, uyku: { w: 576, h: 320, base: 42 } };   // pixels of the picture, 460 to a unit; base: from its lower edge to the ground
 const dobby = (outfit, asleep, unit, mid, ground, label) => {   // unit: points for 1 unit of the model, mid: his middle, ground: where he sits
