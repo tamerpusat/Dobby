@@ -1,0 +1,90 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Windows.Forms;
+
+namespace Dobby
+{
+    /// <summary>Brings brain, pictures, windows and menu together.</summary>
+    public sealed class Companion : ApplicationContext
+    {
+        const int CatWidth = 520, CatHeight = 424, CatPivotX = 260, CatPivotY = 336, HouseWidth = 672, HouseHeight = 432, HousePivotX = 336, HousePivotY = 405; const double DoorOffset = -126, Scruff = 152;
+        readonly Settings settings = new Settings(); readonly SpriteStore store; readonly Brain brain; readonly Stage cat, house; readonly NotifyIcon tray; readonly Updater updater; readonly Timer daily = new Timer { Interval = 10000 }; readonly Timer timer = new Timer { Interval = 25 }; readonly Stopwatch watch = Stopwatch.StartNew();
+        readonly double dpi; double last, onTop; double houseX; bool hidden; Screen screen;
+
+        public Companion()
+        {
+            using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) dpi = Math.Max(1, g.DpiX / 96.0);
+            store = new SpriteStore(settings.Look, Scale); brain = new Brain(store, Environment.TickCount) { Scale = Scale, HouseVisible = settings.House }; screen = Screen.PrimaryScreen; Measure(); brain.X = (brain.Left + brain.Right) / 2; brain.Y = brain.Ground;
+            house = new Stage(store, "Dobby'nin evi", HouseWidth, HouseHeight, HousePivotX, HousePivotY); cat = new Stage(store, "Dobby", CatWidth, CatHeight, CatPivotX, CatPivotY);
+            cat.Clicked += () => brain.Pet(); cat.Lifted += () => brain.PickUp(); cat.Carried += p => { brain.X = p.X; brain.Y = p.Y + Scruff * Scale; screen = Screen.FromPoint(p); }; cat.Dropped += () => { Measure(); brain.Drop(); };
+            house.Clicked += () => { if (brain.AtHome) brain.Pet(); else brain.GoHome(); }; house.Carried += p => { Rectangle a = screen.WorkingArea; settings.HouseAt = Math.Max(0, Math.Min(1, (p.X - a.Left) / (double)a.Width)); Measure(); }; house.Dropped += () => settings.Save();
+            ContextMenuStrip menu = BuildMenu(); cat.ContextMenuStrip = house.ContextMenuStrip = menu; tray = new NotifyIcon { Text = "Dobby", Visible = true, ContextMenuStrip = menu, Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) };
+            if (settings.New) { settings.WithWindows = true; settings.Save(); } else if (settings.WithWindows) settings.WithWindows = true;   // comes with each start, until the person turns it off
+            timer.Tick += (s, e) => Tick(); timer.Start(); updater = new Updater(); updater.Checked += () => house.Light = updater.Available ? 2 : 1; daily.Tick += (s, e) => { daily.Interval = 4 * 3600 * 1000; updater.Check(); };
+            string test = Environment.GetEnvironmentVariable("DOBBY_DENEME"); if (test == null) brain.Greet(); else { daily.Interval = 1000; var once = new Timer { Interval = 2000 }; once.Tick += (s, e) => { once.Stop(); if (test == "sev") brain.Pet(); else if (test == "evine") brain.GoHome(); else if (test == "uyut") brain.GoSleep(); else if (test == "saldir") brain.Attack(); else if (test == "guncelle") Update(); }; once.Start(); }
+            daily.Start();
+        }
+        double Scale { get { double s = settings.Factor * dpi; return settings.Style == "piksel" ? Math.Max(1, Math.Round(s * 4)) / 4 : s; } }
+
+        void Measure()
+        {
+            Rectangle a = screen.WorkingArea; double s = Scale; brain.Scale = s; brain.Left = a.Left + 90 * s; brain.Right = a.Right - 90 * s; brain.Ground = a.Bottom; brain.CanDrape = screen.Bounds.Bottom - a.Bottom > 60 * s;
+            double half = HousePivotX * s; houseX = Math.Max(a.Left + half, Math.Min(a.Right - half, a.Left + settings.HouseAt * a.Width)); brain.HouseDoorX = Math.Max(brain.Left, Math.Min(brain.Right, houseX + DoorOffset * s)); brain.HouseVisible = settings.House;
+        }
+        void Tick()
+        {
+            double t = watch.Elapsed.TotalSeconds, dt = Math.Min(.1, t - last); last = t; Measure();
+            if (t - onTop > 1.5) { onTop = t; hidden = FullScreenAppInFront(); if (!hidden && !cat.ContextMenuStrip.Visible) { if (house.Visible) Raise(house); if (cat.Visible) Raise(cat); } }
+            if (hidden) { cat.Vanish(); house.Vanish(); return; }
+            Point c = Cursor.Position; brain.CursorX = c.X; brain.CursorY = c.Y; brain.Tick(dt);
+            bool inside = SpriteStore.HouseClips.Contains(brain.Clip);
+            if (settings.House || inside) house.Draw(inside ? brain.Clip : "house", inside ? brain.Frame : 0, 1, houseX, brain.Ground, Scale, dt); else house.Vanish();
+            if (inside) cat.Vanish(); else cat.Draw(brain.Clip, brain.Frame, brain.Direction, brain.X, brain.Y, Scale, dt);
+        }
+
+        // ---- menu ----
+        ContextMenuStrip BuildMenu()
+        {
+            var m = new ContextMenuStrip(); ToolStripMenuItem sleep = Item("Uyut", () => { if (brain.Posture == Posture.Sleep) brain.Wake(); else brain.GoSleep(); }), home = Item("Evine gönder", () => { if (brain.AtHome) brain.ComeOut(); else { if (!settings.House) { settings.House = true; Apply(); } brain.GoHome(); } }), show = Item("Evini göster", () => { settings.House = !settings.House; if (!settings.House) brain.ComeOut(); Apply(); }), start = Item("Bilgisayar açılınca gelsin", () => settings.WithWindows = !settings.WithWindows);
+            ToolStripMenuItem style = Choice("Görünüm", () => settings.Style, v => settings.Style = v, "gercekci", "Gerçekçi", "piksel", "Piksel"), size = Choice("Boyut", () => settings.Size, v => settings.Size = v, "kucuk", "Küçük", "orta", "Orta", "buyuk", "Büyük");
+            ToolStripMenuItem clothes = Choice("Kıyafet", () => settings.Clothes, v => settings.Clothes = v, "kazak", "Renkli kazak", "cizgili", "Çizgili yelek", "haki", "Haki yelek", "orgu", "Annemin ördüğü"), fresh = Item("Güncelle", Update); var red = new Bitmap(16, 16); using (Graphics g = Graphics.FromImage(red)) { g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; using (var b = new SolidBrush(Color.FromArgb(255, 69, 58))) g.FillEllipse(b, 3, 3, 10, 10); }
+            m.Items.AddRange(new ToolStripItem[] { Item("Sev", () => brain.Pet()), Item("Ödül ver", () => brain.Treat()), Item("İmleci kovala", () => brain.Attack()), sleep, home, new ToolStripSeparator(), clothes, style, size, show, start, new ToolStripSeparator(), fresh, Item("Çıkış", ExitThread) });
+            m.Opening += (s, e) => { sleep.Text = brain.Posture == Posture.Sleep ? "Uyandır" : "Uyut"; home.Text = brain.AtHome ? "Evinden çağır" : "Evine gönder"; show.Checked = settings.House; start.Checked = settings.WithWindows; fresh.Enabled = !updater.Busy; fresh.Image = updater.Available ? red : null; fresh.Text = updater.Busy ? "Güncelleniyor…" : updater.Available ? "Güncelle, " + updater.Newest.ToString(3) + " hazır" : "Güncelle"; }; return m;
+        }
+        void Update()
+        {
+            updater.Check(ok =>
+            {
+                if (updater.Available) updater.Install(ExitThread);
+                else if (ok) MessageBox.Show("En son sürüm sende: " + Updater.Mine.ToString(3), "Dobby güncel"); else MessageBox.Show("İnternet bağlantını kontrol edip tekrar dener misin?", "Güncellemeye bakılamadı");
+            });
+        }
+        static ToolStripMenuItem Item(string text, Action act) { var i = new ToolStripMenuItem(text); i.Click += (s, e) => act(); return i; }
+        ToolStripMenuItem Choice(string text, Func<string> get, Action<string> set, params string[] pairs)
+        {
+            var menu = new ToolStripMenuItem(text); for (int i = 0; i < pairs.Length; i += 2) { string value = pairs[i]; menu.DropDownItems.Add(new ToolStripMenuItem(pairs[i + 1], null, (s, e) => { set(value); Apply(); }) { Tag = value }); }
+            menu.DropDownOpening += (s, e) => { foreach (ToolStripMenuItem i in menu.DropDownItems) i.Checked = (string)i.Tag == get(); }; return menu;
+        }
+        void Apply() { settings.Save(); if (store.Style != settings.Look || store.Scale != Scale) { store.Change(settings.Look, Scale); cat.Forget(); house.Forget(); } Measure(); }
+        protected override void ExitThreadCore() { timer.Stop(); daily.Stop(); tray.Visible = false; tray.Dispose(); store.Close(); cat.Close(); house.Close(); base.ExitThreadCore(); }
+
+        // ---- Windows ----
+        static void Raise(Form f) { SetWindowPos(f.Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13); }
+        /// <summary>A film or a game that fills the screen is not to be disturbed.</summary>
+        bool FullScreenAppInFront()
+        {
+            IntPtr w = GetForegroundWindow(); if (w == IntPtr.Zero) return false; var n = new StringBuilder(64); GetClassName(w, n, 64); string c = n.ToString(); if (c == "Progman" || c == "WorkerW" || c == "Shell_TrayWnd" || c == "XamlExplorerHostIslandWindow" || w == GetDesktopWindow()) return false;
+            Rect r; if (!GetWindowRect(w, out r)) return false; Rectangle b = screen.Bounds; return r.Left <= b.Left && r.Top <= b.Top && r.Right >= b.Right && r.Bottom >= b.Bottom;
+        }
+        [StructLayout(LayoutKind.Sequential)] struct Rect { public int Left, Top, Right, Bottom; }
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr w, IntPtr after, int x, int y, int cx, int cy, uint flags);
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern IntPtr GetDesktopWindow();
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr w, StringBuilder name, int max);
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr w, out Rect r);
+    }
+}
