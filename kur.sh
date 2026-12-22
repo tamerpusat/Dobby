@@ -21,8 +21,11 @@ indir() {   # dosyayı ve özetini indirir, ikisi tutmazsa durur
 }
 
 kapat() {   # çalışan Dobby varsa kapatır ve kapanmasını bekler
-  pkill -u "$(id -u)" -x "$1" 2>/dev/null || return 0
-  for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -u "$(id -u)" -x "$1" >/dev/null 2>&1 || return 0; sleep .3; done
+  local kim=(-u "$(id -u)" -x "$1")
+  if [ "$sistem" = mac ]; then kim=(-a "${kim[@]}"); fi   # güncellemeyi Dobby başlattıysa Mac'teki pkill, -a olmadan onu atlar
+  pkill "${kim[@]}" 2>/dev/null || return 0
+  for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep "${kim[@]}" >/dev/null 2>&1 || return 0; sleep .3; done
+  hata "çalışan Dobby kapanmadı. Menüsünden Çıkış deyip tekrar dener misin?"
 }
 
 mac_kur() {
