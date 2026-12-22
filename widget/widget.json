@@ -1,0 +1,34 @@
+{
+ "skill": "0c962cd2.95adcefd",
+ "harness": "1.1",
+ "name": "Dobby ile Hava",
+ "prompt": "Hava durumu widget'ı yap, 3D tarzında kedim Dobby'yi (sphynx) çiz, havaya göre giyinsin. Sadece benim attığım kıyafetler olsun: yağmurda renkli kazağı, en soğukta annemin ördüğü, serinde siyah kenarlı çizgili yeleği, ılıkta haki yeleği; bere, şapka, gözlük gibi şeyler olmasın. Dobby bilgisayarda gezinen son hâliyle aynı olsun, bakışı yumuşak olsun, gece uyusun. Konumuma göre gerçek havayı göster, kedi altta kısa bir öneri söylesin. Detaylı olsun.",
+ "look": {
+  "level": 4,
+  "style": "Dressed cat",
+  "idea": "The weather here, worn by Dobby the sphynx",
+  "hero": "Dobby dressed for the weather beside the temperature",
+  "archetype": "picture",
+  "palette": "deep blue by weather and hour, white ink, taupe and peach skin, ice blue eyes",
+  "type": "rounded"
+ },
+ "hosts": [
+  "api.open-meteo.com",
+  "raw.githubusercontent.com"
+ ],
+ "location": true,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 60
+  },
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 30
+  }
+ ]
+}

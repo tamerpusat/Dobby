@@ -1,0 +1,6 @@
+cikti/
+cizim/ham/
+cizim/dobby
+*.o
+.DS_Store
+__pycache__/

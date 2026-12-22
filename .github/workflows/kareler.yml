@@ -1,0 +1,31 @@
+# Dobby'nin bütün karelerini 3D modelden yeniden çizer. Modeli ya da kıyafetleri değiştirince Actions sekmesinden çalıştır:
+# biten kareler "kareler" dalına gelir, beğenince main'e alırsın.
+name: Kareleri çiz
+on: { workflow_dispatch: {}, push: { branches: [deneme-ciz] } }
+permissions: { contents: read }
+jobs:
+  ciz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: { matrix: { kiyafet: [kazak, cizgili, haki, orgu], parca: [1, 2, 3, 4] } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: gcc -O3 -march=native -ffast-math -fopenmp dobby.c -o dobby -lm && python3 ciz.py ${{ matrix.kiyafet }} ${{ matrix.parca }}/4 2>/dev/null
+        working-directory: cizim
+      - { uses: actions/upload-artifact@v4, with: { name: 'ham-${{ matrix.kiyafet }}-${{ matrix.parca }}', path: 'cizim/ham/${{ matrix.kiyafet }}', compression-level: 1, retention-days: 1 } }
+  paketle:
+    needs: ciz
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends pngquant && pip install -q numpy opencv-python-headless pillow
+      - { uses: actions/download-artifact@v4, with: { path: indirilen } }
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          rm -rf kareler; cd cizim; mkdir -p ham
+          for k in kazak cizgili haki orgu; do mkdir -p ham/$k; for i in 1 2 3 4; do mv ../indirilen/ham-$k-$i/* ham/$k/; done; python3 paketle.py $k; rm -rf ham/$k; done
+          gcc -O3 -march=native -ffast-math -fopenmp dobby.c -o dobby -lm && python3 widget.py 2>/dev/null
+          cd ..; mkdir -p /tmp/s && cp -R kareler widget /tmp/s/ && cd /tmp/s && du -sh kareler/*/* widget && git init -q -b kareler && git add -A && git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Kareler"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" kareler
