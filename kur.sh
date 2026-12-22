@@ -47,7 +47,7 @@ mac_kur() {
 mac_kaldir() {
   kapat Dobby
   rm -f "$HOME/Library/LaunchAgents/$KIMLIK.plist"
-  rm -rf "$HOME/Applications/Dobby.app"
+  rm -rf "$HOME/Applications/Dobby.app" "$HOME/Library/Application Support/Dobby"
   defaults delete "$KIMLIK" >/dev/null 2>&1 || true
 }
 
@@ -71,7 +71,7 @@ linux_kur() {
 linux_kaldir() {
   kapat dobby
   rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/dobby.desktop"
-  rm -rf "$HOME/.local/share/dobby" "${XDG_CONFIG_HOME:-$HOME/.config}/dobby"
+  rm -rf "$HOME/.local/share/dobby" "$HOME/.local/share/dobby-kediler" "${XDG_CONFIG_HOME:-$HOME/.config}/dobby"
 }
 
 ana() {

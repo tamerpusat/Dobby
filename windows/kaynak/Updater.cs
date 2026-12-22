@@ -44,7 +44,7 @@ namespace Dobby
                 catch (WebException) { } catch (IOException) { } catch (UnauthorizedAccessException) { }
                 ui.Post(y =>
                 {
-                    Busy = false; if (!good) { try { File.Delete(fresh); } catch (IOException) { } MessageBox.Show("Dobby eski hâliyle duruyor. İnternet bağlantını kontrol edip tekrar dener misin?", "Güncellenemedi"); return; }
+                    Busy = false; if (!good) { try { File.Delete(fresh); } catch (IOException) { } MessageBox.Show(Words.Say("Dobby eski hâliyle duruyor. İnternet bağlantını kontrol edip tekrar dener misin?"), Words.Say("Güncellenemedi")); return; }
                     var start = new ProcessStartInfo(Me, "--guncellendi") { UseShellExecute = false }; start.EnvironmentVariables.Remove("DOBBY_DENEME"); Process.Start(start); started();
                 }, null);
             });

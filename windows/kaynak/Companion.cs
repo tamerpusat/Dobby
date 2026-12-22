@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Drawing;
+using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -12,20 +13,20 @@ namespace Dobby
     public sealed class Companion : ApplicationContext
     {
         const int CatWidth = 520, CatHeight = 424, CatPivotX = 260, CatPivotY = 336, HouseWidth = 672, HouseHeight = 432, HousePivotX = 336, HousePivotY = 405; const double DoorOffset = -126, Scruff = 152;
-        readonly Settings settings = new Settings(); readonly SpriteStore store; readonly Brain brain; readonly Stage cat, house; readonly NotifyIcon tray; readonly Updater updater; readonly Timer daily = new Timer { Interval = 10000 }; readonly Timer timer = new Timer { Interval = 25 }; readonly Stopwatch watch = Stopwatch.StartNew();
+        readonly Settings settings = new Settings(); readonly SpriteStore store; readonly Brain brain; readonly Stage cat, house; readonly NotifyIcon tray; readonly CatWindow own = new CatWindow(); readonly Updater updater; readonly Timer daily = new Timer { Interval = 10000 }; readonly Timer timer = new Timer { Interval = 25 }; readonly Stopwatch watch = Stopwatch.StartNew();
         readonly double dpi; double last, onTop; double houseX; bool hidden; Screen screen;
 
         public Companion()
         {
             using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) dpi = Math.Max(1, g.DpiX / 96.0);
-            store = new SpriteStore(settings.Look, Scale); brain = new Brain(store, Environment.TickCount) { Scale = Scale, HouseVisible = settings.House }; screen = Screen.PrimaryScreen; Measure(); brain.X = (brain.Left + brain.Right) / 2; brain.Y = brain.Ground;
+            if (settings.Own != "" && !File.Exists(Path.Combine(Cats.Root, settings.Own, "kareler.txt"))) settings.Own = ""; store = new SpriteStore(settings.Look, Scale); brain = new Brain(store, Environment.TickCount) { Scale = Scale, HouseVisible = settings.House }; screen = Screen.PrimaryScreen; Measure(); brain.X = (brain.Left + brain.Right) / 2; brain.Y = brain.Ground;
             house = new Stage(store, "Dobby'nin evi", HouseWidth, HouseHeight, HousePivotX, HousePivotY); cat = new Stage(store, "Dobby", CatWidth, CatHeight, CatPivotX, CatPivotY);
             cat.Clicked += () => brain.Pet(); cat.Lifted += () => brain.PickUp(); cat.Carried += p => { brain.X = p.X; brain.Y = p.Y + Scruff * Scale; screen = Screen.FromPoint(p); }; cat.Dropped += () => { Measure(); brain.Drop(); };
             house.Clicked += () => { if (brain.AtHome) brain.Pet(); else brain.GoHome(); }; house.Carried += p => { Rectangle a = screen.WorkingArea; settings.HouseAt = Math.Max(0, Math.Min(1, (p.X - a.Left) / (double)a.Width)); Measure(); }; house.Dropped += () => settings.Save();
-            ContextMenuStrip menu = BuildMenu(); cat.ContextMenuStrip = house.ContextMenuStrip = menu; tray = new NotifyIcon { Text = "Dobby", Visible = true, ContextMenuStrip = menu, Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) };
+            house.Sign = Words.Say("Dobby'nin anısına"); own.Finished += id => { store.ReadCats(); Become(id); }; ContextMenuStrip menu = BuildMenu(); cat.ContextMenuStrip = house.ContextMenuStrip = menu; tray = new NotifyIcon { Text = "Dobby", Visible = true, ContextMenuStrip = menu, Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) };
             if (settings.New) { settings.WithWindows = true; settings.Save(); } else if (settings.WithWindows) settings.WithWindows = true;   // comes with each start, until the person turns it off
             timer.Tick += (s, e) => Tick(); timer.Start(); updater = new Updater(); updater.Checked += () => house.Light = updater.Available ? 2 : 1; daily.Tick += (s, e) => { daily.Interval = 4 * 3600 * 1000; updater.Check(); };
-            string test = Environment.GetEnvironmentVariable("DOBBY_DENEME"); if (test == null) brain.Greet(); else { daily.Interval = 1000; var once = new Timer { Interval = 2000 }; once.Tick += (s, e) => { once.Stop(); if (test == "sev") brain.Pet(); else if (test == "evine") brain.GoHome(); else if (test == "uyut") brain.GoSleep(); else if (test == "saldir") brain.Attack(); else if (test == "guncelle") Update(); }; once.Start(); }
+            string test = Environment.GetEnvironmentVariable("DOBBY_DENEME"); if (test == null) brain.Greet(); else { daily.Interval = 1000; var once = new Timer { Interval = 2000 }; once.Tick += (s, e) => { once.Stop(); if (test == "sev") brain.Pet(); else if (test == "evine") brain.GoHome(); else if (test == "uyut") brain.GoSleep(); else if (test == "saldir") brain.Attack(); else if (test == "guncelle") Update(); else if (test == "yeniKedi" || test == "kediDene") own.Open(null); if (test == "kediDene") { var later = new Timer { Interval = 12000 }; later.Tick += (a, b) => { later.Stop(); own.Test(); }; later.Start(); } }; once.Start(); }
             daily.Start();
         }
         double Scale { get { double s = settings.Factor * dpi; return settings.Style == "piksel" ? Math.Max(1, Math.Round(s * 4)) / 4 : s; } }
@@ -51,26 +52,34 @@ namespace Dobby
         {
             var m = new ContextMenuStrip(); ToolStripMenuItem sleep = Item("Uyut", () => { if (brain.Posture == Posture.Sleep) brain.Wake(); else brain.GoSleep(); }), home = Item("Evine gönder", () => { if (brain.AtHome) brain.ComeOut(); else { if (!settings.House) { settings.House = true; Apply(); } brain.GoHome(); } }), show = Item("Evini göster", () => { settings.House = !settings.House; if (!settings.House) brain.ComeOut(); Apply(); }), start = Item("Bilgisayar açılınca gelsin", () => settings.WithWindows = !settings.WithWindows);
             ToolStripMenuItem style = Choice("Görünüm", () => settings.Style, v => settings.Style = v, "gercekci", "Gerçekçi", "piksel", "Piksel"), size = Choice("Boyut", () => settings.Size, v => settings.Size = v, "kucuk", "Küçük", "orta", "Orta", "buyuk", "Büyük");
-            ToolStripMenuItem clothes = Choice("Kıyafet", () => settings.Clothes, v => settings.Clothes = v, "kazak", "Renkli kazak", "cizgili", "Çizgili yelek", "haki", "Haki yelek", "orgu", "Annemin ördüğü"), fresh = Item("Güncelle", Update); var red = new Bitmap(16, 16); using (Graphics g = Graphics.FromImage(red)) { g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; using (var b = new SolidBrush(Color.FromArgb(255, 69, 58))) g.FillEllipse(b, 3, 3, 10, 10); }
-            m.Items.AddRange(new ToolStripItem[] { Item("Sev", () => brain.Pet()), Item("Ödül ver", () => brain.Treat()), Item("İmleci kovala", () => brain.Attack()), sleep, home, new ToolStripSeparator(), clothes, style, size, show, start, new ToolStripSeparator(), fresh, Item("Çıkış", ExitThread) });
-            m.Opening += (s, e) => { sleep.Text = brain.Posture == Posture.Sleep ? "Uyandır" : "Uyut"; home.Text = brain.AtHome ? "Evinden çağır" : "Evine gönder"; show.Checked = settings.House; start.Checked = settings.WithWindows; fresh.Enabled = !updater.Busy; fresh.Image = updater.Available ? red : null; fresh.Text = updater.Busy ? "Güncelleniyor…" : updater.Available ? "Güncelle, " + updater.Newest.ToString(3) + " hazır" : "Güncelle"; }; return m;
+            var cats = new ToolStripMenuItem(Words.Say("Kedi")); cats.DropDownItems.Add("Dobby"); ToolStripMenuItem clothes = Choice("Kıyafet", () => settings.Clothes, v => settings.Clothes = v, "kazak", "Renkli kazak", "cizgili", "Çizgili yelek", "haki", "Haki yelek", "orgu", "Annemin ördüğü"), fresh = Item("Güncelle", Update); var red = new Bitmap(16, 16); using (Graphics g = Graphics.FromImage(red)) { g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; using (var b = new SolidBrush(Color.FromArgb(255, 69, 58))) g.FillEllipse(b, 3, 3, 10, 10); }
+            m.Items.AddRange(new ToolStripItem[] { Item("Sev", () => brain.Pet()), Item("Ödül ver", () => brain.Treat()), Item("İmleci kovala", () => brain.Attack()), sleep, home, new ToolStripSeparator(), cats, clothes, style, size, show, start, new ToolStripSeparator(), fresh, Item("Çıkış", ExitThread) });
+            m.Opening += (s, e) => { sleep.Text = Words.Say(brain.Posture == Posture.Sleep ? "Uyandır" : "Uyut"); home.Text = Words.Say(brain.AtHome ? "Evinden çağır" : "Evine gönder"); clothes.Enabled = settings.Own == ""; FillCats(cats); show.Checked = settings.House; start.Checked = settings.WithWindows; fresh.Enabled = !updater.Busy; fresh.Image = updater.Available ? red : null; fresh.Text = updater.Busy ? Words.Say("Güncelleniyor…") : updater.Available ? Words.Say("Güncelle") + ", " + updater.Newest.ToString(3) + " " + Words.Say("hazır") : Words.Say("Güncelle"); }; return m;
+        }
+        // ---- cats: Dobby always comes first and cannot be deleted ----
+        void Become(string id) { settings.Own = id; settings.Save(); store.Change(settings.Look, Scale); cat.Forget(); house.Forget(); brain.Greet(); }
+        void FillCats(ToolStripMenuItem menu)
+        {
+            menu.DropDownItems.Clear(); menu.DropDownItems.Add(new ToolStripMenuItem("Dobby", null, (s, e) => Become("")) { Checked = settings.Own == "" }); foreach (Cat c in Cats.All()) { string id = c.Id; menu.DropDownItems.Add(new ToolStripMenuItem(c.Name.Replace("&", "&&"), null, (s, e) => Become(id)) { Checked = settings.Own == id }); }
+            int done = own.Percent; menu.DropDownItems.Add(new ToolStripSeparator()); menu.DropDownItems.Add(new ToolStripMenuItem(done < 0 ? Words.Say("Yeni kedi…") : Words.Say("Çiziliyor") + " %" + done, null, (s, e) => own.Open(null)) { Enabled = done < 0 });
+            if (settings.Own != "" && done < 0) { menu.DropDownItems.Add(Item("Düzenle…", () => own.Open(settings.Own))); menu.DropDownItems.Add(Item("Sil…", () => { Cat c = Cat.Read(settings.Own); if (c != null && MessageBox.Show(Words.Say("Bu kedi ve çizimleri bilgisayardan silinir. Dobby kalır."), c.Name + " " + Words.Say("silinsin mi?"), MessageBoxButtons.OKCancel) == DialogResult.OK) { Become(""); Cats.Delete(c.Id); } })); }
         }
         void Update()
         {
             updater.Check(ok =>
             {
                 if (updater.Available) updater.Install(ExitThread);
-                else if (ok) MessageBox.Show("En son sürüm sende: " + Updater.Mine.ToString(3), "Dobby güncel"); else MessageBox.Show("İnternet bağlantını kontrol edip tekrar dener misin?", "Güncellemeye bakılamadı");
+                else if (ok) MessageBox.Show(Words.Say("En son sürüm sende:") + " " + Updater.Mine.ToString(3), Words.Say("Dobby güncel")); else MessageBox.Show(Words.Say("İnternet bağlantını kontrol edip tekrar dener misin?"), Words.Say("Güncellemeye bakılamadı"));
             });
         }
-        static ToolStripMenuItem Item(string text, Action act) { var i = new ToolStripMenuItem(text); i.Click += (s, e) => act(); return i; }
+        static ToolStripMenuItem Item(string text, Action act) { var i = new ToolStripMenuItem(Words.Say(text)); i.Click += (s, e) => act(); return i; }
         ToolStripMenuItem Choice(string text, Func<string> get, Action<string> set, params string[] pairs)
         {
-            var menu = new ToolStripMenuItem(text); for (int i = 0; i < pairs.Length; i += 2) { string value = pairs[i]; menu.DropDownItems.Add(new ToolStripMenuItem(pairs[i + 1], null, (s, e) => { set(value); Apply(); }) { Tag = value }); }
+            var menu = new ToolStripMenuItem(Words.Say(text)); for (int i = 0; i < pairs.Length; i += 2) { string value = pairs[i]; menu.DropDownItems.Add(new ToolStripMenuItem(Words.Say(pairs[i + 1]), null, (s, e) => { set(value); Apply(); }) { Tag = value }); }
             menu.DropDownOpening += (s, e) => { foreach (ToolStripMenuItem i in menu.DropDownItems) i.Checked = (string)i.Tag == get(); }; return menu;
         }
         void Apply() { settings.Save(); if (store.Style != settings.Look || store.Scale != Scale) { store.Change(settings.Look, Scale); cat.Forget(); house.Forget(); } Measure(); }
-        protected override void ExitThreadCore() { timer.Stop(); daily.Stop(); tray.Visible = false; tray.Dispose(); store.Close(); cat.Close(); house.Close(); base.ExitThreadCore(); }
+        protected override void ExitThreadCore() { timer.Stop(); daily.Stop(); own.Stop(); own.Dispose(); tray.Visible = false; tray.Dispose(); store.Close(); cat.Close(); house.Close(); base.ExitThreadCore(); }
 
         // ---- Windows ----
         static void Raise(Form f) { SetWindowPos(f.Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13); }

@@ -325,8 +325,12 @@ static void kamera(float cyaw) { float el = .115f, ce = cosf(el), se = sinf(el),
 // Bir kareyi I'ya (RGBA) çizer. Z: aynı boyda çalışma alanı; S: bir birimin piksel karşılığı; cx, base: görüntünün ortası ve zemin payı
 static void kareCiz(const char *an, int fr, int cnt, int dir, int W, int H, float S, float cx, float base, int spp, unsigned char *I, float *Z) {
     HOUSE = 0; CATON = 1; OX = OY = OZ = 0; Pose P = pose(an, fr, cnt); if (WIDE) { P.eye *= 1.16f; P.pupil = maxf(P.pupil, .95f); } rig(P, dir < 0);
+    enum { AD = 4 }; int kw = W / AD + 1, kh = H / AD + 1; unsigned char *kaba = calloc((size_t)kw * kh, 1), *dolu = calloc((size_t)kw * kh, 1);   // önce seyrek bir bakış: boş yerler hiç hesaplanmaz
+#pragma omp parallel for schedule(dynamic, 2)
+    for (int y = 0; y < kh; y++) for (int x = 0; x < kw; x++) { float u = (x * AD + 2 - W * .5f) / S + cx, v = (H - base - y * AD - 2) / S, t = 0; v3 o = add(add(mul(cR, u), mul(cU, v)), mul(cD, -3)); for (int i = 0; i < 70 && t < 6; i++) { int m; float d = map(mad(o, cD, t), 0, &m); if (d < 1.5f / S) { kaba[y * kw + x] = 1; break; } t += d * .82f; } }
+    for (int y = 0; y < kh; y++) for (int x = 0; x < kw; x++) if (kaba[y * kw + x]) for (int j = -2; j < 3; j++) for (int i = -2; i < 3; i++) if (x + i >= 0 && y + j >= 0 && x + i < kw && y + j < kh) dolu[(y + j) * kw + x + i] = 1;
 #pragma omp parallel for schedule(dynamic, 4)
-    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { if (!dolu[y / AD * kw + x / AD]) { memset(I + 4 * (y * W + x), 0, 4); Z[y * W + x] = 1e9f; continue; }
       float r = 0, g = 0, b = 0, a = 0, zz = 1e9f;
       static const int order[9] = {0, 2, 6, 8, 4, 1, 3, 5, 7}; int n = spp * spp, done = 0; float lo[3] = {9, 9, 9}, hi[3] = {-9, -9, -9};
       for (int j = 0; j < n; j++) {   // the corners of a pixel first: where they agree, the rest is not needed
@@ -334,6 +338,7 @@ static void kareCiz(const char *an, int fr, int cnt, int dir, int W, int H, floa
         int k = spp == 3 ? order[j] : j; done++; float u = (x + (k % spp + .5f) / spp - W * .5f) / S + cx, v = (H - base - y - (k / spp + .5f) / spp) / S; v3 o = add(add(mul(cR, u), mul(cU, v)), mul(cD, -3)); v3 c; float d;
         if (trace(o, cD, &c, &d)) { c = mul(c, 1.02f); float q[3] = {c.x, c.y, c.z}; for (int m = 0; m < 3; m++) { q[m] = powf(sat(q[m] * (1 + q[m] * .12f) / (1 + q[m] * .42f)), 1 / 2.2f); lo[m] = minf(lo[m], q[m]); hi[m] = maxf(hi[m], q[m]); } r += q[0]; g += q[1]; b += q[2]; a += 1; if (d < zz) zz = d; } }
       unsigned char *o = I + 4 * (y * W + x);  if (a > 0) { o[0] = 255 * sat(r / a) + .5f; o[1] = 255 * sat(g / a) + .5f; o[2] = 255 * sat(b / a) + .5f; } else o[0] = o[1] = o[2] = 0; o[3] = 255 * a / done + .5f; Z[y * W + x] = zz; }
+    free(kaba); free(dolu);
     if (CATON) for (int sd = -1; sd < 2; sd += 2) for (int k = 0; k < 6; k++) {   // whiskers: thin lines over the picture, hidden behind the head
       int br = k > 3; float a0 = br ? .080f : .172f, y0 = br ? .072f + .004f * (k - 4) : -.045f - .008f * k, z0 = br ? .060f + .008f * (k - 4) : .048f - .003f * k; float px = 0, py = 0;
       for (int i = 0; i <= 26; i++) { float t = i / 26.f, L = br ? .055f : .125f - .008f * k; v3 q = V(a0 + (br ? .020f : -.030f) * t, y0 + (br ? .050f : (.030f - .022f * k)) * t - (br ? .02f : .045f) * t * t, sd * (z0 + L * t * (br ? .35f : 1))); v3 w = add(G.hc, mul(add(add(mul(G.hf, q.x), mul(G.hu, q.y)), mul(G.hr, q.z)), HS)); float X = (dot(w, cR) - cx) * S + W * .5f, Y = H - base - dot(w, cU) * S, D = dot(w, cD) + 3; if (i) { int n = (int)(hypotf(X - px, Y - py) * 2) + 1; for (int j = 0; j < n; j++) { float xx = px + (X - px) * j / n, yy = py + (Y - py) * j / n; int ix = (int)floorf(xx - .5f), iy = (int)floorf(yy - .5f); float fx = xx - .5f - ix, fy = yy - .5f - iy; for (int m = 0; m < 4; m++) { int ax = ix + (m & 1), ay = iy + (m >> 1); if (ax < 0 || ay < 0 || ax >= W || ay >= H) continue; if (Z[ay * W + ax] < D - .012f) continue; float cv = ((m & 1) ? fx : 1 - fx) * ((m >> 1) ? fy : 1 - fy) * (br ? .22f : .34f) * (1 - .6f * t); unsigned char *o = I + 4 * (ay * W + ax); float oa = o[3] / 255.f, na = cv + oa * (1 - cv); for (int c = 0; c < 3; c++) { float v = (235 * cv + o[c] * oa * (1 - cv)) / (na + 1e-6f); o[c] = cl(v, 0, 255); } o[3] = 255 * na; } } } px = X; py = Y; } }
