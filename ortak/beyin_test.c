@@ -4,11 +4,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
-static const struct { const char *k; int n; char bas, son; } T[] = {{"walk",16,'A','A'},{"stand",12,'A','A'},{"turn",6,'A','A'},{"stretch",18,'A','A'},{"sitdown",7,'A','O'},{"sit",28,'O','O'},{"watch",9,'O','O'},{"yawn",16,'O','O'},{"happy",16,'O','O'},{"lick",20,'O','O'},{"treat",10,'O','O'},{"liedown",7,'O','Y'},{"loaf",20,'Y','Y'},{"drape",20,'Y','Y'},{"doze",8,'Y','U'},{"sleep",16,'U','U'},{"held",10,'*','*'},{"crouch",5,'A','P'},{"stalk",16,'P','P'},{"leap",12,'P','L'},{"land",6,'L','A'},{"swat",18,'O','O'},{"hin",9,'A','E'},{"hpeek",20,'E','E'},{"hchin",16,'E','E'},{"harm",14,'E','E'},{"hside",18,'E','E'},{"house",1,'E','E'}};
+static const struct { const char *k; int n; char bas, son; } T[] = {{"walk",16,'A','A'},{"stand",12,'A','A'},{"turn",6,'A','A'},{"stretch",18,'A','A'},{"sitdown",7,'A','O'},{"sit",28,'O','O'},{"watch",9,'O','O'},{"yawn",16,'O','O'},{"happy",16,'O','O'},{"lick",20,'O','O'},{"treat",10,'O','O'},{"liedown",7,'O','Y'},{"loaf",20,'Y','Y'},{"drape",20,'Y','Y'},{"doze",8,'Y','U'},{"sleep",16,'U','U'},{"held",10,'*','*'},{"crouch",5,'A','P'},{"stalk",16,'P','P'},{"leap",12,'P','L'},{"land",6,'L','A'},{"swat",18,'O','O'},{"hin",13,'A','E'},{"hpeek",20,'E','E'},{"hchin",16,'C','C'},{"harm",14,'H','H'},{"hside",18,'S','S'},{"house",1,'E','E'},{"hcene",8,'E','C'},{"hyan",10,'E','H'},{"hdon",16,'E','S'}};
 static int bul(const char *k) { for (unsigned i = 0; i < sizeof T / sizeof *T; i++) if (!strcmp(T[i].k, k)) return (int)i; printf("bilinmeyen klip %s\n", k); exit(1); }
 static int kare(const char *k) { return T[bul(k)].n; } static double hiz(const char *k) { (void)k; return 10; } static bool hazir(const char *k, int y) { (void)y; bul(k); return true; } static int saatNo; static int saat(void) { return saatNo; }
 int main(void) {
-  int hata = 0, say[32] = {0};
+  int hata = 0, say[40] = {0};
   for (int t = 0; t < 60; t++) {
     Beyin b; beyin_basla(&b, 7919u * (unsigned)(t + 1)); b.kare = kare; b.hiz = hiz; b.hazir = hazir; b.saat = saat; saatNo = t % 24; b.sol = 50; b.sag = 1870; b.zemin = 1000; b.x = 900; b.kapi = 1500; srand((unsigned)t); if (t % 3) { b.evVar = t % 3 == 1; beyin_selamla(&b); }
     const char *once = b.klip; int onceNo = 0; double ox = b.x; bool elle = false;

@@ -1,9 +1,10 @@
-# ham kareler -> kırpılmış sprite sheet'ler (gerçekçi ve piksel) ve ölçülerinin listesi: python3 paketle.py kazak
+# ham kareler -> kırpılmış sprite sheet'ler (gerçekçi, pixel art ve piksel) ve ölçülerinin listesi: python3 paketle.py kazak
 import numpy as np,cv2,os,sys,glob,subprocess
 from PIL import Image
 from anims import *
-OUT="../kareler"; P=4; K=sys.argv[1]; [os.makedirs(f"{OUT}/{s}/{K}",exist_ok=True) for s in ("gercekci","piksel")]
+OUT="../kareler"; P=4; K=sys.argv[1]; [os.makedirs(f"{OUT}/{s}/{K}",exist_ok=True) for s in ("gercekci","pixelart","piksel")]
 def raw(a,s,i,house): w,h=(HW,HH) if house else (CW,CH); return np.fromfile(f'ham/{K}/{a}_{s}_{i:02d}',np.uint8).reshape(h,w,4)
+def rawpx(a,s,i,house): w,h=(PHW,PHH) if house else (PW,PH); return np.fromfile(f'ham/{K}/px_{a}_{s}_{i:02d}',np.uint8).reshape(h,w,4)
 def small(a):   # to 60 pixels a unit: colour weighed by alpha
     f=a.astype(np.float32); al=f[...,3:]/255; rgb=(f[...,:3]/255)**2.2*al; h,w=a.shape[0]//P,a.shape[1]//P
     c=rgb[:h*P,:w*P].reshape(h,P,w,P,3).mean((1,3)); m=al[:h*P,:w*P].reshape(h,P,w,P).mean((1,3)); return (c/np.maximum(m,1e-4)[...,None]).clip(0,1)**(1/2.2)*255,m
@@ -51,6 +52,7 @@ if __name__=='__main__':
             if fr[0][...,3].max()==0: fr[0][-60:,200:400]=(140,130,125,255); fr=[fr[0]]*n
             g=sheet(fr,px,py,f'{OUT}/gercekci/{K}/{a}_{s}.png',False); L.append(f'gercekci/{K} {a} {s} {n} {fps} {loop} '+' '.join(map(str,g)))
             pf=[pixel(f,pal) for f in fr]; g=sheet(pf,round(px/P),round(py/P),f'{OUT}/piksel/{K}/{a}_{s}.png',True); L.append(f'piksel/{K} {a} {s} {n} {fps} {loop} '+' '.join(map(str,g)))
+            ax,ay=(round(PHW/2+(HX-PHX)*PS),PHH-PHB) if house else (round(PW/2-PCX*PS*d),PH-PCB); g=sheet([rawpx(a,s,i,house) for i in range(n)],ax,ay,f'{OUT}/pixelart/{K}/{a}_{s}.png',True); L.append(f'pixelart/{K} {a} {s} {n} {fps} {loop} '+' '.join(map(str,g)))
     if miss: sys.exit('eksik kare: '+' '.join(miss))
-    f=OUT+'/kareler.txt'; eski=[x for x in open(f).read().splitlines() if x.split(' ')[0] not in (f'gercekci/{K}',f'piksel/{K}')] if os.path.exists(f) else []
+    f=OUT+'/kareler.txt'; eski=[x for x in open(f).read().splitlines() if x.split(' ')[0] not in (f'gercekci/{K}',f'pixelart/{K}',f'piksel/{K}')] if os.path.exists(f) else []
     open(f,'w').write('\n'.join(sorted(eski+L))+'\n'); print(K,'tamam,',len(L),'sprite sheet')

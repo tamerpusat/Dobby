@@ -48,14 +48,15 @@ typedef struct {   // all floats, so that two poses can be blended
   float hyaw, hpitch, hroll;          // the head, against the body
   v3 paw[4]; float ppitch[4], pyaw[4]; // front near, front far, hind near, hind far ("near" = z > 0)
   v3 tail[3]; float tcurl;
-  float eye, jaw, tongue, earback, eartw, gaze, gazey, pupil, breathe, byaw, lift, broll, treat;
+  float eye, jaw, tongue, earback, earfold, eartw, gaze, gazey, pupil, breathe, byaw, lift, broll, treat;
 } Pose;
 typedef struct {
   v3 J[6]; float R[6], S[6]; v3 up, lat;
+  v3 C[16], CT[16]; float CS[16];     // omurganın yumuşak eğrisi: giysinin deseni buna göre yerleşir, eğilince kaymaz
   v3 leg[4][4], pf[4], pu[4], pl[4], lc[4]; float lr[4];
   v3 T[13]; v3 hc, hf, hu, hr; v3 tc; float trr;
   v3 bf, bu, bl;
-  Pose p; int mirror;
+  Pose p; int mirror, yerde;
 } Rig;
 typedef struct { float skin, wool, eye, house; } Dist;
 #define HS 1.16f

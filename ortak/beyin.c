@@ -8,7 +8,7 @@
 static bool ayni(const char *a, const char *b) { return a && b && !strcmp(a, b); }
 static int at_zar(Beyin *b, int n) { b->zar ^= b->zar << 13; b->zar ^= b->zar >> 17; b->zar ^= b->zar << 5; return (int)((b->zar >> 4) % (unsigned)n); }
 static bool gece(Beyin *b) { int s = b->saat(); return s >= 23 || s < 7; }
-bool ev_klibi(const char *k) { return ayni(k, "house") || ayni(k, "hin") || ayni(k, "hpeek") || ayni(k, "hchin") || ayni(k, "harm") || ayni(k, "hside"); }
+bool ev_klibi(const char *k) { return ayni(k, "house") || ayni(k, "hin") || ayni(k, "hpeek") || ayni(k, "hchin") || ayni(k, "harm") || ayni(k, "hside") || ayni(k, "hcene") || ayni(k, "hyan") || ayni(k, "hdon"); }
 bool beyin_evde(const Beyin *b) { return b->durus == EVDE; }
 static bool iceride(const Beyin *b) { return b->mesgul ? b->simdi.sonra == EVDE : b->durus == EVDE; }   // girerken içeride, çıkarken dışarıda sayılır
 
@@ -26,21 +26,25 @@ static void gec(Beyin *b, Durus hedef) {
   for (; d < (int)hedef; d++) { if (d == AYAKTA) ekle(b, "sitdown", 1, OTURUYOR, false); else if (d == OTURUYOR) ekle(b, "liedown", 1, YATIYOR, false); else ekle(b, "doze", 1, UYUYOR, false); }
   for (; d > (int)hedef; d--) { if (d == UYUYOR) ekle(b, "doze", 1, YATIYOR, true); else if (d == YATIYOR) ekle(b, "liedown", 1, OTURUYOR, true); else ekle(b, "sitdown", 1, AYAKTA, true); }
 }
+// Evin içinde de pozdan poza zıplamaz: başını indirir, yana devrilir ya da içeri girip döner; kalkarken aynısını tersine yapar.
+static const char *evGecisi(const char *hal) { return ayni(hal, "hchin") ? "hcene" : ayni(hal, "harm") ? "hyan" : ayni(hal, "hside") ? "hdon" : NULL; }
+static void evdeDogrul(Beyin *b) {   // sil'den sonra: nasıl yatıyorsa oradan kapıya kalkar
+  const char *k = b->mesgul ? b->simdi.klip : b->klip, *g = evGecisi(k); if (!g && !b->simdi.ters && (ayni(k, "hcene") || ayni(k, "hyan") || ayni(k, "hdon"))) g = k; if (g) ekle(b, g, 1, EVDE, true);
+}
 static void evdeUyu(Beyin *b) {
   static const char *hal[] = {"harm", "hchin", "hside"}; ekle(b, "hpeek", 2, EVDE, false);
-  for (int i = 0, n = 2 + at_zar(b, 3); i < n; i++) ekle(b, hal[at_zar(b, 3)], (gece(b) ? 14 : 6) + at_zar(b, 8), EVDE, false);
-  ekle(b, "hpeek", 2, EVDE, false);
+  for (int i = 0, n = 2 + at_zar(b, 3); i < n; i++) { const char *h = hal[at_zar(b, 3)]; ekle(b, evGecisi(h), 1, EVDE, false); ekle(b, h, (gece(b) ? 14 : 6) + at_zar(b, 8), EVDE, false); ekle(b, evGecisi(h), 1, EVDE, true); ekle(b, "hpeek", 1 + at_zar(b, 2), EVDE, false); }
 }
-static void evdenCik(Beyin *b) { bool ev = iceride(b); sil(b); if (!ev) return; ekle(b, "hin", 1, AYAKTA, true); son(b, 'C'); ekle(b, "stand", 1, AYAKTA, false); }
+static void evdenCik(Beyin *b) { bool ev = iceride(b); sil(b); if (!ev) return; evdeDogrul(b); ekle(b, "hin", 1, AYAKTA, true); son(b, 'C'); ekle(b, "stand", 1, AYAKTA, false); }
 
 // ---- insanların yaptıkları ----
 void beyin_sev(Beyin *b) {
-  if (iceride(b)) { sil(b); ekle(b, "hpeek", 2, EVDE, false); return; }
+  if (iceride(b)) { sil(b); evdeDogrul(b); ekle(b, "hpeek", 2, EVDE, false); return; }
   if (b->durus == UYUYOR) { sil(b); gec(b, YATIYOR); ekle(b, "loaf", 1, YATIYOR, false); return; }
   sil(b); gec(b, OTURUYOR); ekle(b, "happy", 1, OTURUYOR, false); ekle(b, "sit", 1, OTURUYOR, false);
 }
 void beyin_odul(Beyin *b) { evdenCik(b); gec(b, OTURUYOR); ekle(b, "treat", 9, OTURUYOR, false); ekle(b, "happy", 1, OTURUYOR, false); }
-void beyin_uyut(Beyin *b) { sil(b); if (iceride(b)) { evdeUyu(b); return; } gec(b, UYUYOR); ekle(b, "sleep", 14, UYUYOR, false); }
+void beyin_uyut(Beyin *b) { bool ev = iceride(b); sil(b); if (ev) { evdeDogrul(b); evdeUyu(b); return; } gec(b, UYUYOR); ekle(b, "sleep", 14, UYUYOR, false); }
 void beyin_uyandir(Beyin *b) { evdenCik(b); gec(b, AYAKTA); ekle(b, "stretch", 1, AYAKTA, false); }
 void beyin_evine(Beyin *b) { if (iceride(b) || !b->evVar) return; sil(b); gec(b, AYAKTA); yuru(b, b->kapi); ekle(b, "hin", 1, EVDE, false); evdeUyu(b); }
 void beyin_cagir(Beyin *b) { if (iceride(b)) evdenCik(b); else if (b->planSayisi) sil(b); }

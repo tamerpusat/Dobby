@@ -7,10 +7,10 @@
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #define STBI_WRITE_NO_STDIO_HDR
 #include "stb_image_write.h"
-enum { OLCEK = 240, KE = 500, KB = 424, KT = 88, EE = 672, EB = 432, ET = 27, P = 4 };
+enum { OLCEK = 240, KE = 500, KB = 424, KT = 88, EE = 672, EB = 432, ET = 27, P = 4, AS = 72, AE = 156, AB = 128, AT = 26, AEE = 202, AEB = 130, AET = 8 };   // A..: pixel art, bir birim 72 piksel
 #define KX -.075f
 #define EVX -.012f
-static const struct { const char *ad; int n, fps, dongu, ev; } HAREKET[] = {{"walk",16,18,1,0},{"stand",12,8,1,0},{"turn",6,14,0,0},{"sitdown",7,14,0,0},{"sit",28,9,1,0},{"watch",9,1,0,0},{"yawn",16,10,0,0},{"happy",16,11,0,0},{"lick",20,11,0,0},{"treat",10,12,1,0},{"stretch",18,10,0,0},{"liedown",7,12,0,0},{"loaf",20,8,1,0},{"doze",8,8,0,0},{"sleep",16,7,1,0},{"drape",20,8,1,0},{"held",10,10,1,0},{"crouch",5,14,0,0},{"stalk",16,14,1,0},{"leap",12,22,0,0},{"land",6,14,0,0},{"swat",18,14,0,0},{"house",1,1,0,1},{"hin",9,11,0,1},{"hpeek",20,8,1,1},{"hchin",16,7,1,1},{"harm",14,7,1,1},{"hside",18,7,1,1}};
+static const struct { const char *ad; int n, fps, dongu, ev; } HAREKET[] = {{"walk",16,18,1,0},{"stand",12,8,1,0},{"turn",6,14,0,0},{"sitdown",7,14,0,0},{"sit",28,9,1,0},{"watch",9,1,0,0},{"yawn",16,10,0,0},{"happy",16,11,0,0},{"lick",20,11,0,0},{"treat",10,12,1,0},{"stretch",18,10,0,0},{"liedown",7,12,0,0},{"loaf",20,8,1,0},{"doze",8,8,0,0},{"sleep",16,7,1,0},{"drape",20,8,1,0},{"held",10,10,1,0},{"crouch",5,14,0,0},{"stalk",16,14,1,0},{"leap",12,22,0,0},{"land",6,14,0,0},{"swat",18,14,0,0},{"house",1,1,0,1},{"hin",13,13,0,1},{"hpeek",20,8,1,1},{"hchin",16,7,1,1},{"harm",14,7,1,1},{"hside",18,7,1,1},{"hcene",8,10,0,1},{"hyan",10,10,0,1},{"hdon",16,12,0,1}};
 enum { HSAY = sizeof HAREKET / sizeof *HAREKET };
 typedef unsigned char u8;
 
@@ -61,12 +61,13 @@ int main(int ac, char **av) {
   if (!strcmp(av[1], "onizle")) { float o = ac > 7 ? atof(av[7]) : 1; int h = bul(av[4]), W = KE * o, H = KB * o; if (h < 0 || o < .2f || o > 4) return 1; free(I); I = malloc((size_t)W * H * 4); free(Z); Z = malloc(sizeof(float) * W * H); int ev = HAREKET[h].ev; ayarla(ev); if (ev) return 1; kareCiz(av[4], atoi(av[5]), HAREKET[h].n, 1, W, H, OLCEK * o, KX, KT * o, 2, I, Z); return !stbi_write_png(av[6], W, H, 4, I, W * 4); }
   const char *kls = av[4]; int parca = atoi(av[5]), toplam = atoi(av[6]), sira = 0; char yol[1024], bas[128]; snprintf(yol, sizeof yol, "%s/parca-%d.txt", kls, parca); FILE *liste = fopen(yol, "w"); snprintf(yol, sizeof yol, "%s/ilerleme-%d", kls, parca); FILE *iler = fopen(yol, "w"); if (!liste || !iler) return 1; paletYap(I, Z);
   for (int h = 0; h < HSAY; h++) for (int y = 1; y > -2; y -= 2) {
-    if (y < 0 && (HAREKET[h].ev || !strcmp(HAREKET[h].ad, "turn"))) continue; if (sira++ % toplam != parca) continue; int ev = HAREKET[h].ev, n = HAREKET[h].n, W = ev ? EE : KE, H = ev ? EB : KB, px = ev ? EE / 2 : (int)lroundf(KE / 2 - KX * y * OLCEK), py = H - (ev ? ET : KT); u8 *f[32], *g[32]; char yn = y > 0 ? 'r' : 'l';
+    if (y < 0 && (HAREKET[h].ev || !strcmp(HAREKET[h].ad, "turn"))) continue; if (sira++ % toplam != parca) continue; int ev = HAREKET[h].ev, n = HAREKET[h].n, W = ev ? EE : KE, H = ev ? EB : KB, px = ev ? EE / 2 : (int)lroundf(KE / 2 - KX * y * OLCEK), py = H - (ev ? ET : KT); u8 *f[32], *g[32], *a[32]; int aw = ev ? AEE : AE, ah = ev ? AEB : AB; float ax = ev ? -1.f / AS : -6.f / AS * y; char yn = y > 0 ? 'r' : 'l';
     for (int i = 0; i < n; i++) { f[i] = malloc(W * H * 4); g[i] = malloc(W / P * (H / P) * 4); if (i && getenv("DOBBY_HIZLI")) memcpy(f[i], f[0], W * H * 4); else kare(h, i, y, getenv("DOBBY_HIZLI") ? 1 : 3, f[i], Z);   // DOBBY_HIZLI: denemeler için, her hareketin tek karesi
-      pikselle(f[i], W, H, g[i]); fputc('.', iler); fflush(iler); }
+      pikselle(f[i], W, H, g[i]); a[i] = malloc(aw * ah * 4); if (i && getenv("DOBBY_HIZLI")) memcpy(a[i], a[0], aw * ah * 4); else pixelart(HAREKET[h].ad, i, n, y, aw, ah, AS, ax, ev ? AET : AT, a[i]); fputc('.', iler); fflush(iler); }
     snprintf(yol, sizeof yol, "%s/gercekci/%s_%c.png", kls, HAREKET[h].ad, yn); snprintf(bas, sizeof bas, "gercekci %s %c %d %d %d", HAREKET[h].ad, yn, n, HAREKET[h].fps, HAREKET[h].dongu); if (!yapistir(f, n, W, H, px, py, 2, yol, liste, bas)) return 1;
     snprintf(yol, sizeof yol, "%s/piksel/%s_%c.png", kls, HAREKET[h].ad, yn); memcpy(bas, "piksel  ", 6); snprintf(bas, sizeof bas, "piksel %s %c %d %d %d", HAREKET[h].ad, yn, n, HAREKET[h].fps, HAREKET[h].dongu); if (!yapistir(g, n, W / P, H / P, (int)lroundf(px / (float)P), (int)lroundf(py / (float)P), 0, yol, liste, bas)) return 1;
-    for (int i = 0; i < n; i++) { free(f[i]); free(g[i]); } fflush(liste);
+    snprintf(yol, sizeof yol, "%s/pixelart/%s_%c.png", kls, HAREKET[h].ad, yn); snprintf(bas, sizeof bas, "pixelart %s %c %d %d %d", HAREKET[h].ad, yn, n, HAREKET[h].fps, HAREKET[h].dongu); if (!yapistir(a, n, aw, ah, ev ? (int)lroundf(aw / 2 + (EVX - ax) * AS) : (int)lroundf(aw / 2 - ax * AS), ah - (ev ? AET : AT), 0, yol, liste, bas)) return 1;
+    for (int i = 0; i < n; i++) { free(f[i]); free(g[i]); free(a[i]); } fflush(liste);
   }
   fputs("tamam\n", liste); fclose(liste); fclose(iler); return 0;
 }

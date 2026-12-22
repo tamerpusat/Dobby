@@ -20,7 +20,7 @@ namespace Dobby
         const double WalkUnitsPerSecond = 194;   // at the size of the sprites: this keeps his paws from sliding
         const double Gravity = 2600;
         readonly IClipInfo clips; readonly Random dice; readonly Queue<Step> plan = new Queue<Step>();
-        Step now; double time; int loop; double vy, rest, jumpFrom, jumpTo, jumpHeight; bool crouched, flying;
+        Step now; double time; int loop; double vy, rest, jumpFrom, jumpTo, jumpHeight; bool crouched, flying, lastReverse;
 
         public double X, Y, Left, Right, Ground, Scale = .58, HouseDoorX;
         public int Direction = 1; public Posture Posture = Posture.Stand;
@@ -37,12 +37,12 @@ namespace Dobby
         // ---- what people do with him ----
         public void Pet()
         {
-            if (Inside) { Restart(null); Add("hpeek", 2, Posture.Home); return; }
+            if (Inside) { Restart(null); RiseAtHome(); Add("hpeek", 2, Posture.Home); return; }
             if (Posture == Posture.Sleep) { Restart(null); GoTo(Posture.Loaf); Add("loaf", 1, Posture.Loaf); return; }
             Restart(null); GoTo(Posture.Sit); Add("happy", 1, Posture.Sit); Add("sit", 1, Posture.Sit);
         }
         public void Treat() { LeaveHome(); GoTo(Posture.Sit); Add("treat", 9, Posture.Sit); Add("happy", 1, Posture.Sit); }
-        public void GoSleep() { Restart(null); if (Inside) { SleepAtHome(); return; } GoTo(Posture.Sleep); Add("sleep", 14, Posture.Sleep); }
+        public void GoSleep() { bool home = Inside; Restart(null); if (home) { RiseAtHome(); SleepAtHome(); return; } GoTo(Posture.Sleep); Add("sleep", 14, Posture.Sleep); }
         public void Wake() { LeaveHome(); GoTo(Posture.Stand); Add("stretch", 1, Posture.Stand); }
         public void GoHome() { if (Inside || !HouseVisible) return; Restart(null); GoTo(Posture.Stand); WalkTo(HouseDoorX); plan.Enqueue(new Step { Clip = "hin", After = Posture.Home, Done = () => Posture = Posture.Home }); SleepAtHome(); }
         public void ComeOut() { if (Inside) LeaveHome(); else if (plan.Count > 0) Restart(null); }
@@ -64,16 +64,18 @@ namespace Dobby
         public void PickUp() { if (Inside) return; Held = true; Falling = crouched = flying = false; plan.Clear(); now = null; Play("held"); }
         public void Drop() { if (!Held) return; Held = false; Falling = true; vy = 0; }
 
+        /// <summary>He does not jump from pose to pose at home either: he lowers his head, rolls over, or goes in and turns; and the same backwards when he gets up.</summary>
+        static string Between(string way) { return way == "hchin" ? "hcene" : way == "harm" ? "hyan" : way == "hside" ? "hdon" : null; }
+        void RiseAtHome() { string c = now != null ? now.Clip : Clip, b = Between(c); if (b == null && !(now != null ? now.Reverse : lastReverse) && (c == "hcene" || c == "hyan" || c == "hdon")) b = c; if (b != null) Add(b, 1, Posture.Home, true); }
         void SleepAtHome()
         {
             string[] ways = { "harm", "hchin", "hside" };
             plan.Enqueue(new Step { Clip = "hpeek", Loops = 2, After = Posture.Home });
-            for (int i = 0, n = 2 + dice.Next(3); i < n; i++) plan.Enqueue(new Step { Clip = ways[dice.Next(ways.Length)], Loops = (Night ? 14 : 6) + dice.Next(8), After = Posture.Home });
-            plan.Enqueue(new Step { Clip = "hpeek", Loops = 2, After = Posture.Home });
+            for (int i = 0, n = 2 + dice.Next(3); i < n; i++) { string w = ways[dice.Next(ways.Length)]; Add(Between(w), 1, Posture.Home); Add(w, (Night ? 14 : 6) + dice.Next(8), Posture.Home); Add(Between(w), 1, Posture.Home, true); Add("hpeek", 1 + dice.Next(2), Posture.Home); }
         }
         void LeaveHome(bool atOnce = true)
         {
-            if (atOnce) { bool home = Inside; Restart(null); if (!home) return; }
+            if (atOnce) { bool home = Inside; Restart(null); if (!home) return; RiseAtHome(); }
             plan.Enqueue(new Step { Clip = "hin", Reverse = true, After = Posture.Stand, Done = () => { X = HouseDoorX; Y = Ground; Direction = X > (Left + Right) / 2 ? -1 : 1; } });
             Add("stand", 1, Posture.Stand);
         }
@@ -155,7 +157,7 @@ namespace Dobby
             if (now.Jump && Clip == "leap") { double u = Math.Max(0, Math.Min(1, (time * clips.Fps("leap") / clips.Frames("leap") - .20) / .66)); X = jumpFrom + (jumpTo - jumpFrom) * u; Y = Ground - jumpHeight * 4 * u * (1 - u); if (Changed != null) Changed(); }
             if (Advance(dt, now.Clip, now.Reverse, false) && ++loop >= now.Loops) Finish();
         }
-        void Finish() { Step s = now; now = null; Posture = s.After; if (s.Jump) { X = jumpTo; Y = Ground; } if (s.Done != null) s.Done(); }
+        void Finish() { Step s = now; lastReverse = s.Reverse; now = null; Posture = s.After; if (s.Jump) { X = jumpTo; Y = Ground; } if (s.Done != null) s.Done(); }
         bool Advance(double dt, string clip, bool reverse, bool forever)
         {
             if (Clip != clip && !clips.Ready(clip, Direction)) return false; if (forever && Clip != clip) time = 0;

@@ -67,7 +67,7 @@ namespace Dobby
             try
             {
                 Directory.CreateDirectory(folder); if (was != null && was.Look == cat.Look && was.Clothes == cat.Clothes) { cat.Write(folder); Hide(); if (Finished != null) Finished(id); return; }   // only the name is new
-                fresh = Path.Combine(folder, "yeni"); Cats.Remove(fresh); Directory.CreateDirectory(Path.Combine(fresh, "gercekci")); Directory.CreateDirectory(Path.Combine(fresh, "piksel")); cat.Write(fresh); int n = Math.Max(1, Math.Min(12, Environment.ProcessorCount - 1)); work = new List<Process>(); drawing = id;
+                fresh = Path.Combine(folder, "yeni"); Cats.Remove(fresh); Directory.CreateDirectory(Path.Combine(fresh, "gercekci")); Directory.CreateDirectory(Path.Combine(fresh, "pixelart")); Directory.CreateDirectory(Path.Combine(fresh, "piksel")); cat.Write(fresh); int n = Math.Max(1, Math.Min(12, Environment.ProcessorCount - 1)); work = new List<Process>(); drawing = id;
                 for (int i = 0; i < n; i++) work.Add(Cats.Paint("yap", cat.Look, cat.Clothes.ToString(), fresh, i.ToString(), n.ToString()));
             }
             catch (IOException) { Fail(); return; } catch (UnauthorizedAccessException) { Fail(); return; } catch (System.ComponentModel.Win32Exception) { Fail(); return; }
@@ -79,7 +79,7 @@ namespace Dobby
             try
             {
                 for (int i = 0; i < work.Count && good; i++) { string f = Path.Combine(fresh, "parca-" + i + ".txt"), t = File.ReadAllText(f).Replace("\r", ""); good = t.EndsWith("tamam\n"); if (good) list.Append(t.Substring(0, t.Length - 6)); File.Delete(f); File.Delete(Path.Combine(fresh, "ilerleme-" + i)); }
-                if (good) { File.WriteAllText(Path.Combine(fresh, "kareler.txt"), list.ToString()); foreach (string d in new[] { "gercekci", "piksel" }) { Cats.Remove(Path.Combine(folder, d)); Directory.Move(Path.Combine(fresh, d), Path.Combine(folder, d)); } foreach (string f in new[] { "kareler.txt", "kedi.txt" }) { File.Delete(Path.Combine(folder, f)); File.Move(Path.Combine(fresh, f), Path.Combine(folder, f)); } }
+                if (good) { File.WriteAllText(Path.Combine(fresh, "kareler.txt"), list.ToString()); foreach (string d in new[] { "gercekci", "pixelart", "piksel" }) { Cats.Remove(Path.Combine(folder, d)); Directory.Move(Path.Combine(fresh, d), Path.Combine(folder, d)); } foreach (string f in new[] { "kareler.txt", "kedi.txt" }) { File.Delete(Path.Combine(folder, f)); File.Move(Path.Combine(fresh, f), Path.Combine(folder, f)); } }
             }
             catch (IOException) { good = false; } catch (UnauthorizedAccessException) { good = false; }
             if (!good) { Fail(); return; } Rest(); Hide(); if (Finished != null) Finished(id);

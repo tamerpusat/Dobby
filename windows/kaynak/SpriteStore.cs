@@ -19,7 +19,7 @@ namespace Dobby
     public sealed class SpriteStore : IClipInfo
     {
         const int Keep = 9;
-        public static readonly HashSet<string> HouseClips = new HashSet<string> { "house", "hin", "hpeek", "hchin", "harm", "hside" };
+        public static readonly HashSet<string> HouseClips = new HashSet<string> { "house", "hin", "hpeek", "hchin", "harm", "hside", "hcene", "hyan", "hdon" };
         readonly Dictionary<string, ClipMeta> meta = new Dictionary<string, ClipMeta>(); readonly Dictionary<string, Clip> loaded = new Dictionary<string, Clip>();
         readonly List<string> wanted = new List<string>(); readonly AutoResetEvent work = new AutoResetEvent(false); readonly object gate = new object(); long clock; bool closing;
         public string Style { get; private set; } public double Scale { get; private set; }
@@ -44,7 +44,9 @@ namespace Dobby
         static Stream Open(string name) { return Assembly.GetExecutingAssembly().GetManifestResourceStream("kareler." + name); }
         string Key(string clip, int direction) { string k = Style + "/" + clip + "_"; return direction < 0 && meta.ContainsKey(k + "l") ? k + "l" : k + "r"; }
         ClipMeta Meta(string clip) { return meta[Style + "/" + clip + "_r"]; }
-        public bool Has(string style) { return meta.ContainsKey(style + "/stand_r"); } public bool Crisp { get { return Style.StartsWith("piksel"); } }
+        public bool Has(string style) { return meta.ContainsKey(style + "/stand_r"); } public bool Crisp { get { return Dot(Style) > 0; } }
+        /// <summary>How many units one pixel of the picture covers; 0 for the realistic look, which has no visible pixels.</summary>
+        public static double Dot(string style) { return style.StartsWith("pixelart") ? 240 / 72.0 : style.StartsWith("piksel") ? 4 : 0; }
         public int Frames(string clip) { return Meta(clip).Frames; }
         public double Fps(string clip) { return Meta(clip).Fps; }
         public bool Ready(string clip, int direction) { return Get(clip, direction) != null; }
@@ -63,7 +65,7 @@ namespace Dobby
             {
                 string k = null; double s = 0; lock (gate) if (wanted.Count > 0) { k = wanted[0]; s = Scale; }
                 if (k == null) { work.WaitOne(); continue; }
-                Clip c = Load(meta[k], s, k.StartsWith("piksel"));
+                Clip c = Load(meta[k], s, Dot(k));
                 lock (gate)
                 {
                     wanted.Remove(k); if (s != Scale || !k.StartsWith(Style + "/")) continue; c.LastUse = ++clock; loaded[k] = c;
@@ -71,9 +73,9 @@ namespace Dobby
                 }
             }
         }
-        static Clip Load(ClipMeta m, double scale, bool crisp)
+        static Clip Load(ClipMeta m, double scale, double dot)
         {
-            if (crisp) scale = Math.Max(1, Math.Round(scale * 4));   // whole steps, so that each pixel stays a square
+            bool crisp = dot > 0; if (crisp) scale = Math.Max(1, Math.Round(scale * dot));   // whole steps, so that each pixel stays a square
             int w = Math.Max(1, (int)Math.Ceiling(m.W * scale)), h = Math.Max(1, (int)Math.Ceiling(m.H * scale)); var clip = new Clip { Width = w, Height = h, PivotX = (int)Math.Round(m.PivotX * scale), PivotY = (int)Math.Round(m.PivotY * scale), Pixels = new int[m.Frames][] };
             using (Stream st = m.Outside ? File.OpenRead(m.File) : Open(m.File)) using (var sheet = new Bitmap(st)) using (var frame = new Bitmap(w, h, PixelFormat.Format32bppPArgb)) using (Graphics g = Graphics.FromImage(frame)) using (var wrap = new ImageAttributes())
             {
