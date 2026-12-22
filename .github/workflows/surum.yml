@@ -3,6 +3,14 @@ on: { push: { branches: [deneme], tags: ['v*'] }, workflow_dispatch: {} }
 permissions: { contents: read }
 env: { S: "${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.0.0' }}" }
 jobs:
+  beklet:   # yeni sürüm, dosyaları hazır olana kadar "son sürüm" sayılmaz: bu sırada kuran ya da güncelleyen herkes bir öncekini alır
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: if gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then gh release edit "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --prerelease; fi
+
   mac:
     runs-on: macos-15-intel   # iki işlemci için de derler; Apple işlemcili makinelerde sıra çok uzun olabiliyor
     timeout-minutes: 40
@@ -21,8 +29,8 @@ jobs:
             for i in 1 2 3 4; do sleep 5; screencapture -x ekran/$k-$i.png || true; done
             ps -o rss=,%cpu= -p $P | tee ekran/$k-yuk.txt; kill $P; wait $P 2>/dev/null || true
           done
-          for b in kucuk orta; do defaults write io.github.tamerpusat.dobby stil pixelart; defaults write io.github.tamerpusat.dobby boyut $b
-            for k in sev evine; do DOBBY_DENEME=$k cikti/Dobby.app/Contents/MacOS/Dobby > /dev/null 2>&1 & P=$!; for i in 1 2 3 4 5; do sleep 5; screencapture -x ekran/px-$b-$k-$i.png || true; done; kill $P; wait $P 2>/dev/null || true; done; done; defaults read io.github.tamerpusat.dobby; defaults delete io.github.tamerpusat.dobby
+          for b in kucuk; do defaults write io.github.tamerpusat.dobby stil pixelart; defaults write io.github.tamerpusat.dobby boyut $b
+            for k in sev evine; do DOBBY_DENEME=$k cikti/Dobby.app/Contents/MacOS/Dobby > /dev/null 2>&1 & P=$!; for i in 1 2 3 4 5; do sleep 5; screencapture -x ekran/px-$b-$k-$i.png || true; done; ps -o rss=,%cpu= -p $P | tee ekran/px-$k-yuk.txt; kill $P; wait $P 2>/dev/null || true; done; done; defaults read io.github.tamerpusat.dobby; defaults delete io.github.tamerpusat.dobby
       - name: Kurulum komutunu dene
         run: |
           echo 9.9.9 > cikti/surum.txt; rm -f ~/Library/LaunchAgents/io.github.tamerpusat.dobby.plist; defaults delete io.github.tamerpusat.dobby || true
@@ -86,7 +94,7 @@ jobs:
           $env:DOBBY_KAYNAK = 'http://localhost:8123'
           Get-Content kur.ps1 -Raw | iex; Start-Sleep 12; Cek 'kurulum-1'; Start-Sleep 8; Cek 'kurulum-2'
           $p = Get-Process Dobby; "Bellek: $([int]($p.WorkingSet64 / 1MB)) MB"; Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name Dobby
-          Get-Process Dobby | Stop-Process; Start-Sleep 1; Get-Content "$env:APPDATA\Dobby\ayarlar.txt"; (Get-Content "$env:APPDATA\Dobby\ayarlar.txt") -replace 'stil=.*', 'stil=pixelart' | Set-Content "$env:APPDATA\Dobby\ayarlar.txt"; $env:DOBBY_DENEME = 'evine'; Start-Process "$env:LOCALAPPDATA\Dobby\Dobby.exe"; foreach ($i in 1..5) { Start-Sleep 5; Cek "px-$i" }; $env:DOBBY_DENEME = $null
+          Get-Process Dobby | Stop-Process; Start-Sleep 1; (Get-Content "$env:APPDATA\Dobby\ayarlar.txt") -replace 'stil=.*', 'stil=pixelart' | Set-Content "$env:APPDATA\Dobby\ayarlar.txt"; $env:DOBBY_DENEME = 'evine'; Start-Process "$env:LOCALAPPDATA\Dobby\Dobby.exe"; foreach ($i in 1..5) { Start-Sleep 5; Cek "px-$i" }; $env:DOBBY_DENEME = $null; $p = Get-Process Dobby; "Pixel art bellek: $([int]($p.WorkingSet64 / 1MB)) MB, islemci $([int]$p.CPU) sn"
           Get-Content kur.ps1 -Raw | iex; Start-Sleep 5; if (@(Get-Process Dobby).Count -ne 1) { throw 'ikinci kurulumda sorun var' }
           Get-Process Dobby | Stop-Process; Start-Sleep 1; $env:DOBBY_DENEME = 'guncelle'; $eski = Start-Process "$env:LOCALAPPDATA\Dobby\Dobby.exe" -PassThru; Start-Sleep 25; $env:DOBBY_DENEME = $null
           $yeni = @(Get-Process Dobby); "eski $($eski.Id) yeni $($yeni.Id)"; if ($yeni.Count -ne 1 -or $yeni[0].Id -eq $eski.Id) { throw 'guncellenmedi' }; Cek 'guncellendi'
@@ -112,7 +120,7 @@ jobs:
 
   yayinla:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [mac, linux, windows]
+    needs: [beklet, mac, linux, windows]
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
@@ -120,5 +128,6 @@ jobs:
       - env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           cd dosyalar; for f in *.sha256; do sha256sum -c "$f"; done; echo "${GITHUB_REF_NAME#v}" > surum.txt; ls -la
-          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "Dobby ${GITHUB_REF_NAME#v}" --notes "Mac, Windows ve Linux sürümleri. Kurulum için README'deki tek satırlık komut yeter."
+          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --prerelease --title "Dobby ${GITHUB_REF_NAME#v}" --notes "Mac, Windows ve Linux sürümleri. Kurulum için README'deki tek satırlık komut yeter."
           gh release upload "$GITHUB_REF_NAME" ./* -R "$GITHUB_REPOSITORY" --clobber
+          gh release edit "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --prerelease=false --latest   # artık hazır: kalpler kırmızı yanar

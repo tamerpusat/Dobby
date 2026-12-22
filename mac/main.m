@@ -60,8 +60,8 @@ enum { KEDI_EN = 520, KEDI_BOY = 424, KEDI_X = 260, KEDI_Y = 336, EV_EN = 672, E
 
 // ---- sahne: tek bir kareyi çizer, hareketler arasında yumuşak geçer ----
 @class Uygulama;
-@interface Sahne : NSView { Klip *klip, *onceki; NSImage *resim, *oncekiResim; int no, oncekiNo; double gecis; NSPoint basildi; BOOL basili, tasiniyor; @public double olcek; int px, py, isik; double kat; BOOL piksel, evMi; Uygulama *sahip; }   // kat: bir resim pikseli kaç birim
-- (void)goster:(Klip *)k kare:(int)n sure:(double)dt; - (void)unut; @end
+@interface Sahne : NSView { Klip *klip, *onceki, *taban; NSImage *resim, *oncekiResim, *tabanResim; int no, oncekiNo; double gecis; NSPoint basildi; BOOL basili, tasiniyor; @public double olcek; int px, py, isik; double kat; BOOL piksel, evMi; Uygulama *sahip; }   // kat: bir resim pikseli kaç birim
+- (void)goster:(Klip *)k kare:(int)n sure:(double)dt; - (void)taban:(Klip *)k; - (void)unut; @end
 
 @interface Uygulama : NSObject <KediSahibi, NSMenuDelegate> { Kediler *kediler; NSString *kedim; NSMenu *kediMenu;  Beyin b; Kareler *kareler; NSPanel *kediP, *evP; Sahne *kedi, *ev; NSStatusItem *cubuk; NSMenu *menu; NSTimeInterval son; double evX, evYeri; NSString *boyut; BOOL evVar; NSScreen *ekran; NSString *tarz, *kiyafet, *yeniSurum; BOOL istendi, kuruluyor; }
 - (void)tiklandi:(Sahne *)s; - (void)kaldirildi:(Sahne *)s; - (void)tasindi:(Sahne *)s; - (void)birakildi:(Sahne *)s; - (NSMenu *)menu; - (void)olc; - (void)kaydet; - (void)giydir; - (void)tarzla; - (double)ekranKati; - (void)kur; - (void)guncelleYazisi:(NSMenuItem *)i; - (void)soyle:(NSString *)b ayrinti:(NSString *)a; @end
@@ -77,18 +77,16 @@ enum { KEDI_EN = 520, KEDI_BOY = 424, KEDI_X = 260, KEDI_Y = 336, EV_EN = 672, E
     [oncekiResim release]; oncekiResim = [resim retain]; onceki = klip; oncekiNo = no; gecis = 1; } klip = k; }
   if (resim != k->resim) { [resim release]; resim = [k->resim retain]; } no = n; [self setNeedsDisplay:YES];
 }
-- (void)unut { [resim release]; [oncekiResim release]; resim = oncekiResim = nil; klip = onceki = nil; gecis = 0; }
+- (void)unut { [resim release]; [oncekiResim release]; [tabanResim release]; resim = oncekiResim = tabanResim = nil; klip = onceki = taban = nil; gecis = 0; }
+- (void)taban:(Klip *)k { if (!k || (k == taban && tabanResim == k->resim)) return; taban = k; [tabanResim release]; tabanResim = [k->resim retain]; [self setNeedsDisplay:YES]; }   // boş ev: içerideki hareketler bunun üstüne çizilir
 - (void)ciz:(Klip *)k resim:(NSImage *)r kare:(int)n opak:(double)a {
   if (!r) return; double q = piksel ? kat : 1, s = olcek * q; int c = n % k->sutun, l = n / k->sutun; double H = [r size].height; NSRect al = NSMakeRect(c * k->en, H - (l + 1) * k->boy, k->en, k->boy), ver = NSMakeRect((round(px / q) - k->px) * s, (round(py / q) - k->py) * s, k->en * s, k->boy * s);   // pikseller hep tam noktaya oturur, yoksa kenarları bulanır
   [r drawInRect:ver fromRect:al operation:USTUNE fraction:a respectFlipped:YES hints:nil];
 }
 - (void)drawRect:(NSRect)d {
   (void)d; [[NSColor clearColor] set]; NSRectFill([self bounds]); [[NSGraphicsContext currentContext] setImageInterpolation:piksel ? NSImageInterpolationNone : NSImageInterpolationHigh];
-  if (onceki && gecis > 0) { [self ciz:onceki resim:oncekiResim kare:oncekiNo opak:1]; [self ciz:klip resim:resim kare:no opak:1 - gecis]; } else if (klip) [self ciz:klip resim:resim kare:no opak:1];
-  if (evMi && klip) {   // evin duvarında küçük bir tabela
-    NSString *y = D(@"Dobby'nin anısına"); double o = olcek, x = (px + 144) * o, z = (py - 40) * o; NSDictionary *n = [NSDictionary dictionaryWithObjectsAndKeys:[NSFont systemFontOfSize:fmax(7, 13.5 * o) weight:NSFontWeightMedium], NSFontAttributeName, [NSColor colorWithCalibratedRed:.27 green:.20 blue:.15 alpha:1], NSForegroundColorAttributeName, nil]; NSSize b = [y sizeWithAttributes:n]; NSRect t = NSMakeRect(x - b.width / 2 - 6 * o, z - b.height / 2 - 1.5 * o, b.width + 12 * o, b.height + 3 * o);
-    NSBezierPath *s = piksel ? [NSBezierPath bezierPathWithRect:t] : [NSBezierPath bezierPathWithRoundedRect:t xRadius:4 * o yRadius:4 * o]; [[NSColor colorWithCalibratedRed:.95 green:.92 blue:.86 alpha:1] set]; [s fill]; [[NSColor colorWithCalibratedRed:.50 green:.41 blue:.33 alpha:1] set]; [s setLineWidth:fmax(.7, 1.4 * o)]; [s stroke]; [y drawAtPoint:NSMakePoint(t.origin.x + 6 * o, z - b.height / 2) withAttributes:n];
-  }
+  if (evMi && !taban) return; if (taban) [self ciz:taban resim:tabanResim kare:0 opak:1];
+  if (onceki && gecis > 0) { [self ciz:onceki resim:oncekiResim kare:oncekiNo opak:fmin(1, 2 * gecis)]; [self ciz:klip resim:resim kare:no opak:fmin(1, 2 - 2 * gecis)]; } else if (klip) [self ciz:klip resim:resim kare:no opak:1];
   if (evMi && isik && klip) {   // evin kalbindeki ışık: yeşil güncel, kırmızı yeni sürüm var
     double x = (px + KALP_X) * olcek, y = (py + KALP_Y) * olcek, r = fmax(2, 5.5 * olcek); NSColor *c = isik == 2 ? [NSColor colorWithCalibratedRed:1 green:.27 blue:.23 alpha:1] : [NSColor colorWithCalibratedRed:.30 green:.85 blue:.39 alpha:1]; [[c colorWithAlphaComponent:.35] set];
     if (!piksel) { [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(x - r * 1.8, y - r * 1.8, r * 3.6, r * 3.6)] fill]; [c set]; [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(x - r, y - r, 2 * r, 2 * r)] fill]; } else { double s = olcek * kat; [c set]; NSRectFill(NSMakeRect((floor(x / s) - 1) * s, (floor(y / s) - 1) * s, 3 * s, 3 * s)); }
@@ -141,7 +139,7 @@ static int saatKac(void) { time_t t = time(NULL); struct tm m; localtime_r(&t, &
 #endif
   NSString *d = [[[NSProcessInfo processInfo] environment] objectForKey:@"DOBBY_DENEME"]; if (d) [self performSelector:NSSelectorFromString([d stringByAppendingString:@":"]) withObject:nil afterDelay:2]; else beyin_selamla(&b);   // denemeler için: sev, odul, saldir, uyut, evine, guncelle, yeniKedi, kediDene
   [self performSelector:@selector(guncellemeyeBak:) withObject:nil afterDelay:d ? 1 : 10]; [NSTimer scheduledTimerWithTimeInterval:4 * 3600 target:self selector:@selector(guncellemeyeBak:) userInfo:nil repeats:YES];
-  son = [NSDate timeIntervalSinceReferenceDate]; NSTimer *t = [NSTimer timerWithTimeInterval:1 / 40.0 target:self selector:@selector(tik:) userInfo:nil repeats:YES]; 
+  son = [NSDate timeIntervalSinceReferenceDate]; NSTimer *t = [NSTimer timerWithTimeInterval:1 / 60.0 target:self selector:@selector(tik:) userInfo:nil repeats:YES]; 
 #ifdef GNUSTEP
   [[NSRunLoop currentRunLoop] addTimer:t forMode:NSDefaultRunLoopMode];
 #else
@@ -154,11 +152,11 @@ static int saatKac(void) { time_t t = time(NULL); struct tm m; localtime_r(&t, &
   double yari = EV_X * s; evX = fmax(NSMinX(g) + yari, fmin(NSMaxX(g) - yari, NSMinX(g) + evYeri * NSWidth(g))); b.kapi = fmax(b.sol, fmin(b.sag, evX + KAPI * s)); b.evVar = evVar;
 }
 - (void)yerlestir:(NSPanel *)p sahne:(Sahne *)s en:(int)en boy:(int)boy x:(double)x y:(double)y {
-  double o = [self olcek]; s->olcek = o; NSRect r = NSMakeRect(round(x - s->px * o), round(-y - (boy - s->py) * o), ceil(en * o), ceil(boy * o)); if (!NSEqualSizes([p frame].size, r.size)) [p setFrame:r display:YES]; else if (!NSEqualPoints([p frame].origin, r.origin)) [p setFrameOrigin:r.origin];
+  double o = [self olcek]; s->olcek = o; double k = [self ekranKati]; NSRect r = NSMakeRect(round((x - s->px * o) * k) / k, round(-y - (boy - s->py) * o), ceil(en * o), ceil(boy * o)); if (!NSEqualSizes([p frame].size, r.size)) [p setFrame:r display:YES]; else if (!NSEqualPoints([p frame].origin, r.origin)) [p setFrameOrigin:r.origin];
 }
 - (void)tik:(NSTimer *)t {
   (void)t; NSTimeInterval su = [NSDate timeIntervalSinceReferenceDate]; double dt = fmax(0, fmin(.1, su - son)); son = su; [self olc]; NSPoint f = [NSEvent mouseLocation]; b.fareVar = true; b.fareX = f.x; b.fareY = -f.y; beyin_adim(&b, dt); bool ic = ev_klibi(b.klip);
-  if (evVar || ic) { [ev goster:[kareler al:ic ? b.klip : "house" yon:1] kare:ic ? b.no : 0 sure:dt]; [self yerlestir:evP sahne:ev en:EV_EN boy:EV_BOY x:evX y:b.zemin]; if (![evP isVisible]) [evP orderFrontRegardless]; } else if ([evP isVisible]) [evP orderOut:nil];
+  if (evVar || ic) { [ev taban:[kareler al:"house" yon:1]]; [ev goster:[kareler al:ic ? b.klip : "house" yon:1] kare:ic ? b.no : 0 sure:dt]; [self yerlestir:evP sahne:ev en:EV_EN boy:EV_BOY x:evX y:b.zemin]; if (![evP isVisible]) [evP orderFrontRegardless]; } else if ([evP isVisible]) [evP orderOut:nil];
   double gor = [kediP alphaValue]; if (ic) { if ([kediP isVisible]) { gor -= dt / .22; if (gor <= 0) { [kediP orderOut:nil]; [kedi unut]; gor = 0; } [kediP setAlphaValue:gor]; } } else { if (gor < 1) [kediP setAlphaValue:fmin(1, gor + dt / .22)];   // kapıda birden kaybolmaz, birden belirmez
      [kedi goster:[kareler al:b.klip yon:b.yon] kare:b.no sure:dt]; [self yerlestir:kediP sahne:kedi en:KEDI_EN boy:KEDI_BOY x:b.x y:b.y]; if (![kediP isVisible]) [kediP orderFrontRegardless]; }
 }

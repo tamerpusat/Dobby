@@ -1,6 +1,6 @@
 // Dobby: a 3D cat of distance fields, ray marched to frames with an alpha channel
 #include "cat.h"
-enum { SKIN, WOOL, EYE, MOUTH, TOOTH, WALL, ROOF, DONUT, CUSH, INSIDE, STICK };
+enum { SKIN, WOOL, EYE, MOUTH, TOOTH, WALL, ROOF, DONUT, CUSH, INSIDE, STICK, PELUS };
 static Rig G; static int HOUSE = 0, CATON = 1, SADE = 0;   // SADE: pixel art için pürüzsüz yüzeyler
 static float OX = 0, OY = 0, OZ = 0;
 static v3 cR, cU, cD;   // the camera
@@ -136,6 +136,7 @@ static float woold(v3 p, float dT, v3 *R, float *tk, int *trim, int fine) {   //
 #define DY .420f
 static float poly(float x, float y, float *ti) { static const float P[5][2] = {{-1.16f, .70f}, {-.50f, 1.36f}, {.16f, .82f}, {.70f, 1.22f}, {1.14f, .92f}}; float d = 9, t = 0; for (int i = 0; i < 4; i++) { float ax = P[i][0], ay = P[i][1], bx = P[i + 1][0] - ax, by = P[i + 1][1] - ay, h = sat(((x - ax) * bx + (y - ay) * by) / (bx * bx + by * by)), dx = x - ax - bx * h, dy = y - ay - by * h, k = sqrtf(dx * dx + dy * dy); if (k < d) { d = k; t = i + h; } } *ti = t; return d; }
 static float rbox2(float x, float y, float hx, float hy, float r) { float a = fabsf(x) - hx + r, b = fabsf(y) - hy + r; float ax = maxf(a, 0), ay = maxf(b, 0); return minf(maxf(a, b), 0) + sqrtf(ax * ax + ay * ay) - r; }
+#include "ad.h"
 static float housed(v3 p, int *m, int fine) {
   float x = p.x, y = p.y, z = p.z, h; *m = WALL;
   float wa = maxf(maxf(-1.02f - x, x - .14f), maxf((y - 1.33f + fabsf(x + .50f) * .98f) * .714f, -y)), wb = maxf(maxf(.05f - x, x - 1.06f), maxf((y - 1.17f + fabsf(x - .70f) * .72f) * .81f, -y));
@@ -147,6 +148,7 @@ static float housed(v3 p, int *m, int fine) {
   float ring = fabsf(rbox2(x - DX, y - DY, .422f, .402f, .300f)), dn = sqrtf(ring * ring + (z - .385f) * (z - .385f)) - .078f; float cord = minf(fabsf(y - .57f), fabsf(y - .415f)); int side = fabsf(x - DX) > .20f; if (side) dn += .016f * (1 - ss(.0f, .022f, cord));
   if (dn < .06f && !SADE) { if (!(side && cord < .013f)) { float w = worley(V(x * 30, y * 30, z * 30)), w1 = worley(V(x * 78, y * 78, z * 78)); dn -= .009f * (1 - w * w * 1.3f) + .007f * (1 - w1 * w1 * 1.4f) + .005f * noise(mul(p, 170)) - .005f; } } if (dn < d) { d = dn; *m = DONUT; }
   float a1 = seg(p, V(-.975f, .87f, .33f), V(-.880f, .73f, .37f), .110f, .108f, &h), a2 = seg(p, V(.060f, .845f, .33f), V(-.055f, .73f, .38f), .098f, .096f, &h), c = minf(a1, a2); if (c < d) { d = c; *m = CUSH; }
+  { float pl = pelus(p); if (pl < d) { d = pl; *m = PELUS; } }
   (void)fine; return d;
 }
 static float stickd(v3 p, int *tip) {   // his treat: a soft sachet with cream at its mouth
@@ -274,9 +276,10 @@ static v3 bodycol(v3 p) {
 static v3 housecol(v3 p, int m, float *sheen) {
   float x = p.x, y = p.y; *sheen = .25f; v3 c = mix3(hex(0x8f8580), hex(0x9d928b), noise(mul(p, 5))); float weave = noise(V(x * 150, y * 150, p.z * 150)); c = mul(c, .88f + .24f * weave);
   if (m == WALL) { float hx = (x + .47f) / .062f, hy = (y - 1.045f) / .062f, hh = hx * hx + hy * hy - 1; if (hh * hh * hh - hx * hx * hy * hy * hy < 0 && p.z > .1f) { c = hex(0x17161a); *sheen = .4f; }
-    if (x > .3f && p.z > .1f) { float wx = fabsf(x - .66f), wy = fabsf(y - .50f); if (maxf(wx, wy) < .185f && (maxf(wx, wy) > .140f || minf(wx, wy) < .020f)) { c = hex(0x17161b); *sheen = .5f; } } }
+    if (x > .3f && p.z > .1f && maxf(fabsf(x - CMX), fabsf(y - CMY)) < CMR) { c = mul(hex(0x35323d), .85f + .3f * weave); *sheen = .45f; } }
   else if (m == ROOF) { float n = noise(mul(p, 18)); c = mix3(hex(0x8b847f), hex(0xb9b3ae), n); c = mul(c, .80f + .4f * noise(mul(p, 120))); *sheen = .6f; }
   else if (m == DONUT) { c = mul(hex(0xeae5dc), .86f + .22f * noise(mul(p, 150))); float cord = minf(fabsf(y - .57f), fabsf(y - .415f)); if (fabsf(x - DX) > .20f && cord < .0135f) c = hex(0x141318); *sheen = .6f; }
+  else if (m == PELUS) { c = mul(hex(0xf0ebe2), .86f + .22f * noise(mul(p, 190))); *sheen = .6f; }
   else if (m == INSIDE) c = mul(hex(0x39343a), .7f); else if (m == CUSH + 100) { c = hex(0xb6b0ab); *sheen = .5f; } else if (m == CUSH) c = mul(c, .93f);
   return c;
 }
@@ -286,7 +289,7 @@ static int trace(v3 o, v3 rd, v3 *col, float *depth) {
   float t = 0; int m = 0, hit = 0; for (int i = 0; i < 130; i++) { float d = map(mad(o, rd, t), 0, &m); if (d < .0007f) { hit = 1; break; } t += d * .82f; if (t > 6) break; } if (!hit) return 0;
   v3 p = mad(o, rd, t); *depth = t; float e = m == EYE ? .0006f : m == SKIN ? .0013f : .0022f; int q; static const float k[4][3] = {{1, -1, -1}, {-1, -1, 1}, {-1, 1, -1}, {1, 1, 1}}; v3 n = V(0, 0, 0); for (int i = 0; i < 4; i++) { v3 K = V(k[i][0], k[i][1], k[i][2]); n = mad(n, K, map(mad(p, K, e), m == SKIN, &q)); } n = nrm(n);
   if (m == EYE) { v3 hq = headq(p); float s = hq.z < 0 ? -1 : 1; v3 c = V(hq.x - EX, hq.y - EY, hq.z - s * EZ); n = nrm(add(add(mul(G.hf, c.x), mul(G.hu, c.y)), mul(G.hr, c.z))); }
-  v3 KL = nrm(V(-.42f, .80f, .56f)), RL = nrm(V(.62f, .42f, -.66f)); float ndl = dot(n, KL), sh = ndl > -.35f ? shadow(mad(p, n, .006f), KL) : 0, ao = occl(p, n), spec = .10f, gl = 14, thin = 0, sheen = 0; v3 c;
+  v3 KL = nrm(V(-.42f, .80f, .56f)), RL = nrm(V(.62f, .42f, -.66f)); float ndl = dot(n, KL), sh = ndl > -.35f ? shadow(mad(p, n, .006f), KL) : 0, ao = occl(p, n), spec = .10f, gl = 14, thin = 0, sheen = 0; v3 c; if (m == PELUS) sh = .55f + .45f * sh;   // adı çatının gölgesinde de okunsun
   if (m == SKIN) { v3 hq = headq(p); if (len(hq) < .46f && hq.y > -.13f && dot(sub(p, G.J[4]), G.hu) > -.4f) { int hm; float hd = headd(p, &hm, 0), s; int sg; float dT = torso(p, &s, &sg); c = headcol(p, hq, &spec, &gl, &thin); float w = OUT == 3 ? ss(-.050f, .050f, hd - dT) : ss(-.012f, .022f, hd - dT); float s2 = 0; int b = 0; for (int i = 0; i < 4; i++) { float x; if (len(sub(p, G.lc[i])) < G.lr[i] + .1f) { float z = legd(p, i, &x); if (z < hd - .002f) b = 1; } } if (taild(p, &s2) < hd - .002f) b = 1; if (b) w = 1; if (w > 0) c = mix3(c, bodycol(p), w); } else c = bodycol(p); c = mul(c, .93f + .14f * noise(mul(p, 90))); sheen = .22f; }
   else if (m == WOOL) { float s = 0, tk; int sg = 0, tr; v3 R; float dT = torso(p, &s, &sg); woold(p, dT, &R, &tk, &tr, 1); float ph = atan2f(R.z, R.y); if (OUT == 1 && !tr) { float g = .5f + .5f * cosf(ph * 58); c = mix3(hex(0x857f70), hex(0xc9c4b0), g); c = mul(c, .90f + .20f * noise(mul(R, 170))); }
       else if (OUT == 4) { float row, b = stitch(R, ph, &row), q = noise(V(row * .37f + 7, ph * 2.3f + row * .21f, 3)), q2 = noise(V(row * .9f + 40, ph * 6.f, 9)); float t = q * .62f + q2 * .38f; v3 y = hex(0xe9e2d0); y = mix3(y, hex(0xbecbd8), ss(.545f, .575f, t)); y = mix3(y, hex(0x7f9cc2), ss(.625f, .655f, t)); y = mix3(y, hex(0xc3ab7e), ss(.425f, .395f, t)); y = mix3(y, hex(0x977f55), ss(.345f, .315f, t)); c = mul(y, .60f + .46f * b); c = mul(c, .88f + .24f * noise(mul(R, 260))); }
@@ -303,7 +306,7 @@ static int trace(v3 o, v3 rd, v3 *col, float *depth) {
   o2 = add(o2, mul(mix3(c, V(.7f, .7f, .72f), .45f), sheen * fr * (.35f + .65f * ao) * (.5f + .5f * sky)));
   v3 hv = nrm(sub(KL, rd)); float sp = powf(sat(dot(n, hv)), gl) * spec * mixf(.15f, 1, sh) * (m == EYE ? 9.f : 1.5f); o2 = add(o2, V(sp, sp, sp));
   if (m == EYE) { v3 rf = mad(rd, n, -2 * dot(rd, n)); float wx = dot(rf, cR), wy = dot(rf, cU); float w = ss(-.52f, -.47f, wx) * (1 - ss(-.20f, -.15f, wx)) * ss(.36f, .41f, wy) * (1 - ss(.72f, .77f, wy)); o2 = add(o2, V(1.0f * w, 1.05f * w, 1.1f * w)); float en = powf(1 - sat(-dot(n, rd)), 3) * .35f + .03f; o2 = add(o2, mul(V(.7f, .8f, .95f), en * sat(.4f + rf.y))); }
-  if (HOUSE && p.z < .32f && m != WALL && m != ROOF && m != DONUT && m != CUSH) { float k = ss(-.24f, .30f, p.z); k = mixf(m == EYE ? .22f : .010f, 1, k * k); o2 = mul(o2, k); }   // evin içi derine doğru kararır, gözleri parlar
+  if (HOUSE && p.z < .32f && m != WALL && m != ROOF && m != DONUT && m != CUSH && m != PELUS) { float k = ss(-.24f, .30f, p.z); k = mixf(m == EYE ? .22f : .010f, 1, k * k); o2 = mul(o2, k); }   // evin içi derine doğru kararır, gözleri parlar
   *col = o2; return 1;
 }
 // ---- from pose to joints ----

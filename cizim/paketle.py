@@ -4,6 +4,8 @@ from PIL import Image
 from anims import *
 OUT="../kareler"; P=4; K=sys.argv[1]; [os.makedirs(f"{OUT}/{s}/{K}",exist_ok=True) for s in ("gercekci","pixelart","piksel")]
 def raw(a,s,i,house): w,h=(HW,HH) if house else (CW,CH); return np.fromfile(f'ham/{K}/{a}_{s}_{i:02d}',np.uint8).reshape(h,w,4)
+def fark(f,taban,esik,s,alt):   # ev karelerinde yalnızca kapının çevresinde, boş evden farklı yerler saklanır; program bunu boş evin üstüne koyar. s: birimin pikseli, alt: zeminin altı
+    m=(np.abs(f.astype(np.int16)-taban.astype(np.int16))>esik).any(-1); h,w=m.shape; kapi=np.zeros_like(m); kapi[max(0,int(h-alt-.92*s)):,max(0,int(w/2-1.10*s)):int(w/2+.14*s)]=1; m&=kapi; o=np.where(m[...,None],f,0).astype(np.uint8); o[m,3]=np.maximum(f[m,3],3); return o
 def rawpx(a,s,i,house): w,h=(PHW,PHH) if house else (PW,PH); return np.fromfile(f'ham/{K}/px_{a}_{s}_{i:02d}',np.uint8).reshape(h,w,4)
 def small(a):   # to 60 pixels a unit: colour weighed by alpha
     f=a.astype(np.float32); al=f[...,3:]/255; rgb=(f[...,:3]/255)**2.2*al; h,w=a.shape[0]//P,a.shape[1]//P
@@ -39,9 +41,9 @@ def sheet(fr,px,py,path,quant):
     for i,f in enumerate(fr): r,c=divmod(i,cols); S[r*h:(r+1)*h,c*w:(c+1)*w]=f[y0:y1,x0:x1]
     save(S,path,quant); return cols,w,h,px-x0,py-y0
 if __name__=='__main__':
-    pal=palette(); L=[]; miss=[]
+    pal=palette(); L=[]; miss=[]; e=raw('house','r',0,True); EV=(e,pixel(e,pal),rawpx('house','r',0,True))
     for a,(n,fps,loop) in {**CAT,**HOUSE}.items():
-        house=a in HOUSE
+        house=a in HOUSE; ust=house and a!='house'
         for s in 'rl':
             if s=='l' and (house or a=='turn'): continue
             fr=[]; 
@@ -50,9 +52,9 @@ if __name__=='__main__':
                 except (FileNotFoundError,ValueError): miss.append(f'{a}_{s}_{i}'); fr.append(fr[-1] if fr else (raw('stand',s,0,False) if not house else np.zeros((HH,HW,4),np.uint8)+(0)))
             d=1 if s=='r' else -1; px,py=(HW//2,HH-HB) if house else (round(CW/2-CX*S*d),CH-CB)
             if fr[0][...,3].max()==0: fr[0][-60:,200:400]=(140,130,125,255); fr=[fr[0]]*n
-            g=sheet(fr,px,py,f'{OUT}/gercekci/{K}/{a}_{s}.png',False); L.append(f'gercekci/{K} {a} {s} {n} {fps} {loop} '+' '.join(map(str,g)))
-            pf=[pixel(f,pal) for f in fr]; g=sheet(pf,round(px/P),round(py/P),f'{OUT}/piksel/{K}/{a}_{s}.png',True); L.append(f'piksel/{K} {a} {s} {n} {fps} {loop} '+' '.join(map(str,g)))
-            ax,ay=(round(PHW/2+(HX-PHX)*PS),PHH-PHB) if house else (round(PW/2-PCX*PS*d),PH-PCB); g=sheet([rawpx(a,s,i,house) for i in range(n)],ax,ay,f'{OUT}/pixelart/{K}/{a}_{s}.png',True); L.append(f'pixelart/{K} {a} {s} {n} {fps} {loop} '+' '.join(map(str,g)))
+            g=sheet([fark(f,EV[0],3,S,HB) for f in fr] if ust else fr,px,py,f'{OUT}/gercekci/{K}/{a}_{s}.png',False); L.append(f'gercekci/{K} {a} {s} {n} {fps} {loop} '+' '.join(map(str,g)))
+            pf=[pixel(f,pal) for f in fr]; pf=[fark(f,EV[1],0,S/P,HB/P) for f in pf] if ust else pf; g=sheet(pf,round(px/P),round(py/P),f'{OUT}/piksel/{K}/{a}_{s}.png',True); L.append(f'piksel/{K} {a} {s} {n} {fps} {loop} '+' '.join(map(str,g)))
+            ax,ay=(round(PHW/2+(HX-PHX)*PS),PHH-PHB) if house else (round(PW/2-PCX*PS*d),PH-PCB); xf=[rawpx(a,s,i,house) for i in range(n)]; g=sheet([fark(f,EV[2],0,PS,PHB) for f in xf] if ust else xf,ax,ay,f'{OUT}/pixelart/{K}/{a}_{s}.png',True); L.append(f'pixelart/{K} {a} {s} {n} {fps} {loop} '+' '.join(map(str,g)))
     if miss: sys.exit('eksik kare: '+' '.join(miss))
     f=OUT+'/kareler.txt'; eski=[x for x in open(f).read().splitlines() if x.split(' ')[0] not in (f'gercekci/{K}',f'pixelart/{K}',f'piksel/{K}')] if os.path.exists(f) else []
     open(f,'w').write('\n'.join(sorted(eski+L))+'\n'); print(K,'tamam,',len(L),'sprite sheet')

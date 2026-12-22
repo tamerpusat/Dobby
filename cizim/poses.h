@@ -60,12 +60,16 @@ static Pose hside(void) {   // içeride yan kıvrılmış, kazağı görünüyor
 }
 #define HSX .09f
 #define HSZ .15f
+static Pose hgecis(float k, float e) {   // kapıdan geçerken: k 1 içeride, 0 dışarıda; e: başı ne kadar eğik
+  Pose p = hpeek(); OZ -= .74f * k; p.head.y -= .170f * e; p.head.x += .020f * e; p.neck.y -= .095f * e; p.chest.y -= .020f * e; p.hpitch -= .26f * e; p.eye += .10f * e; { float ac = .055f * ss(.0f, .25f, k) * e; p.paw[0].z += ac; p.paw[1].z -= ac; }   // elleri çenesinin iki yanından
+  p.paw[0].x -= .20f * ss(0, .6f, k); p.paw[1].x -= .22f * ss(.1f, .7f, k); p.paw[0].y = .175f * ss(.0f, .32f, k) - .05f * ss(.6f, 1.f, k); p.paw[1].y = .175f * ss(.05f, .38f, k) - .05f * ss(.6f, 1.f, k); return p;
+}
 static Pose pose(const char *a, int f, int n) {
   float t = (float)f / n, u = n > 1 ? (float)f / (n - 1) : 0, w = 2 * PI * t; Pose p;
 #define IS(s) (!strcmp(a, s))
   if (IS("walk")) return walk(t);
   if (IS("stand")) { p = stand(); p.breathe = sinf(w); p.tail[2].y += .04f * sinf(w); p.tail[2].z += .08f * cosf(w); return p; }
-  if (IS("turn")) { p = stand(); p.byaw = mixf(.22f, PI - .22f, ease((f + 1.f) / (n + 1))); float k = cosf(p.byaw); p.hyaw = .72f * k; p.paw[0].x += .03f * sinf(w); p.paw[1].x -= .03f * sinf(w); p.paw[f % 2].y = .02f; return p; }
+  if (IS("turn")) { p = stand(); p.byaw = mixf(.22f, PI - .22f, ease((f + 1.f) / (n + 1))); float k = cosf(p.byaw); p.hyaw = .72f * k; p.paw[0].x += .03f * sinf(w); p.paw[1].x -= .03f * sinf(w); p.paw[0].y = .022f * maxf(0, sinf(w * 1.5f)); p.paw[1].y = .022f * maxf(0, -sinf(w * 1.5f)); return p; }
   if (IS("sitdown")) { float e = ease((f + 1.f) / (n + 1)); p = blend(stand(), sit(), e); p.head.y += .02f * sinf(PI * e); return p; }
   if (IS("sit")) { p = sit(); p.breathe = sinf(w * 2); p.head.y += .003f * sinf(w * 2); p.eye = 1 - bell(t, .30f, .335f, .345f, .38f); p.eartw = .30f * bell(t, .62f, .65f, .67f, .70f); p.tail[2].z += .05f * sinf(w); p.tail[2].y += .05f * maxf(0, sinf(w)); p.gaze = .10f * sinf(w); p.hyaw += .05f * sinf(w); return p; }
   if (IS("watch")) { p = sit(); float k = u * 2 - 1; p.hyaw = .77f - k * .80f - .0f; p.gaze = -.10f * k; p.pupil = .6f; p.hpitch = .0f; return p; }
@@ -87,7 +91,7 @@ static Pose pose(const char *a, int f, int n) {
   if (IS("swat")) { p = sit(); float k = bell(u, .0f, .22f, .80f, 1.f), h = .5f + .5f * sinf(2 * PI * 2.5f * u - PI / 2); p.pupil = .35f + .6f * k; p.eye = 1 + .06f * k; p.paw[0] = mix3(p.paw[0], V(.36f + .16f * h, .42f + .24f * h, .06f), k); p.ppitch[0] = mixf(p.ppitch[0], .75f, k); p.head.x += .02f * k; p.hyaw = mixf(p.hyaw, .30f, k); p.hpitch -= .06f * k; p.chest.x += .02f * k; p.tail[2].z += .10f * sinf(4 * PI * u) * k; return p; }
   HOUSE = 1; place(DX, 0, .30f);
   if (IS("house")) { CATON = 0; return stand(); }
-  if (IS("hin")) { p = hpeek(); float k = 1 - ease(minf(1, u / .82f)), g = 1 - ss(.90f, 1.f, u); OZ -= .74f * k; p.earfold = g; p.head.y -= .05f * g; p.neck.y -= .02f * g; p.paw[0].x -= .20f * ss(0, .6f, k); p.paw[1].x -= .22f * ss(.1f, .7f, k); p.paw[0].y = .175f * ss(.0f, .32f, k) - .05f * ss(.6f, 1.f, k); p.paw[1].y = .175f * ss(.05f, .38f, k) - .05f * ss(.6f, 1.f, k); if (f == 0) CATON = 0; return p; }   // karanlıktan gelir, kulaklarını kapıdan geçince diker
+  if (IS("hin")) { float k = 1 - ease(minf(1, u / .76f)), e = 1 - ss(.74f, 1.f, u); if (f == 0) CATON = 0; return hgecis(k, e); }   // karanlıktan başını eğerek gelir, kapıdan geçince kaldırır
   if (IS("hpeek")) { p = hpeek(); p.breathe = sinf(w); p.hyaw += .17f * sinf(w); p.gaze = .10f * sinf(w); p.eye = .85f * (1 - bell(t, .42f, .47f, .50f, .55f)); p.eartw = .3f * bell(t, .75f, .79f, .81f, .85f); return p; }
   if (IS("hchin")) { p = hchin(); p.breathe = 1.3f * sinf(w); p.eye = .55f - .50f * bell(t, .30f, .45f, .60f, .75f); return p; }
   if (IS("harm")) { p = harm(); p.breathe = 1.4f * sinf(w); p.head.y += .003f * sinf(w); return p; }
@@ -95,7 +99,7 @@ static Pose pose(const char *a, int f, int n) {
   if (IS("hcene")) { p = blend(hpeek(), hchin(), ease((f + 1.f) / (n + 1))); return p; }   // başını kollarına indirir
   if (IS("hyan")) { float e = ease((f + 1.f) / (n + 1)); p = blend(hpeek(), harm(), e); p.head.y += .03f * sinf(PI * e); return p; }   // yana devrilir
   if (IS("hdon")) {   // içeri çekilir, karanlıkta döner, yan yatar
-    float k = (f + 1.f) / (n + 1); if (k < .5f) { float e = ease(sat((k - .08f) / .42f)), g = ss(.0f, .06f, k) * (1 - ss(.80f, 1.f, e)); p = hpeek(); OZ -= .74f * e; p.earfold = g; p.head.y -= .05f * g; p.neck.y -= .02f * g; p.paw[0].x -= .20f * ss(0, .6f, e); p.paw[1].x -= .22f * ss(.1f, .7f, e); p.paw[0].y = p.paw[1].y = .175f * ss(.0f, .35f, e) - .05f * ss(.6f, 1.f, e); }
+    float k = (f + 1.f) / (n + 1); if (k < .5f) p = hgecis(ease(sat((k - .14f) / .36f)), ss(.0f, .16f, k));
     else { float e = ease((k - .5f) * 2); place(DX + HSX, 0, HSZ - .42f * (1 - e)); p = hside(); p.head.y += .06f * (1 - e); p.neck.y += .03f * (1 - e); p.eye = mixf(.8f, .30f, e); }
     return p; }
   return stand();

@@ -63,7 +63,7 @@ $env:DOBBY='kaldir'; irm https://raw.githubusercontent.com/tamerpusat/Dobby/main
 | `mac`, `linux`, `windows` | Her sistemin kendi programı |
 | `cizim` | Dobby'nin 3D modeli, başka kedilerin tüyü ve desenleri, kareleri çizen programlar |
 
-`kareler.txt` satırları: görünüm/kıyafet, hareket, yön (`r` sağ, `l` sol), kare sayısı, saniyedeki kare, döngü, sütun, kare eni, kare boyu, ayak noktası x, ayak noktası y.
+`kareler.txt` satırları: görünüm/kıyafet, hareket, yön (`r` sağ, `l` sol), kare sayısı, saniyedeki kare, döngü, sütun, kare eni, kare boyu, ayak noktası x, ayak noktası y. Evin içindeki hareketler (`hin`, `hpeek`, `hchin`, `harm`, `hside`, `hcene`, `hyan`, `hdon`) yalnızca kapının çevresidir, boş evin (`house`) üstüne konur.
 
 ## Kendin derlemek istersen
 
