@@ -68,6 +68,7 @@ static void kaydet(void) {
     if (!calisan) hepsiBitti(); else { gtk_widget_set_sensitive(kaydetD, FALSE); gtk_widget_show(cubuk); gtk_label_set_text(GTK_LABEL(not_), yaz("Bütün hareketleri çizmek birkaç dakika sürer. Bu sırada pencereyi kapatabilirsin.")); g_timeout_add(1000, ilerle, NULL); } }
   kedi_birak(e); g_free(y); g_free(yeni); g_free(isim); g_free(o);
 }
+gboolean kedi_dene(gpointer v) { (void)v; gtk_entry_set_text(GTK_ENTRY(ad), "Deneme"); kaydet(); return FALSE; }   // denemeler için
 void kedi_durdur(void) { if (!cizim) return; for (int i = 0; i < isSay; i++) if (isler[i]) kill(isler[i], SIGTERM); yarimiSil(cizim); }
 
 // ---- pencere ----

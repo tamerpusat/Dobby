@@ -27,6 +27,14 @@ Dobby gelir ve bilgisayar her açıldığında kendisi yeniden gelir. Yönetici 
 - **Evine tıkla:** içeri girip uyur.
 - **Sağ tıkla:** ödül ver, uyut, evine gönder, imleci kovalat, kıyafetini, boyutunu ve görünümünü (gerçekçi ya da piksel) seç. Mac'te aynı menü yukarıdaki 🐾 simgesinde de var.
 
+## Kendi kedin
+
+Sağ tıkla, **Kedi > Yeni kedi…** de. Birkaç fotoğraf ya da video seç (Windows'ta şimdilik yalnızca fotoğraf). Dobby renkleri ve deseni fotoğraftan tahmin eder, sen düzeltirsin: tüy uzunluğu, desen, kulaklar, göz ve burun rengi, kıyafet, adı. **Kaydet ve çiz** deyince bütün hareketleri senin bilgisayarında çizilir, bu birkaç dakika sürer. Fotoğrafların hiçbir yere gönderilmez.
+
+Yaptığın kediler listede kalır, istediğini seçebilirsin. Dobby hep listenin başındadır.
+
+Menüler Türkçe bilgisayarda Türkçe, diğerlerinde İngilizce açılır.
+
 ## Güncelleme
 
 Evinin kalbinde küçük bir ışık yanar: **yeşil** ise Dobby güncel, **kırmızı** ise yeni sürüm var. Sağ tıklayıp **Güncelle** demen yeter.
@@ -53,7 +61,7 @@ $env:DOBBY='kaldir'; irm https://raw.githubusercontent.com/tamerpusat/Dobby/main
 | `widget` | iPhone için "Dobby ile Hava" widget'ı. Mac'te de aynı widget kullanılır. |
 | `ortak` | Dobby'nin aklı: ne zaman ne yapacağına karar veren kod (C) |
 | `mac`, `linux`, `windows` | Her sistemin kendi programı |
-| `cizim` | Dobby'nin 3D modeli ve kareleri çizen betikler |
+| `cizim` | Dobby'nin 3D modeli, başka kedilerin tüyü ve desenleri, kareleri çizen programlar |
 
 `kareler.txt` satırları: görünüm/kıyafet, hareket, yön (`r` sağ, `l` sol), kare sayısı, saniyedeki kare, döngü, sütun, kare eni, kare boyu, ayak noktası x, ayak noktası y.
 
@@ -62,7 +70,7 @@ $env:DOBBY='kaldir'; irm https://raw.githubusercontent.com/tamerpusat/Dobby/main
 ```bash
 ./mac/derle.sh 1.0.0        # Xcode komut satırı araçları
 ./linux/derle.sh 1.0.0      # gcc, pkg-config, libgtk-3-dev
-./windows/derle.sh 1.0.0    # mono-devel
+./windows/derle.sh 1.0.0    # mono-devel, gcc-mingw-w64-x86-64
 ```
 
 `v1.2.3` gibi bir etiket gönderince GitHub üç sürümü de derler, dener ve yayınlar.
