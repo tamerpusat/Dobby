@@ -151,7 +151,7 @@ static Tuy tuyyeri(v3 p) {
   h.uzun = 1 + (KD.tuy == 2 ? .9f : .35f) * ss(G.S[2], G.S[3], s) * (1 - ss(L - .02f, L + .04f, s)) * ss(.02f, -.08f, R.y); if (OUT != 3) h.uzun *= 1 - .75f * ss(SH0 - .03f, SH0 + .02f, s) * (1 - ss(G.S[4] - .01f, G.S[4] + .05f, s));   // göğüs yelesi; giysinin altında basık
   for (int i = 0; i < 4; i++) { float b = len(sub(p, G.lc[i])) - G.lr[i]; if (b > .1f) continue; float k = legd(p, i, &t); if (k < best) { h.gec = ss(-.004f, .050f, best - k); best = k; v3 w = sub(p, G.leg[i][1]); h.yer = 2 + i; h.t = t; h.r = V(t, dot(w, G.lat), dot(w, G.up)); h.uzun = (1 - .45f * ss(.7f, 1.6f, t)) * (1 - .72f * ss(2.0f, 2.5f, t)); h.akis = V(p.y * 34, p.x * 170, p.z * 170); } }
   float k = taild(p, &t); if (k < best) { best = k; h.yer = 6; h.t = t; h.r = V(t, 0, 0); h.uzun = (KD.tuy == 2 ? 2.1f : 1.1f) * ss(-.05f, .25f, t) + .5f * (1 - ss(-.05f, .25f, t)); h.akis = V(t * 26, p.y * 90 + p.x * 90, p.z * 170); }
-  v3 q = headq(p); float q2 = len(q); if (q2 < .46f && dot(sub(p, G.J[4]), G.hu) > -.2f) { int hm; float hd = headd(p, &hm, 0); if (hd < best + .01f) { float az = fabsf(q.z), a, b, c, e = eard(q, &a, &b, &c); h.yer = 1; h.t = 0; h.r = q; float yuz = ss(.03f, .13f, q.x) * (1 - ss(.075f, .125f, az)); h.uzun = 1 - .80f * yuz + (KD.tuy == 2 ? .7f : .35f) * ss(.075f, .115f, az) * ss(.03f, -.05f, q.y); h.uzun *= 1 - .82f * ss(.075f, .015f, e) * ss(-.10f, .10f, b); if (q.y > .16f) h.uzun *= ss(.24f, .16f, q.y); h.akis = V(q.x * 30 + az * 14, q.y * 150, q.z * 150); } }
+  v3 q = headq(p); float q2 = len(q); if (q2 < .46f && dot(sub(p, G.J[4]), G.hu) > -.2f) { int hm; float hd = headd(p, &hm, 0); if (hd < best + .01f) { float az = fabsf(q.z), a, b, c, e = eard(q, &a, &b, &c); h.yer = 1; h.t = 0; h.r = q; float yuz = ss(.03f, .13f, q.x) * (1 - ss(.075f, .125f, az)); h.uzun = 1 - .80f * yuz + (KD.tuy == 2 ? .22f : .25f) * ss(.075f, .115f, az) * ss(.03f, -.05f, q.y); h.uzun *= 1 - .82f * ss(.075f, .015f, e) * ss(-.10f, .10f, b); if (q.y > .16f) h.uzun *= ss(.24f, .16f, q.y); h.akis = V(q.x * 30 + az * 14, q.y * 150, q.z * 150); } }
   return h;
 }
 static float tel(v3 a) { return noise(a) * .62f + noise(mul(a, 2.13f)) * .38f; }   // tek tek kıllar
@@ -162,7 +162,7 @@ static float map(v3 p, int fine, int *mat) {
     for (int i = 0; i < 4; i++) { float b = len(sub(p, G.lc[i])) - G.lr[i]; if (b > .18f) sk = minf(sk, b); else sk = smin(sk, legd(p, i, &t), i < 2 ? .045f : .065f); }
     sk = smin(sk, taild(p, &t), .03f);
     float hb = len(sub(sub(p, G.hc), mul(G.hu, .10f))) - .47f; int hm = SKIN; if (hb > .18f) sk = minf(sk, hb); else { float hd = headd(p, &hm, fine); if (hm == SKIN) sk = smin(sk, hd, .035f); else if (hd < sk) { sk = hd; m = hm; } }
-    if (KD.tuy && m == SKIN && sk < .11f) { Tuy h = tuyyeri(p); float L = (KD.tuy == 2 ? .030f : .011f) * h.uzun; sk -= L * (.62f + .62f * tel(h.akis)); }
+    if (KD.tuy && m == SKIN && sk < (KD.tuy == 2 ? .085f : .024f)) { Tuy h = tuyyeri(p); float L = (KD.tuy == 2 ? .030f : .011f) * h.uzun; sk -= L * (.62f + .62f * tel(h.akis)); }
     v3 R; float tk; int tr; float w = woold(p, dT, s, sg, &R, &tk, &tr, 0);
     if (w < sk) { sk = w; m = WOOL; }
     if (fine && m == SKIN && !KD.tuy) sk -= wrinkles(p);
@@ -321,17 +321,12 @@ void rig(Pose P, int mir) {
 }
 #include "poses.h"
 // ---- picture ----
-int main(int ac, char **av) { if (getenv("KIYAFET")) OUT = atoi(getenv("KIYAFET")); kedioku(getenv("KEDI")); if (getenv("YUMUSAK")) { TILT = .07f; WIDE = 1; }   // lines of stdin: anim frame count dir outfile ; args: W H scale cx base spp
-  int W = atoi(av[1]), H = atoi(av[2]); float S = atof(av[3]), cx = atof(av[4]), base = atof(av[5]); int spp = atoi(av[6]); float cyaw = ac > 7 ? atof(av[7]) : 0; char an[64], out[256]; int fr, cnt, dir;
-  float el = .115f, ce = cosf(el), se = sinf(el), cy = cosf(cyaw), sy = sinf(cyaw); cR = V(cy, 0, -sy); v3 bk = V(sy * ce, se, cy * ce); cU = cross(bk, cR); cD = mul(bk, -1);
-  unsigned char *I = malloc(W * H * 4); float *Z = malloc(W * H * sizeof(float));
-  while (scanf("%63s %d %d %d %255s", an, &fr, &cnt, &dir, out) == 5) {
+static void kamera(float cyaw) { float el = .115f, ce = cosf(el), se = sinf(el), cy = cosf(cyaw), sy = sinf(cyaw); cR = V(cy, 0, -sy); v3 bk = V(sy * ce, se, cy * ce); cU = cross(bk, cR); cD = mul(bk, -1); }
+// Bir kareyi I'ya (RGBA) çizer. Z: aynı boyda çalışma alanı; S: bir birimin piksel karşılığı; cx, base: görüntünün ortası ve zemin payı
+static void kareCiz(const char *an, int fr, int cnt, int dir, int W, int H, float S, float cx, float base, int spp, unsigned char *I, float *Z) {
     HOUSE = 0; CATON = 1; OX = OY = OZ = 0; Pose P = pose(an, fr, cnt); if (WIDE) { P.eye *= 1.16f; P.pupil = maxf(P.pupil, .95f); } rig(P, dir < 0);
-    unsigned char *M = NULL; if (getenv("YAMA")) {   // only the eyes are drawn anew, in a picture that is there
-      FILE *f = fopen(out, "rb"); if (!f) continue; size_t got = fread(I, 1, W * H * 4, f); fclose(f); if (got != (size_t)W * H * 4) continue; M = calloc(W, H); if (!CATON) { free(M); continue; }
-      for (int sd = -1; sd < 2; sd += 2) { v3 w = add(G.hc, mul(add(add(mul(G.hf, EX), mul(G.hu, EY)), mul(G.hr, sd * EZ)), HS)); float X = (dot(w, cR) - cx) * S + W * .5f, Y = H - base - dot(w, cU) * S, R = .082f * HS * S; for (int y = maxf(0, Y - R); y < minf(H, Y + R); y++) for (int x = maxf(0, X - R); x < minf(W, X + R); x++) M[y * W + x] = 1; } }
 #pragma omp parallel for schedule(dynamic, 4)
-    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { if (M && !M[y * W + x]) { Z[y * W + x] = -1; continue; }
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
       float r = 0, g = 0, b = 0, a = 0, zz = 1e9f;
       static const int order[9] = {0, 2, 6, 8, 4, 1, 3, 5, 7}; int n = spp * spp, done = 0; float lo[3] = {9, 9, 9}, hi[3] = {-9, -9, -9};
       for (int j = 0; j < n; j++) {   // the corners of a pixel first: where they agree, the rest is not needed
@@ -342,6 +337,12 @@ int main(int ac, char **av) { if (getenv("KIYAFET")) OUT = atoi(getenv("KIYAFET"
     if (CATON) for (int sd = -1; sd < 2; sd += 2) for (int k = 0; k < 6; k++) {   // whiskers: thin lines over the picture, hidden behind the head
       int br = k > 3; float a0 = br ? .080f : .172f, y0 = br ? .072f + .004f * (k - 4) : -.045f - .008f * k, z0 = br ? .060f + .008f * (k - 4) : .048f - .003f * k; float px = 0, py = 0;
       for (int i = 0; i <= 26; i++) { float t = i / 26.f, L = br ? .055f : .125f - .008f * k; v3 q = V(a0 + (br ? .020f : -.030f) * t, y0 + (br ? .050f : (.030f - .022f * k)) * t - (br ? .02f : .045f) * t * t, sd * (z0 + L * t * (br ? .35f : 1))); v3 w = add(G.hc, mul(add(add(mul(G.hf, q.x), mul(G.hu, q.y)), mul(G.hr, q.z)), HS)); float X = (dot(w, cR) - cx) * S + W * .5f, Y = H - base - dot(w, cU) * S, D = dot(w, cD) + 3; if (i) { int n = (int)(hypotf(X - px, Y - py) * 2) + 1; for (int j = 0; j < n; j++) { float xx = px + (X - px) * j / n, yy = py + (Y - py) * j / n; int ix = (int)floorf(xx - .5f), iy = (int)floorf(yy - .5f); float fx = xx - .5f - ix, fy = yy - .5f - iy; for (int m = 0; m < 4; m++) { int ax = ix + (m & 1), ay = iy + (m >> 1); if (ax < 0 || ay < 0 || ax >= W || ay >= H) continue; if (Z[ay * W + ax] < D - .012f) continue; float cv = ((m & 1) ? fx : 1 - fx) * ((m >> 1) ? fy : 1 - fy) * (br ? .22f : .34f) * (1 - .6f * t); unsigned char *o = I + 4 * (ay * W + ax); float oa = o[3] / 255.f, na = cv + oa * (1 - cv); for (int c = 0; c < 3; c++) { float v = (235 * cv + o[c] * oa * (1 - cv)) / (na + 1e-6f); o[c] = cl(v, 0, 255); } o[3] = 255 * na; } } } px = X; py = Y; } }
-    free(M); FILE *f = fopen(out, "wb"); fwrite(I, 1, W * H * 4, f); fclose(f); fprintf(stderr, "."); }
+}
+#ifndef KUTUPHANE
+int main(int ac, char **av) {   // satırlar: hareket kare toplam yön dosya ; seçenekler: en boy ölçek orta zemin örnek [kamera açısı]
+  if (ac < 7) return 1; if (getenv("KIYAFET")) OUT = atoi(getenv("KIYAFET")); kedioku(getenv("KEDI")); if (getenv("YUMUSAK")) { TILT = .07f; WIDE = 1; }
+  int W = atoi(av[1]), H = atoi(av[2]); char an[64], out[256]; int fr, cnt, dir; kamera(ac > 7 ? atof(av[7]) : 0); unsigned char *I = malloc(W * H * 4); float *Z = malloc(W * H * sizeof(float));
+  while (scanf("%63s %d %d %d %255s", an, &fr, &cnt, &dir, out) == 5) { kareCiz(an, fr, cnt, dir, W, H, atof(av[3]), atof(av[4]), atof(av[5]), atoi(av[6]), I, Z); FILE *f = fopen(out, "wb"); if (!f) return 1; fwrite(I, 1, W * H * 4, f); fclose(f); fprintf(stderr, "."); }
   return 0;
 }
+#endif
