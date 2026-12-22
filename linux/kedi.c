@@ -6,7 +6,7 @@
 #include <signal.h>
 #include <stdlib.h>
 #include <string.h>
-enum { RENK = 5, TOPLAM = 702 };
+enum { RENK = 5, TOPLAM = 710 };
 void (*kedi_hazir)(const char *); char *kedi_cizer;
 static GtkWidget *pencere, *foto, *serit, *onizleme, *ad, *tuy, *desen, *kiyafet, *kulak, *renk[RENK], *hangi[RENK], *kaydetD, *cubuk, *not_; static GdkPixbuf *acik; static char *duzenlenen, *cizim; static GPid isler[16]; static int isSay, calisan, hataVar, onizNo, ayarlaniyor;
 

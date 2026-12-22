@@ -336,6 +336,7 @@ void rig(Pose P, int mir) {
 #include "poses.h"
 // ---- picture ----
 static void kamera(float cyaw) { float el = .115f, ce = cosf(el), se = sinf(el), cy = cosf(cyaw), sy = sinf(cyaw); cR = V(cy, 0, -sy); v3 bk = V(sy * ce, se, cy * ce); cU = cross(bk, cR); cD = mul(bk, -1); }
+#include "ad.h"
 // Bir kareyi I'ya (RGBA) çizer. Z: aynı boyda çalışma alanı; S: bir birimin piksel karşılığı; cx, base: görüntünün ortası ve zemin payı
 static void kareCiz(const char *an, int fr, int cnt, int dir, int W, int H, float S, float cx, float base, int spp, unsigned char *I, float *Z) {
     HOUSE = 0; CATON = 1; OX = OY = OZ = 0; Pose P = pose(an, fr, cnt); if (WIDE) { P.eye *= 1.16f; P.pupil = maxf(P.pupil, .95f); } rig(P, dir < 0);
@@ -362,7 +363,8 @@ static void kareCiz(const char *an, int fr, int cnt, int dir, int W, int H, floa
 int main(int ac, char **av) {   // satırlar: hareket kare toplam yön dosya ; seçenekler: en boy ölçek orta zemin örnek [kamera açısı]
   if (ac < 7) return 1; if (getenv("KIYAFET")) OUT = atoi(getenv("KIYAFET")); kedioku(getenv("KEDI")); if (getenv("YUMUSAK")) { TILT = .07f; WIDE = 1; }
   int W = atoi(av[1]), H = atoi(av[2]); char an[64], out[256]; int fr, cnt, dir; kamera(ac > 7 ? atof(av[7]) : 0); unsigned char *I = malloc(W * H * 4); float *Z = malloc(W * H * sizeof(float));
-  while (scanf("%63s %d %d %d %255s", an, &fr, &cnt, &dir, out) == 5) { if (getenv("PIXELART")) pixelart(an, fr, cnt, dir, W, H, atof(av[3]), atof(av[4]), atof(av[5]), I); else kareCiz(an, fr, cnt, dir, W, H, atof(av[3]), atof(av[4]), atof(av[5]), atoi(av[6]), I, Z); FILE *f = fopen(out, "wb"); if (!f) return 1; fwrite(I, 1, W * H * 4, f); fclose(f); fprintf(stderr, "."); }
+  while (scanf("%63s %d %d %d %255s", an, &fr, &cnt, &dir, out) == 5) { if (getenv("PIXELART")) pixelart(an, fr, cnt, dir, W, H, atof(av[3]), atof(av[4]), atof(av[5]), I); else kareCiz(an, fr, cnt, dir, W, H, atof(av[3]), atof(av[4]), atof(av[5]), atoi(av[6]), I, Z); for (int ad = 0; ad < 2; ad++) { if (ad) { if (!HOUSE || getenv("PIXELART")) break; adGercek(I, W, H, atof(av[3]), atof(av[4]), atof(av[5])); strncat(out, ".ad", sizeof out - strlen(out) - 1); }   /* ev karelerinin bir de adlısı: .ad */
+    FILE *f = fopen(out, "wb"); if (!f) return 1; fwrite(I, 1, W * H * 4, f); fclose(f); } fprintf(stderr, "."); }
   return 0;
 }
 #endif

@@ -1,9 +1,16 @@
 # ham kareler -> kırpılmış sprite sheet'ler (gerçekçi, pixel art ve piksel) ve ölçülerinin listesi: python3 paketle.py kazak
-import numpy as np,cv2,os,sys,glob,subprocess
+import numpy as np,cv2,os,sys,glob,subprocess,re
 from PIL import Image
 from anims import *
 OUT="../kareler"; P=4; K=sys.argv[1]; [os.makedirs(f"{OUT}/{s}/{K}",exist_ok=True) for s in ("gercekci","pixelart","piksel")]
-def raw(a,s,i,house): w,h=(HW,HH) if house else (CW,CH); return np.fromfile(f'ham/{K}/{a}_{s}_{i:02d}',np.uint8).reshape(h,w,4)
+def raw(a,s,i,house,ad=False): w,h=(HW,HH) if house else (CW,CH); return np.fromfile(f'ham/{K}/{a}_{s}_{i:02d}'+('.ad' if ad else ''),np.uint8).reshape(h,w,4)
+def adyaz(o):   # piksel hâlinde evin duvarındaki ad: ad.h ile aynı harfler, aynı yer
+    t=open('ad.h').read(); X,Y,Z=[float(re.search(rf'#define {n} ([.\d]+)f',t)[1]) for n in ('ADX','ADY','ADZ')]; harf=re.findall(r'^  "([#. ]+)"',t,re.M); c,s,ce,se=np.cos(.20),np.sin(.20),np.cos(.115),np.sin(.115); v=S/P
+    x0=int(np.floor((X*c-Z*s-HX)*v+HW/P/2))-18; y0=int(np.floor(HH/P-HB/P-(-se*s*X+ce*Y-se*c*Z)*v))-8
+    for j,r in enumerate(harf):
+        for i,k in enumerate(r):
+            if k=='#': o[y0+j,x0+i]=(27,25,31,255)
+    return o
 def rawpx(a,s,i,house): w,h=(PHW,PHH) if house else (PW,PH); return np.fromfile(f'ham/{K}/px_{a}_{s}_{i:02d}',np.uint8).reshape(h,w,4)
 def small(a):   # to 60 pixels a unit: colour weighed by alpha
     f=a.astype(np.float32); al=f[...,3:]/255; rgb=(f[...,:3]/255)**2.2*al; h,w=a.shape[0]//P,a.shape[1]//P
@@ -50,8 +57,8 @@ if __name__=='__main__':
                 except (FileNotFoundError,ValueError): miss.append(f'{a}_{s}_{i}'); fr.append(fr[-1] if fr else (raw('stand',s,0,False) if not house else np.zeros((HH,HW,4),np.uint8)+(0)))
             d=1 if s=='r' else -1; px,py=(HW//2,HH-HB) if house else (round(CW/2-CX*S*d),CH-CB)
             if fr[0][...,3].max()==0: fr[0][-60:,200:400]=(140,130,125,255); fr=[fr[0]]*n
-            g=sheet(fr,px,py,f'{OUT}/gercekci/{K}/{a}_{s}.png',False); L.append(f'gercekci/{K} {a} {s} {n} {fps} {loop} '+' '.join(map(str,g)))
-            pf=[pixel(f,pal) for f in fr]; g=sheet(pf,round(px/P),round(py/P),f'{OUT}/piksel/{K}/{a}_{s}.png',True); L.append(f'piksel/{K} {a} {s} {n} {fps} {loop} '+' '.join(map(str,g)))
+            g=sheet([raw(a,s,i,True,True) for i in range(n)] if house else fr,px,py,f'{OUT}/gercekci/{K}/{a}_{s}.png',False); L.append(f'gercekci/{K} {a} {s} {n} {fps} {loop} '+' '.join(map(str,g)))
+            pf=[adyaz(pixel(f,pal)) if house else pixel(f,pal) for f in fr]; g=sheet(pf,round(px/P),round(py/P),f'{OUT}/piksel/{K}/{a}_{s}.png',True); L.append(f'piksel/{K} {a} {s} {n} {fps} {loop} '+' '.join(map(str,g)))
             ax,ay=(round(PHW/2+(HX-PHX)*PS),PHH-PHB) if house else (round(PW/2-PCX*PS*d),PH-PCB); g=sheet([rawpx(a,s,i,house) for i in range(n)],ax,ay,f'{OUT}/pixelart/{K}/{a}_{s}.png',True); L.append(f'pixelart/{K} {a} {s} {n} {fps} {loop} '+' '.join(map(str,g)))
     if miss: sys.exit('eksik kare: '+' '.join(miss))
     f=OUT+'/kareler.txt'; eski=[x for x in open(f).read().splitlines() if x.split(' ')[0] not in (f'gercekci/{K}',f'pixelart/{K}',f'piksel/{K}')] if os.path.exists(f) else []

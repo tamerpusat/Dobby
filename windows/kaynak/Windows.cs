@@ -27,7 +27,7 @@ namespace Dobby
     public sealed class Stage : Actor
     {
         readonly SpriteStore store; readonly int width, height, pivotX, pivotY; const double Fade = .16;
-        Clip clip, before; string name; int direction, frame, frameBefore; double fade; string shown = ""; public int Light; public string Sign; public static readonly double HeartX = -126, HeartY = -244;   // the light in the heart of the house: 1 green, up to date; 2 red, there is a newer one
+        Clip clip, before; string name; int direction, frame, frameBefore; double fade; string shown = ""; public int Light; public static readonly double HeartX = -126, HeartY = -244;   // the light in the heart of the house: 1 green, up to date; 2 red, there is a newer one
         public Stage(SpriteStore s, string title, int canvasWidth, int canvasHeight, int pivotFromLeft, int pivotFromTop) { store = s; Text = title; width = canvasWidth; height = canvasHeight; pivotX = pivotFromLeft; pivotY = pivotFromTop; }
         public void Draw(string clipName, int clipFrame, int dir, double x, double y, double scale, double dt)
         {
@@ -35,21 +35,7 @@ namespace Dobby
             if (c != null) frame = clipFrame; if (fade > 0) { fade -= dt / Fade; if (fade <= 0) before = null; }
             int px = (int)Math.Round(pivotX * scale), py = (int)Math.Round(pivotY * scale), left = (int)Math.Round(x) - px, top = (int)Math.Round(y) - py; string key = name + direction + "/" + frame + "@" + left + "," + top + (before != null ? "~" + fade : "") + scale + "*" + Light; Seen = Math.Min(1, Seen + dt / .22); key += "%" + Seen; if (key == shown && Visible) return; shown = key;
             if (!Visible) Show(); int w = (int)Math.Ceiling(width * scale), h = (int)Math.Ceiling(height * scale);
-            var layers = new List<Layer>(); if (before != null) layers.Add(Place(before, frameBefore, px, py, 1)); layers.Add(Place(clip, frame, px, py, before != null ? 1 - Math.Max(0, fade) : 1)); if (Sign != null) layers.Add(Board(Sign, scale, px + 144 * scale, py - 40 * scale)); if (Light > 0) { double dot = SpriteStore.Dot(store.Style) * scale, lx = px + HeartX * scale, ly = py + HeartY * scale, lr = Math.Max(2, 5.5 * scale); if (dot > 0) { lx = (Math.Floor(lx / dot) + .5) * dot; ly = (Math.Floor(ly / dot) + .5) * dot; lr = 1.5 * dot; } layers.Add(Lamp(lx, ly, lr, Light == 2 ? Color.FromArgb(255, 69, 58) : Color.FromArgb(76, 217, 100), store.Crisp)); } last = layers.ToArray(); at = new Rectangle(left, top, w, h); Present(left, top, w, h, last);
-        }
-        Layer board; double boardScale;
-        /// <summary>The small sign on the wall of the house.</summary>
-        Layer Board(string text, double s, double x, double y)
-        {
-            if (board.Pixels == null || boardScale != s)
-            {
-                boardScale = s; using (var font = new Font(SystemFonts.MessageBoxFont.FontFamily, (float)Math.Max(7, 13.5 * s), GraphicsUnit.Pixel)) using (var small = new Bitmap(1, 1)) using (Graphics m = Graphics.FromImage(small))
-                {
-                    SizeF t = m.MeasureString(text, font, 1000, StringFormat.GenericTypographic); int w = (int)Math.Ceiling(t.Width + 14 * s) + 2, h = (int)Math.Ceiling(t.Height + 3 * s) + 2; using (var b = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppPArgb)) using (Graphics g = Graphics.FromImage(b)) using (var pen = new Pen(Color.FromArgb(128, 105, 84), (float)Math.Max(1, 1.4 * s))) using (var fill = new SolidBrush(Color.FromArgb(242, 235, 219))) using (var ink = new SolidBrush(Color.FromArgb(69, 51, 38)))
-                    { g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias; g.FillRectangle(fill, 1, 1, w - 2, h - 2); g.DrawRectangle(pen, 1, 1, w - 3, h - 3); g.DrawString(text, font, ink, (w - t.Width) / 2, (h - t.Height) / 2, StringFormat.GenericTypographic); g.Flush(); var d = b.LockBits(new Rectangle(0, 0, w, h), System.Drawing.Imaging.ImageLockMode.ReadOnly, b.PixelFormat); var px = new int[w * h]; for (int j = 0; j < h; j++) System.Runtime.InteropServices.Marshal.Copy(new IntPtr(d.Scan0.ToInt64() + (long)j * d.Stride), px, j * w, w); b.UnlockBits(d); board = new Layer { Pixels = px, Width = w, Height = h, Alpha = 1 }; }
-                }
-            }
-            board.X = (int)Math.Round(x - board.Width / 2.0); board.Y = (int)Math.Round(y - board.Height / 2.0); return board;
+            var layers = new List<Layer>(); if (before != null) layers.Add(Place(before, frameBefore, px, py, 1)); layers.Add(Place(clip, frame, px, py, before != null ? 1 - Math.Max(0, fade) : 1)); if (Light > 0) { double dot = SpriteStore.Dot(store.Style) * scale, lx = px + HeartX * scale, ly = py + HeartY * scale, lr = Math.Max(2, 5.5 * scale); if (dot > 0) { lx = (Math.Floor(lx / dot) + .5) * dot; ly = (Math.Floor(ly / dot) + .5) * dot; lr = 1.5 * dot; } layers.Add(Lamp(lx, ly, lr, Light == 2 ? Color.FromArgb(255, 69, 58) : Color.FromArgb(76, 217, 100), store.Crisp)); } last = layers.ToArray(); at = new Rectangle(left, top, w, h); Present(left, top, w, h, last);
         }
         static Layer Lamp(double x, double y, double r, Color c, bool square)
         {

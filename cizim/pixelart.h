@@ -91,5 +91,6 @@ static void pixelart(const char *an, int fr, int cnt, int dir, int W, int H, flo
   if (CATON && G.p.eye > .35f) for (int s = -1; s < 2; s += 2) {   // gözündeki parıltı: hep aynı yerde tek piksel
     v3 g = nrm(V(.93f, .02f + G.p.gazey, s * .33f + G.p.gaze)), q = add(V(EX, EY, s * EZ), mul(g, .046f)), w = add(G.hc, mul(add(add(mul(G.hf, q.x), mul(G.hu, q.y)), mul(G.hr, q.z)), HS)); int x = (int)floorf((dot(w, cR) - cx) * S + W * .5f), y = (int)floorf(H - base - dot(w, cU) * S);
     int en = -1; float d0 = 9; for (int j = -2; j <= 1; j++) for (int i = -2; i <= 1; i++) { int xx = x + i, yy = y + j; if (xx < 1 || yy < 1 || xx >= W || yy >= H) continue; int k = yy * W + xx; if (id[k] == O_GOZBEBEK || id[k] == O_IRISKOYU || id[k] == O_IRIS) { float d = fabsf(i + 1.f) + fabsf(j + 1.f); if (d < d0) { d0 = d; en = k; } } } if (en >= 0) { I[4 * en] = 250; I[4 * en + 1] = 252; I[4 * en + 2] = 255; } }
+  if (HOUSE) { v3 c = tonu(MZN - 3, 1); unsigned char k[3] = {255 * powf(c.x, 1 / 2.2f) + .5f, 255 * powf(c.y, 1 / 2.2f) + .5f, 255 * powf(c.z, 1 / 2.2f) + .5f}; adPiksel(I, W, H, S, cx, base, k); }
   SADE = 0; free(id); free(yer); free(b); free(y2); free(isik); free(z); free(kr);
 }

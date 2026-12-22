@@ -51,7 +51,6 @@ namespace Dobby
             { "Güncellenemedi", "Could not update" },
             { "İnternet bağlantını kontrol edip tekrar dener misin?", "Please check your internet connection and try again." },
             { "Dobby eski hâliyle duruyor. İnternet bağlantını kontrol edip tekrar dener misin?", "Nothing was changed. Please check your internet connection and try again." },
-            { "Dobby'nin anısına", "In memory of Dobby" },
             { "Kendi kedin", "Your own cat" },
             { "Fotoğraf ya da video ekle…", "Add photos or videos…" },
             { "Birkaç fotoğraf ya da video ekle. Hepsi bu bilgisayarda kalır.", "Add a few photos or videos. They all stay on this computer." },
