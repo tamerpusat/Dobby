@@ -30,7 +30,7 @@ namespace Dobby
             { "Kıyafetsiz", "No outfit" },
             { "Görünüm", "Look" },
             { "Gerçekçi", "Realistic" },
-            { "Piksel", "Pixel art" },
+            { "Piksel", "Pixelated" },
             { "Boyut", "Size" },
             { "Küçük", "Small" },
             { "Orta", "Medium" },

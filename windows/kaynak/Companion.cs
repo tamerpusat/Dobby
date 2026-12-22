@@ -29,7 +29,7 @@ namespace Dobby
             string test = Environment.GetEnvironmentVariable("DOBBY_DENEME"); if (test == null) brain.Greet(); else { daily.Interval = 1000; var once = new Timer { Interval = 2000 }; once.Tick += (s, e) => { once.Stop(); if (test == "sev") brain.Pet(); else if (test == "evine") brain.GoHome(); else if (test == "uyut") brain.GoSleep(); else if (test == "saldir") brain.Attack(); else if (test == "guncelle") Update(); else if (test == "yeniKedi" || test == "kediDene") own.Open(null); if (test == "kediDene") { var later = new Timer { Interval = 12000 }; later.Tick += (a, b) => { later.Stop(); own.Test(); }; later.Start(); } }; once.Start(); }
             daily.Start();
         }
-        double Scale { get { double s = settings.Factor * dpi; return settings.Style == "piksel" ? Math.Max(1, Math.Round(s * 4)) / 4 : s; } }
+        double Scale { get { double s = settings.Factor * dpi, dot = SpriteStore.Dot(settings.Style); return dot > 0 ? Math.Max(1, Math.Round(s * dot)) / dot : s; } }
 
         void Measure()
         {
@@ -44,14 +44,14 @@ namespace Dobby
             Point c = Cursor.Position; brain.CursorX = c.X; brain.CursorY = c.Y; brain.Tick(dt);
             bool inside = SpriteStore.HouseClips.Contains(brain.Clip);
             if (settings.House || inside) house.Draw(inside ? brain.Clip : "house", inside ? brain.Frame : 0, 1, houseX, brain.Ground, Scale, dt); else house.Vanish();
-            if (inside) cat.Vanish(); else cat.Draw(brain.Clip, brain.Frame, brain.Direction, brain.X, brain.Y, Scale, dt);
+            if (inside) cat.Dissolve(dt); else cat.Draw(brain.Clip, brain.Frame, brain.Direction, brain.X, brain.Y, Scale, dt);
         }
 
         // ---- menu ----
         ContextMenuStrip BuildMenu()
         {
             var m = new ContextMenuStrip(); ToolStripMenuItem sleep = Item("Uyut", () => { if (brain.Posture == Posture.Sleep) brain.Wake(); else brain.GoSleep(); }), home = Item("Evine gönder", () => { if (brain.AtHome) brain.ComeOut(); else { if (!settings.House) { settings.House = true; Apply(); } brain.GoHome(); } }), show = Item("Evini göster", () => { settings.House = !settings.House; if (!settings.House) brain.ComeOut(); Apply(); }), start = Item("Bilgisayar açılınca gelsin", () => settings.WithWindows = !settings.WithWindows);
-            ToolStripMenuItem style = Choice("Görünüm", () => settings.Style, v => settings.Style = v, "gercekci", "Gerçekçi", "piksel", "Piksel"), size = Choice("Boyut", () => settings.Size, v => settings.Size = v, "kucuk", "Küçük", "orta", "Orta", "buyuk", "Büyük");
+            ToolStripMenuItem style = Choice("Görünüm", () => settings.Style, v => settings.Style = v, "gercekci", "Gerçekçi", "pixelart", "Pixel art", "piksel", "Piksel"), size = Choice("Boyut", () => settings.Size, v => settings.Size = v, "kucuk", "Küçük", "orta", "Orta", "buyuk", "Büyük");
             var cats = new ToolStripMenuItem(Words.Say("Kedi")); cats.DropDownItems.Add("Dobby"); ToolStripMenuItem clothes = Choice("Kıyafet", () => settings.Clothes, v => settings.Clothes = v, "kazak", "Renkli kazak", "cizgili", "Çizgili yelek", "haki", "Haki yelek", "orgu", "Annemin ördüğü"), fresh = Item("Güncelle", Update); var red = new Bitmap(16, 16); using (Graphics g = Graphics.FromImage(red)) { g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; using (var b = new SolidBrush(Color.FromArgb(255, 69, 58))) g.FillEllipse(b, 3, 3, 10, 10); }
             m.Items.AddRange(new ToolStripItem[] { Item("Sev", () => brain.Pet()), Item("Ödül ver", () => brain.Treat()), Item("İmleci kovala", () => brain.Attack()), sleep, home, new ToolStripSeparator(), cats, clothes, style, size, show, start, new ToolStripSeparator(), fresh, Item("Çıkış", ExitThread) });
             m.Opening += (s, e) => { sleep.Text = Words.Say(brain.Posture == Posture.Sleep ? "Uyandır" : "Uyut"); home.Text = Words.Say(brain.AtHome ? "Evinden çağır" : "Evine gönder"); clothes.Enabled = settings.Own == ""; FillCats(cats); show.Checked = settings.House; start.Checked = settings.WithWindows; fresh.Enabled = !updater.Busy; fresh.Image = updater.Available ? red : null; fresh.Text = updater.Busy ? Words.Say("Güncelleniyor…") : updater.Available ? Words.Say("Güncelle") + ", " + updater.Newest.ToString(3) + " " + Words.Say("hazır") : Words.Say("Güncelle"); }; return m;

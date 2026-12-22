@@ -2,7 +2,7 @@
 
 Masaüstünde yaşayan bir sfenks kedisi. Ekranın altında dolaşır, oturur, esner, gerinir, yalanır, evinde uyur, arada imlecini avlar.
 
-![Dobby'nin gerçekçi ve piksel hâlleri](resim/dobby.png)
+![Dobby'nin gerçekçi ve pixel art hâlleri](resim/dobby.png)
 
 ## Kurulum
 
@@ -25,7 +25,7 @@ Dobby gelir ve bilgisayar her açıldığında kendisi yeniden gelir. Yönetici 
 - **Tıkla:** sevilir.
 - **Tut ve taşı:** Dobby'yi de evini de istediğin yere koyabilirsin.
 - **Evine tıkla:** içeri girip uyur.
-- **Sağ tıkla:** ödül ver, uyut, evine gönder, imleci kovalat, kıyafetini, boyutunu ve görünümünü (gerçekçi ya da piksel) seç. Mac'te aynı menü yukarıdaki 🐾 simgesinde de var.
+- **Sağ tıkla:** ödül ver, uyut, evine gönder, imleci kovalat, kıyafetini, boyutunu ve görünümünü (gerçekçi, pixel art ya da piksel) seç. Mac'te aynı menü yukarıdaki 🐾 simgesinde de var.
 
 ## Kendi kedin
 
@@ -57,7 +57,7 @@ $env:DOBBY='kaldir'; irm https://raw.githubusercontent.com/tamerpusat/Dobby/main
 
 | Klasör | İçinde ne var |
 | --- | --- |
-| `kareler` | Bütün hareketler: `gercekci` ve `piksel`, dört kıyafetle. Ölçüler `kareler.txt` dosyasında. Oyunda da kullanılabilir. |
+| `kareler` | Bütün hareketler: `gercekci`, `pixelart` ve `piksel`, dört kıyafetle. Ölçüler `kareler.txt` dosyasında. Oyunda da kullanılabilir. |
 | `widget` | iPhone için "Dobby ile Hava" widget'ı. Mac'te de aynı widget kullanılır. |
 | `ortak` | Dobby'nin aklı: ne zaman ne yapacağına karar veren kod (C) |
 | `mac`, `linux`, `windows` | Her sistemin kendi programı |

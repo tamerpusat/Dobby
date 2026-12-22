@@ -33,9 +33,9 @@ namespace Dobby
         {
             Clip c = store.Get(clipName, dir); if (c == null) { if (clip == null) return; } else if (c != clip) { bool cross = (name != null && name != clipName || direction != dir) && clipName != "leap" && clipName != "land"; before = cross && !store.Crisp ? clip : null; frameBefore = frame; fade = before != null ? 1 : 0; clip = c; name = clipName; direction = dir; }
             if (c != null) frame = clipFrame; if (fade > 0) { fade -= dt / Fade; if (fade <= 0) before = null; }
-            int px = (int)Math.Round(pivotX * scale), py = (int)Math.Round(pivotY * scale), left = (int)Math.Round(x) - px, top = (int)Math.Round(y) - py; string key = name + direction + "/" + frame + "@" + left + "," + top + (before != null ? "~" + fade : "") + scale + "*" + Light; if (key == shown && Visible) return; shown = key;
+            int px = (int)Math.Round(pivotX * scale), py = (int)Math.Round(pivotY * scale), left = (int)Math.Round(x) - px, top = (int)Math.Round(y) - py; string key = name + direction + "/" + frame + "@" + left + "," + top + (before != null ? "~" + fade : "") + scale + "*" + Light; Seen = Math.Min(1, Seen + dt / .22); key += "%" + Seen; if (key == shown && Visible) return; shown = key;
             if (!Visible) Show(); int w = (int)Math.Ceiling(width * scale), h = (int)Math.Ceiling(height * scale);
-            var layers = new List<Layer>(); if (before != null) layers.Add(Place(before, frameBefore, px, py, 1)); layers.Add(Place(clip, frame, px, py, before != null ? 1 - Math.Max(0, fade) : 1)); if (Sign != null) layers.Add(Board(Sign, scale, px + 144 * scale, py - 40 * scale)); if (Light > 0) layers.Add(Lamp(px + HeartX * scale, py + HeartY * scale, Math.Max(2, 5.5 * scale), Light == 2 ? Color.FromArgb(255, 69, 58) : Color.FromArgb(76, 217, 100), store.Crisp)); Present(left, top, w, h, layers.ToArray());
+            var layers = new List<Layer>(); if (before != null) layers.Add(Place(before, frameBefore, px, py, 1)); layers.Add(Place(clip, frame, px, py, before != null ? 1 - Math.Max(0, fade) : 1)); if (Sign != null) layers.Add(Board(Sign, scale, px + 144 * scale, py - 40 * scale)); if (Light > 0) { double dot = SpriteStore.Dot(store.Style) * scale, lx = px + HeartX * scale, ly = py + HeartY * scale, lr = Math.Max(2, 5.5 * scale); if (dot > 0) { lx = (Math.Floor(lx / dot) + .5) * dot; ly = (Math.Floor(ly / dot) + .5) * dot; lr = 1.5 * dot; } layers.Add(Lamp(lx, ly, lr, Light == 2 ? Color.FromArgb(255, 69, 58) : Color.FromArgb(76, 217, 100), store.Crisp)); } last = layers.ToArray(); at = new Rectangle(left, top, w, h); Present(left, top, w, h, last);
         }
         Layer board; double boardScale;
         /// <summary>The small sign on the wall of the house.</summary>
@@ -43,7 +43,7 @@ namespace Dobby
         {
             if (board.Pixels == null || boardScale != s)
             {
-                boardScale = s; using (var font = new Font(SystemFonts.MessageBoxFont.FontFamily, (float)Math.Max(5, 13.5 * s), GraphicsUnit.Pixel)) using (var small = new Bitmap(1, 1)) using (Graphics m = Graphics.FromImage(small))
+                boardScale = s; using (var font = new Font(SystemFonts.MessageBoxFont.FontFamily, (float)Math.Max(7, 13.5 * s), GraphicsUnit.Pixel)) using (var small = new Bitmap(1, 1)) using (Graphics m = Graphics.FromImage(small))
                 {
                     SizeF t = m.MeasureString(text, font, 1000, StringFormat.GenericTypographic); int w = (int)Math.Ceiling(t.Width + 14 * s) + 2, h = (int)Math.Ceiling(t.Height + 3 * s) + 2; using (var b = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppPArgb)) using (Graphics g = Graphics.FromImage(b)) using (var pen = new Pen(Color.FromArgb(128, 105, 84), (float)Math.Max(1, 1.4 * s))) using (var fill = new SolidBrush(Color.FromArgb(242, 235, 219))) using (var ink = new SolidBrush(Color.FromArgb(69, 51, 38)))
                     { g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias; g.FillRectangle(fill, 1, 1, w - 2, h - 2); g.DrawRectangle(pen, 1, 1, w - 3, h - 3); g.DrawString(text, font, ink, (w - t.Width) / 2, (h - t.Height) / 2, StringFormat.GenericTypographic); g.Flush(); var d = b.LockBits(new Rectangle(0, 0, w, h), System.Drawing.Imaging.ImageLockMode.ReadOnly, b.PixelFormat); var px = new int[w * h]; for (int j = 0; j < h; j++) System.Runtime.InteropServices.Marshal.Copy(new IntPtr(d.Scan0.ToInt64() + (long)j * d.Stride), px, j * w, w); b.UnlockBits(d); board = new Layer { Pixels = px, Width = w, Height = h, Alpha = 1 }; }
@@ -58,7 +58,10 @@ namespace Dobby
                 { double dx = left + i + .5 - x, dy = top + j + .5 - y, d = square ? Math.Max(Math.Abs(dx), Math.Abs(dy)) : Math.Sqrt(dx * dx + dy * dy), a = Math.Max(Math.Max(0, Math.Min(1, r - d + .5)), square ? 0 : .35 * Math.Max(0, Math.Min(1, r * 1.8 - d + .5))); px[j * size + i] = (int)(255 * a) << 24 | (int)(c.R * a) << 16 | (int)(c.G * a) << 8 | (int)(c.B * a); }
             return new Layer { Pixels = px, X = left, Y = top, Width = size, Height = size, Alpha = 1 };
         }
-        public void Vanish() { if (Visible) { Hide(); shown = ""; before = null; } }
+        Layer[] last; Rectangle at;
+        /// <summary>At the door of his house he does not disappear at once.</summary>
+        public void Dissolve(double dt) { if (!Visible) return; Seen -= dt / .22; if (Seen <= 0 || last == null) Vanish(); else { shown = ""; Present(at.X, at.Y, at.Width, at.Height, last); } }
+        public void Vanish() { Seen = 0; if (Visible) { Hide(); shown = ""; before = null; } }
         public void Forget() { clip = before = null; name = null; shown = ""; }
     }
 }

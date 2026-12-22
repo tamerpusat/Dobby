@@ -14,11 +14,12 @@ namespace Dobby
         protected override CreateParams CreateParams { get { CreateParams p = base.CreateParams; p.ExStyle |= 0x80000 | 0x80 | 0x8000000 | 0x8; return p; } }   // layered, tool window, never active, topmost
 
         /// <summary>Lays the clips over each other (the last one on top) and puts the picture at a place on the screen.</summary>
+        protected double Seen;   // 0: not to be seen .. 1: whole
         protected void Present(int left, int top, int width, int height, params Layer[] layers)
         {
             if (!IsHandleCreated || width < 1 || height < 1) return; Reserve(width, height); Array.Clear(canvas, 0, canvas.Length);
             foreach (Layer l in layers) if (l.Pixels != null && l.Alpha > 0) Blend(l);
-            Marshal.Copy(canvas, 0, bits, canvas.Length); var p = new Point(left, top); var s = new Size(cw, ch); var o = new Point(0, 0); var f = new BlendFunction { SourceConstantAlpha = 255, AlphaFormat = 1 };
+            Marshal.Copy(canvas, 0, bits, canvas.Length); var p = new Point(left, top); var s = new Size(cw, ch); var o = new Point(0, 0); var f = new BlendFunction { SourceConstantAlpha = (byte)(255 * Math.Max(0, Math.Min(1, Seen))), AlphaFormat = 1 };
             UpdateLayeredWindow(Handle, IntPtr.Zero, ref p, ref s, dc, ref o, 0, ref f, 2);
         }
         void Blend(Layer l)

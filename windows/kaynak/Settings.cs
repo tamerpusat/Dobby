@@ -10,21 +10,22 @@ namespace Dobby
     public sealed class Settings
     {
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run"; readonly string path;
-        public string Style = "gercekci", Clothes = "kazak", Size = "orta"; public string Own = ""; public string Look { get { return Style + "/" + (Own != "" ? Own : Clothes); } } /* Own: a cat that the person made; empty: Dobby */ public bool House = true; public double HouseAt = .80;
+        public string Style = "gercekci", Clothes = "kazak", Size = "kucuk"; public string Own = ""; public string Look { get { return Style + "/" + (Own != "" ? Own : Clothes); } } /* Own: a cat that the person made; empty: Dobby */ public bool House = true; public double HouseAt = .80;
         public Settings(string folder = null) { path = Path.Combine(folder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Dobby"), "ayarlar.txt"); New = !File.Exists(path); Load(); }
         public readonly bool New;   // the first time on this computer
         public double Factor { get { return Size == "kucuk" ? .42 : Size == "buyuk" ? .86 : .60; } }
+        bool second;   // written by 2.0 or later; the medium size left over from 1.0 becomes small
         void Load()
         {
             try
             {
-                foreach (string line in File.ReadAllLines(path)) { string[] p = line.Split(new[] { '=' }, 2); if (p.Length < 2) continue; double v; if (p[0] == "stil" && (p[1] == "piksel" || p[1] == "gercekci")) Style = p[1]; else if (p[0] == "kiyafet" && Array.IndexOf(new[] { "kazak", "cizgili", "haki", "orgu" }, p[1]) >= 0) Clothes = p[1]; else if (p[0] == "kedi") Own = p[1]; else if (p[0] == "boyut" && (p[1] == "kucuk" || p[1] == "orta" || p[1] == "buyuk")) Size = p[1]; else if (p[0] == "ev") House = p[1] != "0"; else if (p[0] == "evyeri" && double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out v)) HouseAt = Math.Max(0, Math.Min(1, v)); }
+                foreach (string line in File.ReadAllLines(path)) { string[] p = line.Split(new[] { '=' }, 2); if (p.Length < 2) continue; double v; if (p[0] == "stil" && (p[1] == "piksel" || p[1] == "pixelart" || p[1] == "gercekci")) Style = p[1]; else if (p[0] == "kiyafet" && Array.IndexOf(new[] { "kazak", "cizgili", "haki", "orgu" }, p[1]) >= 0) Clothes = p[1]; else if (p[0] == "kedi") Own = p[1]; else if (p[0] == "surum") second = true; else if (p[0] == "boyut" && (p[1] == "kucuk" || p[1] == "orta" && second || p[1] == "buyuk")) Size = p[1]; else if (p[0] == "ev") House = p[1] != "0"; else if (p[0] == "evyeri" && double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out v)) HouseAt = Math.Max(0, Math.Min(1, v)); }
             }
             catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
         public void Save()
         {
-            try { Directory.CreateDirectory(Path.GetDirectoryName(path)); File.WriteAllLines(path, new List<string> { "stil=" + Style, "kiyafet=" + Clothes, "kedi=" + Own, "boyut=" + Size, "ev=" + (House ? "1" : "0"), "evyeri=" + HouseAt.ToString("0.####", CultureInfo.InvariantCulture) }.ToArray()); }
+            try { Directory.CreateDirectory(Path.GetDirectoryName(path)); File.WriteAllLines(path, new List<string> { "surum=2", "stil=" + Style, "kiyafet=" + Clothes, "kedi=" + Own, "boyut=" + Size, "ev=" + (House ? "1" : "0"), "evyeri=" + HouseAt.ToString("0.####", CultureInfo.InvariantCulture) }.ToArray()); }
             catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
         /// <summary>Starts Dobby with Windows, for this user only. The menu turns it on and off.</summary>

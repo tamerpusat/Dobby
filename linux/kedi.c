@@ -6,7 +6,7 @@
 #include <signal.h>
 #include <stdlib.h>
 #include <string.h>
-enum { RENK = 5, TOPLAM = 664 };
+enum { RENK = 5, TOPLAM = 702 };
 void (*kedi_hazir)(const char *); char *kedi_cizer;
 static GtkWidget *pencere, *foto, *serit, *onizleme, *ad, *tuy, *desen, *kiyafet, *kulak, *renk[RENK], *hangi[RENK], *kaydetD, *cubuk, *not_; static GdkPixbuf *acik; static char *duzenlenen, *cizim; static GPid isler[16]; static int isSay, calisan, hataVar, onizNo, ayarlaniyor;
 
@@ -54,7 +54,7 @@ static void uyar(const char *b, const char *a) { GtkWidget *d = gtk_message_dial
 static void yarimiSil(const char *k) { char *y = kedi_yolu(k), *n = g_build_filename(y, "yeni", NULL), *l = g_build_filename(y, "kareler.txt", NULL); agaciSil(n); if (!g_file_test(l, G_FILE_TEST_EXISTS)) agaciSil(y); g_free(y); g_free(n); g_free(l); }
 static void hepsiBitti(void) {
   char *y = kedi_yolu(cizim), *yeni = g_build_filename(y, "yeni", NULL), *k = cizim; GString *l = g_string_new(NULL); int iyi = !hataVar; for (int i = 0; i < isSay && iyi; i++) { char a[32], *m = NULL; g_snprintf(a, 32, "parca-%d.txt", i); char *d = g_build_filename(yeni, a, NULL); iyi = g_file_get_contents(d, &m, NULL, NULL) && g_str_has_suffix(m, "tamam\n"); if (iyi) g_string_append_len(l, m, strlen(m) - 6); g_free(m); g_unlink(d); g_free(d); g_snprintf(a, 32, "ilerleme-%d", i); d = g_build_filename(yeni, a, NULL); g_unlink(d); g_free(d); }
-  if (iyi) { char *d = g_build_filename(yeni, "kareler.txt", NULL); iyi = g_file_set_contents(d, l->str, l->len, NULL); g_free(d); } if (iyi) { static const char *const p[] = {"kareler.txt", "gercekci", "piksel", "kedi.txt"}; for (int i = 0; i < 4; i++) { char *a = g_build_filename(yeni, p[i], NULL), *b = g_build_filename(y, p[i], NULL); if (g_file_test(b, G_FILE_TEST_IS_DIR)) agaciSil(b); else g_unlink(b); if (g_rename(a, b)) iyi = 0; g_free(a); g_free(b); } }
+  if (iyi) { char *d = g_build_filename(yeni, "kareler.txt", NULL); iyi = g_file_set_contents(d, l->str, l->len, NULL); g_free(d); } if (iyi) { static const char *const p[] = {"kareler.txt", "gercekci", "pixelart", "piksel", "kedi.txt"}; for (int i = 0; i < 4; i++) { char *a = g_build_filename(yeni, p[i], NULL), *b = g_build_filename(y, p[i], NULL); if (g_file_test(b, G_FILE_TEST_IS_DIR)) agaciSil(b); else g_unlink(b); if (g_rename(a, b)) iyi = 0; g_free(a); g_free(b); } }
   g_string_free(l, TRUE); g_free(yeni); g_free(y); yarimiSil(k); cizim = NULL; if (pencere) { gtk_widget_set_sensitive(kaydetD, TRUE); gtk_widget_hide(cubuk); if (iyi) gtk_widget_hide(pencere); } if (iyi) kedi_hazir(k); else uyar("Çizilemedi", "Diskte yer olduğundan emin olup tekrar dener misin?"); g_free(k);
 }
 static void biri(GPid p, gint d, gpointer v) { (void)v; g_spawn_close_pid(p); for (int i = 0; i < isSay; i++) if (isler[i] == p) isler[i] = 0; if (d) hataVar = 1; if (!--calisan) hepsiBitti(); }
@@ -63,7 +63,7 @@ static void hazirla(gpointer v) { (void)v; if (nice(10)) {} }
 static void kaydet(void) {
   if (cizim) return; char *k = duzenlenen ? g_strdup(duzenlenen) : g_strdup_printf("%ld", (long)time(NULL)), *y = kedi_yolu(k), *yeni = g_build_filename(y, "yeni", NULL), *isim = g_strstrip(g_strdup(gtk_entry_get_text(GTK_ENTRY(ad)))), *o = ozellik(); int ky = sec_(kiyafet); if (!*isim) { g_free(isim); isim = g_strdup(yaz("Kedim")); } g_mkdir_with_parents(y, 0755); Kedi *e = duzenlenen ? kedi_oku(k) : NULL;
   if (e && !strcmp(e->ozellik, o) && e->kiyafet == ky) { yazdir(y, isim, o, ky); gtk_widget_hide(pencere); kedi_hazir(k); g_free(k); }   // yalnızca adı değişti
-  else { agaciSil(yeni); char *a = g_build_filename(yeni, "gercekci", NULL), *b = g_build_filename(yeni, "piksel", NULL), kk[4]; g_mkdir_with_parents(a, 0755); g_mkdir_with_parents(b, 0755); g_free(a); g_free(b); yazdir(yeni, isim, o, ky); g_snprintf(kk, 4, "%d", ky); cizim = k; int n = CLAMP((int)g_get_num_processors() - 1, 1, 12); isSay = 0; hataVar = calisan = 0; char top[4]; g_snprintf(top, 4, "%d", n);
+  else { agaciSil(yeni); char *a = g_build_filename(yeni, "gercekci", NULL), *b = g_build_filename(yeni, "piksel", NULL), *pa = g_build_filename(yeni, "pixelart", NULL), kk[4]; g_mkdir_with_parents(a, 0755); g_mkdir_with_parents(b, 0755); g_mkdir_with_parents(pa, 0755); g_free(a); g_free(b); g_free(pa); yazdir(yeni, isim, o, ky); g_snprintf(kk, 4, "%d", ky); cizim = k; int n = CLAMP((int)g_get_num_processors() - 1, 1, 12); isSay = 0; hataVar = calisan = 0; char top[4]; g_snprintf(top, 4, "%d", n);
     for (int i = 0; i < n; i++) { char s[4]; g_snprintf(s, 4, "%d", i); char *arg[] = {kedi_cizer, "yap", o, kk, yeni, s, top, NULL}; if (!g_spawn_async(NULL, arg, NULL, G_SPAWN_DO_NOT_REAP_CHILD, hazirla, NULL, &isler[i], NULL)) { hataVar = 1; break; } isSay++; calisan++; g_child_watch_add(isler[i], biri, NULL); }
     if (!calisan) hepsiBitti(); else { gtk_widget_set_sensitive(kaydetD, FALSE); gtk_widget_show(cubuk); gtk_label_set_text(GTK_LABEL(not_), yaz("Bütün hareketleri çizmek birkaç dakika sürer. Bu sırada pencereyi kapatabilirsin.")); g_timeout_add(1000, ilerle, NULL); } }
   kedi_birak(e); g_free(y); g_free(yeni); g_free(isim); g_free(o);
