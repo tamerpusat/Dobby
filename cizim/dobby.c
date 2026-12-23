@@ -1,7 +1,13 @@
 // Dobby: a 3D cat of distance fields, ray marched to frames with an alpha channel
 #include "cat.h"
-enum { SKIN, WOOL, EYE, MOUTH, TOOTH, WALL, ROOF, DONUT, CUSH, INSIDE, STICK, PELUS };
-static Rig G; static int HOUSE = 0, CATON = 1, SADE = 0;   // SADE: pixel art için pürüzsüz yüzeyler
+enum { SKIN, WOOL, EYE, MOUTH, TOOTH, WALL, ROOF, DONUT, CUSH, INSIDE, STICK, PELUS, PCERCEVE, PTAHTA, PHALI, PMINDER, PDEMIR, PPERDE, PMANZARA };
+static Rig G; static int HOUSE = 0, CATON = 1, SADE = 0, PENCERE = 0; static __thread int ISIKTA = 0;   // ISIKTA: gölge hesaplanırken pencerenin kaba sınırları kullanılmaz   // SADE: pixel art için pürüzsüz yüzeyler
+#ifdef DETAYLI
+enum { DETAY = 1 };   // daha gerçekçi görünüm (detay.h); oranları cat.h'de
+#else
+enum { DETAY = 0 };
+#endif
+static __thread int SON_M;   // son vurulan malzeme
 static float OX = 0, OY = 0, OZ = 0;
 static v3 cR, cU, cD;   // the camera
 // ---- whose cat: Dobby, if nothing is said ----
@@ -29,17 +35,17 @@ static v3 giysiyeri(v3 p) {
 }
 static float pawd(v3 p, int i) {
   v3 w = sub(p, G.leg[i][3]); v3 q = V(dot(w, G.pf[i]), dot(w, G.pu[i]), dot(w, G.pl[i])); float d = ell(V(q.x - .004f, q.y - .030f, q.z), .048f, .029f, .036f), h;
-  for (int j = 0; j < 4; j++) { float z = (j - 1.5f) * .0215f, x = (j == 1 || j == 2) ? .070f : .058f; d = smin(d, seg(q, V(.016f, .036f, z * .85f), V(x, .0165f, z * 1.1f), .0135f, .0150f, &h), .007f); }
+  for (int j = 0; j < 4; j++) { float z = (j - 1.5f) * .0215f, x = (j == 1 || j == 2) ? .070f : .058f; d = smin(d, seg(q, V(.016f, .036f, z * .85f), V(x, .0165f, z * 1.1f), .0135f, .0150f, &h), .007f); if (DETAY) d = smin(d, seg(q, V(x + .007f, .0145f, z * 1.13f), V(x + .0165f, .0070f, z * 1.16f), .0036f, .0006f, &h), .002f); }
   return d;
 }
 static float legd(v3 p, int i, float *t) {   // t: 0..1 upper, 1..2 lower, 2..3 foot
   float a, b, c, da, db, dc; const v3 *L = G.leg[i]; v3 top = mad(mad(L[3], G.pu[i], .034f), G.pf[i], -.004f);
-  if (i < 2) { da = seg(p, L[0], L[1], .080f, .047f, &a); db = seg(p, L[1], L[2], .046f, .0320f, &b); dc = seg(p, L[2], top, .0320f, .0300f, &c); }
-  else { da = seg(p, L[0], L[1], .128f, .064f, &a); db = seg(p, L[1], L[2], .060f, .0345f, &b); dc = seg(p, L[2], top, .0350f, .0300f, &c); }
+  if (i < 2) { da = seg(p, L[0], L[1], .080f * OR_BACAK, .047f * OR_BACAK, &a); db = seg(p, L[1], L[2], .046f * OR_BACAK, .0320f * OR_BACAK, &b); dc = seg(p, L[2], top, .0320f * OR_BACAK, .0300f * OR_BACAK, &c); }
+  else { da = seg(p, L[0], L[1], .128f * OR_BUT, .064f * OR_BUT, &a); db = seg(p, L[1], L[2], .060f * OR_BUT, .0345f * OR_BUT, &b); dc = seg(p, L[2], top, .0350f * OR_BUT, .0300f * OR_BUT, &c); }
   *t = da < db ? (da < dc ? a : 2 + c) : db < dc ? 1 + b : 2 + c;
   return smin(smin(smin(da, db, i < 2 ? .035f : .05f), dc, .02f), pawd(p, i), .018f);
 }
-static float taild(v3 p, float *t) { float b = len(sub(p, G.tc)) - G.trr; if (b > .18f) { *t = 0; return b; } float d = 9, best = 9, h; for (int i = 0; i < 12; i++) { float k = seg(p, G.T[i], G.T[i + 1], mixf(.040f, .0125f, powf(i / 12.f, .7f)), mixf(.040f, .0125f, powf((i + 1) / 12.f, .7f)), &h); if (k < best) { best = k; *t = (i + h) / 12; } } return best; }
+static float taild(v3 p, float *t) { float b = len(sub(p, G.tc)) - G.trr; if (b > .18f) { *t = 0; return b; } float d = 9, best = 9, h; for (int i = 0; i < 12; i++) { float k = seg(p, G.T[i], G.T[i + 1], mixf(.040f, .0125f, powf(i / 12.f, .7f)) * OR_KUYRUK, mixf(.040f, .0125f, powf((i + 1) / 12.f, .7f)) * OR_KUYRUK, &h); if (k < best) { best = k; *t = (i + h) / 12; } } return best; }
 
 // ---- head, in its own frame: x forward, y up, z to the cat's right ----
 #define EX .0950f
@@ -48,12 +54,13 @@ static float taild(v3 p, float *t) { float b = len(sub(p, G.tc)) - G.trr; if (b 
 INL v3 headq(v3 p) { v3 w = sub(p, G.hc); return V(dot(w, G.hf) / HS, dot(w, G.hu) / HS, dot(w, G.hr) / HS); }
 static float TILT = .20f, WIDE = 0;   // for a softer look
 static void eyeframe(v3 q, float *u, float *l, float *a) { float s = q.z < 0 ? -1 : 1; v3 n = V(q.x - EX, q.y - EY, q.z * s - EZ); *a = n.x * .850f + n.y * .03f + n.z * .526f; *l = -n.x * .526f + n.z * .850f; *u = n.y - TILT * *l; }
-static float aperture(float u, float l) { float o = G.p.eye, w = 1 - (l / .0480f) * (l / .0480f); float H1 = ((WIDE ? .0262f : .0245f) + (WIDE ? .01f : .10f) * l) * o * maxf(w, 0) - .0040f * (1 - o) * w, H2 = .0245f * maxf(w, 0) * minf(1, o * 1.1f) + .004f * (1 - o) * w; return maxf(maxf(u - H1, -u - H2), fabsf(l) - .047f); }
+static float aperture(float u, float l) { float o = G.p.eye, w = 1 - (l / .0480f) * (l / .0480f); float H1 = ((WIDE ? .0262f : .0245f) + (WIDE ? .01f : .10f) * l) * o * maxf(w, 0) - .0040f * (1 - o) * w, H2 = .0245f * maxf(w, 0) * minf(1, o * 1.1f) + .004f * (1 - o) * w; if (DETAY) { float k = l / (.047f * OR_GOZ), w2 = maxf(1 - k * k, 0); H1 = (.0262f + .0050f * k) * OR_GOZ * o * powf(w2, .55f) - .0040f * (1 - o) * w2; H2 = .0262f * OR_GOZ * w2 * minf(1, o * 1.1f) + .004f * (1 - o) * w2; return maxf(maxf(u - H1, -u - H2), fabsf(l) - .047f * OR_GOZ); }   // ağır, düz üst kapak
+  return maxf(maxf(u - H1, -u - H2), fabsf(l) - .047f); }
 static float eard(v3 q, float *n_, float *a_, float *l_) {
-  float s = q.z < 0 ? -1 : 1, bk = sat(G.p.earback + (s > 0 ? G.p.eartw : 0)); v3 A = nrm(mix3(V(-.10f, .78f, .66f), V(-.50f, .38f, .85f), bk)), N = mix3(V(.84f, -.05f, .40f), V(.45f, -.45f, .70f), bk); { float kf = sat(G.p.earfold); A = nrm(mix3(A, V(-.90f, .34f, .22f), kf)); N = mix3(N, V(.25f, .30f, .92f), kf); } N = nrm(mad(N, A, -dot(N, A))); v3 L = cross(A, N);
-  v3 e = V(q.x + .018f, q.y - .078f, q.z * s - .092f); float a = dot(e, A), n = dot(e, N), l = dot(e, L); const float h = .262f * KD.kulak; float t = a / h;
-  float W = t >= 1 ? 0 : .094f * (.35f + .65f * KD.kulak) * powf(sinf(PI * (.30f + .70f * maxf(t, -.35f))), .62f) * (1 - .10f * t); float r = l / .1f;
-  float n0 = -.034f + .070f * r * r * (1 - .25f * t) - .02f * t, th = .0065f + .012f * (1 - sat(t * 2.2f)); *n_ = n - n0; *a_ = t; *l_ = l / (W + .001f);
+  float s = q.z < 0 ? -1 : 1, bk = sat(G.p.earback + (s > 0 ? G.p.eartw : 0)); v3 A = nrm(mix3(DETAY ? V(-.14f, .72f, .70f) : V(-.10f, .78f, .66f), V(-.50f, .38f, .85f), bk)), N = mix3(V(.84f, -.05f, .40f), V(.45f, -.45f, .70f), bk); { float kf = sat(G.p.earfold); A = nrm(mix3(A, V(-.90f, .34f, .22f), kf)); N = mix3(N, V(.25f, .30f, .92f), kf); } N = nrm(mad(N, A, -dot(N, A))); v3 L = cross(A, N);
+  v3 e = V(q.x + .018f, q.y - .078f, q.z * s - .092f); float a = dot(e, A), n = dot(e, N), l = dot(e, L); const float h = .262f * KD.kulak * OR_KULAK; float t = a / h;
+  float W = t >= 1 ? 0 : .094f * OR_KULAKEN * (.35f + .65f * KD.kulak) * powf(sinf(PI * (.30f + .70f * maxf(t, -.35f))), .62f) * (1 - .10f * t); float r = l / .1f;
+  float n0 = -.034f + .070f * r * r * (1 - .25f * t) - .02f * t, th = .0065f + .012f * (1 - sat(t * 2.2f)); if (DETAY) th *= .82f; *n_ = n - n0; *a_ = t; *l_ = l / (W + .001f);
   return smax(smax(fabsf(n - n0) - th, fabsf(l) - W, .012f), maxf(-a - .05f, a - h), .008f) * .60f;
 }
 INL void rot(float x, float y, float an, float *X, float *Y) { float c = cosf(an), s = sinf(an); *X = x * c + y * s; *Y = -x * s + y * c; }
@@ -61,12 +68,13 @@ INL void rot(float x, float y, float an, float *X, float *Y) { float c = cosf(an
 #define HJY -.066f
 static float headd(v3 p, int *m, int fine) {
   v3 q = headq(p); float az = fabsf(q.z), h, d; v3 k = V(q.x, q.y, az);
-  d = ell(V(q.x + .022f, q.y - .030f, q.z), .148f, .128f, .142f);
+  d = ell(V(q.x + .022f, q.y - .030f, q.z), .148f, DETAY ? .120f : .128f, DETAY ? .139f : .142f);
   d = smin(d, ball(k, .038f, -.030f, .078f, .068f), .06f);                              // cheekbones
   d = smin(d, seg(q, V(.055f, .035f, 0), V(.180f, -.024f, 0), .064f, .0375f, &h), .045f);  // bridge of the nose
-  d = smin(d, ell(V(q.x - .125f, q.y + .052f, q.z), .070f, .040f, .056f), .04f);
-  d = smin(d, ball(k, .169f, -.052f, .0300f, .0335f), .022f);                             // whisker pads
-  d = smin(d, ball(k, .086f, .062f, .056f, .044f), .035f);                                // brows
+  d = smin(d, ell(V(q.x - .125f, q.y + .052f, q.z), .070f, .040f, DETAY ? .050f : .056f), .04f);
+  d = smin(d, ball(k, .169f, -.052f, .0300f, DETAY ? .0352f : .0335f), DETAY ? .017f : .022f);                             // whisker pads
+  d = smin(d, ball(k, DETAY ? .080f : .086f, DETAY ? .070f : .062f, DETAY ? .060f : .056f, DETAY ? .042f : .044f), .035f);   // brows
+  if (DETAY) { d = smax(d, -ball(k, .112f, -.062f, .106f, .030f), .032f); d = smin(d, ball(k, .146f, -.094f, .008f, .019f), .022f); }   // yanak çukuru, çene ucu
   float an = G.p.jaw * .62f, cx, cy; rot(.122f, -.026f, an, &cx, &cy); v3 HJ = V(HJX, HJY, 0), C = V(HJX + cx, HJY + cy, 0);
   d = smin(d, seg(V(q.x, q.y, q.z * .82f), HJ, C, .040f, .0290f, &h), .030f * (1 - .7f * G.p.jaw));
   *m = SKIN;
@@ -76,11 +84,12 @@ static float headd(v3 p, int *m, int fine) {
   if (G.p.tongue > .01f || G.p.jaw > .05f) { float t = G.p.tongue; v3 a = V(HJX + .05f, mixf(HJY, C.y, .5f), 0), b = V(mixf(C.x - .012f, .212f, t), mixf(C.y + .020f, -.086f - .030f * t, t), 0); float g = seg(V(q.x, (q.y) , q.z * .72f), a, b, .014f, .0135f, &h); if (t > .3f) g = minf(g, seg(V(q.x, q.y, q.z * .72f), b, V(b.x + .008f, b.y - .020f * t, 0), .0135f, .012f, &h)); if (g < d) { d = g; *m = MOUTH; } }
   d = smin(d, ell(V(q.x - .2085f, q.y + .0200f, q.z), .0135f, .0135f, .0205f), .008f);   // nose leather
   if (fine) { float ns = len(V((q.x - .2190f) , (q.y + .0245f) * 1.1f, (az - .0098f) * .9f)) - .0052f; d = smax(d, -ns, .003f); }
-  float el = len(V(q.x - EX, q.y - EY, az - EZ)); d = smax(d, (.0490f - el), .012f);
-  float u, l, a; eyeframe(q, &u, &l, &a); float ap = maxf(aperture(u, l), -a + .004f), lid = smax(el - .0518f, -ap, .0035f);
+  if (DETAY && fine) d = smax(d, -seg(q, V(.2070f, -.036f, 0), V(.2010f, -.068f, 0), .0030f, .0022f, &h), .004f);   // burundan dudağa oluk
+  float el = len(V(q.x - EX, q.y - EY, az - EZ)); d = smax(d, (.0490f * OR_GOZ - el), .012f);
+  float u, l, a; eyeframe(q, &u, &l, &a); float ap = maxf(aperture(u, l), -a + .004f), lid = smax(el - (DETAY ? .0524f * OR_GOZ : .0518f), -ap, DETAY ? .0042f : .0035f);
   d = smin(d, lid, .016f);
   float en, ea, elx, e = eard(q, &en, &ea, &elx); d = smin(d, e, .030f);
-  float eb = el - .0482f; if (eb < d && *m != TOOTH) { d = eb; *m = EYE; }
+  float eb = el - .0482f * OR_GOZ; if (eb < d && *m != TOOTH) { d = eb; *m = EYE; }
   return d * HS;
 }
 // folds of skin, only in the normals: kept out of the outline
@@ -137,6 +146,7 @@ static float woold(v3 p, float dT, v3 *R, float *tk, int *trim, int fine) {   //
 static float poly(float x, float y, float *ti) { static const float P[5][2] = {{-1.16f, .70f}, {-.50f, 1.36f}, {.16f, .82f}, {.70f, 1.22f}, {1.14f, .92f}}; float d = 9, t = 0; for (int i = 0; i < 4; i++) { float ax = P[i][0], ay = P[i][1], bx = P[i + 1][0] - ax, by = P[i + 1][1] - ay, h = sat(((x - ax) * bx + (y - ay) * by) / (bx * bx + by * by)), dx = x - ax - bx * h, dy = y - ay - by * h, k = sqrtf(dx * dx + dy * dy); if (k < d) { d = k; t = i + h; } } *ti = t; return d; }
 static float rbox2(float x, float y, float hx, float hy, float r) { float a = fabsf(x) - hx + r, b = fabsf(y) - hy + r; float ax = maxf(a, 0), ay = maxf(b, 0); return minf(maxf(a, b), 0) + sqrtf(ax * ax + ay * ay) - r; }
 #include "ad.h"
+#include "pencere.h"
 static float housed(v3 p, int *m, int fine) {
   float x = p.x, y = p.y, z = p.z, h; *m = WALL;
   float wa = maxf(maxf(-1.02f - x, x - .14f), maxf((y - 1.33f + fabsf(x + .50f) * .98f) * .714f, -y)), wb = maxf(maxf(.05f - x, x - 1.06f), maxf((y - 1.17f + fabsf(x - .70f) * .72f) * .81f, -y));
@@ -166,23 +176,27 @@ static Tuy tuyyeri(v3 p) {
   return h;
 }
 static float tel(v3 a) { return noise(a) * .62f + noise(mul(a, 2.13f)) * .38f; }   // tek tek kıllar
+static float kirisik(v3 p, float *cukur);
 static float map(v3 p, int fine, int *mat) {
   float d = 9; int m = SKIN;
   if (CATON) {
     float s = 0, t; int sg = 0; float dT = torso(p, &s, &sg), sk = dT;
-    for (int i = 0; i < 4; i++) { float b = len(sub(p, G.lc[i])) - G.lr[i]; if (b > .18f) sk = minf(sk, b); else sk = smin(sk, legd(p, i, &t), i < 2 ? .045f : .065f); }
+    for (int i = 0; i < 4; i++) { float b = len(sub(p, G.lc[i])) - G.lr[i]; if (b > .18f) sk = minf(sk, b); else sk = smin(sk, legd(p, i, &t), i < 2 ? .045f : DETAY ? .088f : .065f); }
     sk = smin(sk, taild(p, &t), .03f);
     float hb = len(sub(sub(p, G.hc), mul(G.hu, .10f))) - .47f; int hm = SKIN; if (hb > .18f) sk = minf(sk, hb); else { float hd = headd(p, &hm, fine); if (hm == SKIN) sk = smin(sk, hd, .035f); else if (hd < sk) { sk = hd; m = hm; } }
     if (KD.tuy && m == SKIN && sk < (KD.tuy == 2 ? .085f : .024f)) { Tuy h = tuyyeri(p); float L = (KD.tuy == 2 ? .030f : .011f) * h.uzun; if (OUT == 0 && (h.yer == 2 || h.yer == 3) && h.t < 1.25f) L *= .35f;   /* kolunun altında basık */ sk -= SADE ? L * (KD.tuy == 2 ? .55f + .7f * noise(mul(h.akis, .16f)) : .8f) : L * (.62f + .62f * tel(h.akis)); }
     v3 R; float tk; int tr; float w = woold(p, dT, &R, &tk, &tr, 0);
     if (w < sk) { sk = w; m = WOOL; }
-    if (fine && m == SKIN && !KD.tuy) sk -= wrinkles(p);
+    if (fine && m == SKIN && !KD.tuy) sk -= DETAY ? kirisik(p, 0) : wrinkles(p);
     if (G.p.treat > .5f) { int tp; float st = stickd(p, &tp); if (st < sk) { sk = st; m = STICK; } }
     d = sk;
+    if (G.duz > 0) d = smax(d, -p.y - .004f - .09f * (1 - G.duz), .022f);
   }
   if (HOUSE) { int hm; float h = housed(p, &hm, fine); if (h < d) { d = h; m = hm; } }
+  if (PENCERE) { int hm; float h = pencered(p, &hm, fine); if (h < d) { d = h; m = hm; } }
   *mat = m; return d;
 }
+#include "detay.h"
 // ---- colour ----
 static v3 wool(float k, float ph, v3 R) {   // his own pattern, from the hem (0) to the collar (1)
   v3 K = hex(0x1d1b24), CR = hex(0xe6dcc6), TE = hex(0x3f7f86), SG = hex(0x8fb09a), DT = hex(0x24505e), OR = hex(0xc8641f), MU = hex(0xdb9a34), MG = hex(0xb52a6a), PU = hex(0x6a2f82);
@@ -234,6 +248,7 @@ static v3 posta(v3 p, Tuy h) {
   if (SADE) return c; float k = tel(h.akis); return mul(c, KD.tuy ? .74f + .50f * k + .10f * (n - .5f) : .92f + .16f * n);
 }
 static v3 headcol(v3 p, v3 q, float *spec, float *gl, float *thin) {
+  if (DETAY && KD.desen == DOBBY) return bas_detay(p, q, spec, gl, thin);
   float az = fabsf(q.z), f = noise(mul(q, 26)); v3 GR = hex(0x877c77), LT = hex(0xc2aca0), DK = hex(0x473f3e), PK = hex(0xe0bfae), c;
   float fr = ss(.0f, .12f, q.x); c = mix3(GR, LT, .30f * f);
   float mask = maxf(1 - ss(.055f, .100f, len(V((q.x - .11f) * .5f, (q.y + .008f) * .88f, az * .66f)) + (f - .5f) * .035f), 1 - ss(.040f, .075f, len(V((q.x - EX) * .6f, q.y - EY + .004f, (az - EZ) * .92f)))); c = mix3(c, DK, mask * .88f * fr);
@@ -248,7 +263,7 @@ static v3 headcol(v3 p, v3 q, float *spec, float *gl, float *thin) {
   else if (KD.desen == DOBBY && e < .022f && a > -.04f) { float w = ss(-.04f, .12f, a) * (1 - ss(.003f, .020f, e)); v3 bk = mix3(hex(0x8d7f79), hex(0x5a4f4c), ss(.55f, 1.f, a)); if (n > 0) { v3 in = mix3(hex(0x865a52), hex(0xa98479), ss(.05f, .55f, a)); in = mix3(in, hex(0x5e332d), (1 - ss(.05f, .45f, a)) * (1 - ss(.2f, .85f, fabsf(l)))); float vn = fabsf(noise(V(a * 7, l * 5, 3)) - .5f); in = mix3(in, hex(0xa9584e), (1 - ss(.0f, .03f, vn)) * .14f); in = mix3(in, hex(0x5a4b47), ss(.62f, .95f, fabsf(l)) * .85f); in = mix3(in, hex(0x4e4340), ss(.66f, 1.f, a) * .8f); bk = in; *thin = w * (1 - ss(.8f, 1.f, fabsf(l)) * .5f); } else *thin = w * .35f; c = mix3(c, bk, w); }
   if (ell(V(q.x - .2085f, q.y + .0200f, q.z), .0135f, .0135f, .0205f) < .0022f) { c = KD.desen == DOBBY ? hex(0x2a2424) : KD.burun; *spec = .16f; *gl = 16; if (len(V(q.x - .219f, (q.y + .0245f), (az - .0098f))) < .0068f) c = hex(0x080606); if (az < .0012f && q.y < -.018f) c = hex(0x0c0909); }
   if (q.x > .13f) { float yl = -.0660f - .0095f * sinf(PI * sat(az / .062f)) + .002f * ss(.045f, .062f, az); float dl = fabsf(q.y - yl); float w = (1 - ss(.0008f, .0034f, dl)) * (1 - ss(.050f, .060f, az)); if (G.p.jaw < .1f) c = mix3(c, hex(0x2c2322), w * .92f); if (q.y < -.034f && q.y > yl) c = mix3(c, hex(0x2c2322), (1 - ss(.0006f, .0024f, az)) * .85f); }
-  float u, lz, ax; eyeframe(q, &u, &lz, &ax); float el = len(V(q.x - EX, q.y - EY, az - EZ)); if (el < .060f && ax > 0) { float ap = aperture(u, lz); c = mix3(c, hex(0x2b2322), (1 - ss(.0010f, .0052f, fabsf(ap))) * .92f); }
+  float u, lz, ax; eyeframe(q, &u, &lz, &ax); float el = len(V(q.x - EX, q.y - EY, az - EZ)); if (el < .060f * OR_GOZ && ax > 0) { float ap = aperture(u, lz); c = mix3(c, hex(0x2b2322), (1 - ss(.0010f, .0052f, fabsf(ap))) * .92f); }
   return c;
 }
 static v3 eyecol(v3 p, v3 n, v3 vd, float *spec, float *gl) {
@@ -263,6 +278,7 @@ static v3 eyecol(v3 p, v3 n, v3 vd, float *spec, float *gl) {
 }
 static v3 bodycol(v3 p) {
   if (KD.desen != DOBBY) return post(p);
+  if (DETAY) return govde_detay(p);
   float s = 0, t, tb; int sg = 0; float dT = torso(p, &s, &sg); v3 R = torsoRest(p, s, sg); float f = fbm(V(R.x * 7 + 3, R.y * 7, R.z * 7)); v3 PK = hex(0xd8b4a2), PA = hex(0xc3a598), GR = hex(0x8e817b), TO = hex(0xd29a8a), c;
   float top = ss(-.05f, .14f, R.y) * ss(.30f, .62f, f + .12f); c = mix3(PA, GR, .30f + .55f * top); if (OUT == 3) c = mix3(c, mix3(PK, GR, .5f * ss(.02f, .08f, R.y)), ss(-.12f, .03f, s - G.S[4])); else if (s > G.S[4]) c = mix3(PK, GR, .5f * ss(.02f, .08f, R.y));
   int bi = -1; float bd = dT, bt = 0; for (int i = 0; i < 4; i++) { float b = len(sub(p, G.lc[i])) - G.lr[i]; if (b > .1f) continue; float k = legd(p, i, &t); if (k < bd) { bd = k; bi = i; bt = t; } }
@@ -285,12 +301,15 @@ static v3 housecol(v3 p, int m, float *sheen) {
 }
 static float shadow(v3 p, v3 l) { float r = 1, t = .025f; int m; for (int i = 0; i < 22 && t < 1.6f; i++) { float d = map(mad(p, l, t), 0, &m); if (d < .0008f) return 0; r = minf(r, 9 * d / t); t += cl(d, .018f, .12f); } return sat(r); }
 static float occl(v3 p, v3 n) { float o = 0, w = 1; int m; for (int i = 1; i < 6; i++) { float h = .010f + .0056f * i * i; o += (h - map(mad(p, n, h), 0, &m)) * w; w *= .72f; } return sat(1 - 2.9f * o); }
+// daha geniş çaplı kapanma: çene altı, bacak araları derinleşir
+static float genis_golge(v3 p, v3 n) { float o = 0, w = 1, t = 0; int m; for (int i = 1; i <= 4; i++) { float h = .035f * i; o += sat((h - map(mad(p, n, h), 0, &m)) / h) * w; t += w; w *= .75f; } return 1 - .50f * sat(o / t * 1.5f - .08f); }
 static int trace(v3 o, v3 rd, v3 *col, float *depth) {
   float t = 0; int m = 0, hit = 0; for (int i = 0; i < 130; i++) { float d = map(mad(o, rd, t), 0, &m); if (d < .0007f) { hit = 1; break; } t += d * .82f; if (t > 6) break; } if (!hit) return 0;
-  v3 p = mad(o, rd, t); *depth = t; float e = m == EYE ? .0006f : m == SKIN ? .0013f : .0022f; int q; static const float k[4][3] = {{1, -1, -1}, {-1, -1, 1}, {-1, 1, -1}, {1, 1, 1}}; v3 n = V(0, 0, 0); for (int i = 0; i < 4; i++) { v3 K = V(k[i][0], k[i][1], k[i][2]); n = mad(n, K, map(mad(p, K, e), m == SKIN, &q)); } n = nrm(n);
+  SON_M = m; v3 p = mad(o, rd, t); *depth = t; if (m == PMANZARA) { *col = mul(manzara(p.x, p.y), 1.30f); return 1; } /* dışarısı kendi ışığıyla parlak */ float e = m == EYE ? .0006f : m == SKIN ? .0013f : .0022f; int q; static const float k[4][3] = {{1, -1, -1}, {-1, -1, 1}, {-1, 1, -1}, {1, 1, 1}}; v3 n = V(0, 0, 0); for (int i = 0; i < 4; i++) { v3 K = V(k[i][0], k[i][1], k[i][2]); n = mad(n, K, map(mad(p, K, e), m == SKIN, &q)); } n = nrm(n);
   if (m == EYE) { v3 hq = headq(p); float s = hq.z < 0 ? -1 : 1; v3 c = V(hq.x - EX, hq.y - EY, hq.z - s * EZ); n = nrm(add(add(mul(G.hf, c.x), mul(G.hu, c.y)), mul(G.hr, c.z))); }
-  v3 KL = nrm(V(-.42f, .80f, .56f)), RL = nrm(V(.62f, .42f, -.66f)); float ndl = dot(n, KL), sh = ndl > -.35f ? shadow(mad(p, n, .006f), KL) : 0, ao = occl(p, n), spec = .10f, gl = 14, thin = 0, sheen = 0; v3 c; if (m == PELUS) sh = .55f + .45f * sh;   // adı çatının gölgesinde de okunsun
-  if (m == SKIN) { v3 hq = headq(p); if (len(hq) < .46f && hq.y > -.13f && dot(sub(p, G.J[4]), G.hu) > -.4f) { int hm; float hd = headd(p, &hm, 0), s; int sg; float dT = torso(p, &s, &sg); c = headcol(p, hq, &spec, &gl, &thin); float w = OUT == 3 ? ss(-.050f, .050f, hd - dT) : ss(-.012f, .022f, hd - dT); float s2 = 0; int b = 0; for (int i = 0; i < 4; i++) { float x; if (len(sub(p, G.lc[i])) < G.lr[i] + .1f) { float z = legd(p, i, &x); if (z < hd - .002f) b = 1; } } if (taild(p, &s2) < hd - .002f) b = 1; if (b) w = 1; if (w > 0) c = mix3(c, bodycol(p), w); } else c = bodycol(p); c = mul(c, .93f + .14f * noise(mul(p, 90))); sheen = .22f; }
+  ISIKTA = PENCERE; v3 KL = nrm(V(-.42f, .80f, .56f)), RL = nrm(V(.62f, .42f, -.66f)); float ndl = dot(n, KL), sh = ndl > -.35f ? shadow(mad(p, n, .006f), KL) : 0, ao = occl(p, n) * (DETAY ? genis_golge(p, n) : 1), spec = .10f, gl = 14, thin = 0, sheen = 0; v3 c; ISIKTA = 0; if (m == PELUS) sh = .55f + .45f * sh;   // adı çatının gölgesinde de okunsun
+  if (m == SKIN) { v3 hq = headq(p); if (len(hq) < .46f && hq.y > -.13f && dot(sub(p, G.J[4]), G.hu) > -.4f) { int hm; float hd = headd(p, &hm, 0), s; int sg; float dT = torso(p, &s, &sg); c = headcol(p, hq, &spec, &gl, &thin); float w = OUT == 3 ? ss(-.050f, .050f, hd - dT) : ss(-.012f, .022f, hd - dT); float s2 = 0; int b = 0; for (int i = 0; i < 4; i++) { float x; if (len(sub(p, G.lc[i])) < G.lr[i] + .1f) { float z = legd(p, i, &x); if (z < hd - .002f) b = 1; } } if (taild(p, &s2) < hd - .002f) b = 1; if (b) w = 1; if (w > 0) c = mix3(c, bodycol(p), w); } else c = bodycol(p); c = mul(c, .93f + .14f * noise(mul(p, 90))); sheen = .22f;
+    if (DETAY) { c = ayrinti_renk(p, c); if (!KD.tuy) { float cuk = 0; kirisik(p, &cuk); c = had(c, V(1 - .09f * cuk, 1 - .15f * cuk, 1 - .14f * cuk)); c = suet(p, c, &n); ndl = dot(n, KL); } spec = maxf(spec, .09f); sheen = .10f; } }
   else if (m == WOOL) { float s = 0, tk; int sg = 0, tr; v3 R; float dT = torso(p, &s, &sg); woold(p, dT, &R, &tk, &tr, 1); float ph = atan2f(R.z, R.y); if (OUT == 1 && !tr) { float g = .5f + .5f * cosf(ph * 58); c = mix3(hex(0x857f70), hex(0xc9c4b0), g); c = mul(c, .90f + .20f * noise(mul(R, 170))); }
       else if (OUT == 4) { float row, b = stitch(R, ph, &row), q = noise(V(row * .37f + 7, ph * 2.3f + row * .21f, 3)), q2 = noise(V(row * .9f + 40, ph * 6.f, 9)); float t = q * .62f + q2 * .38f; v3 y = hex(0xe9e2d0); y = mix3(y, hex(0xbecbd8), ss(.545f, .575f, t)); y = mix3(y, hex(0x7f9cc2), ss(.625f, .655f, t)); y = mix3(y, hex(0xc3ab7e), ss(.425f, .395f, t)); y = mix3(y, hex(0x977f55), ss(.345f, .315f, t)); c = mul(y, .60f + .46f * b); c = mul(c, .88f + .24f * noise(mul(R, 260))); }
       else if (OUT == 2 && !tr) { c = mix3(hex(0x43432f), hex(0x595841), noise(mul(R, 14))); c = mul(c, .88f + .24f * noise(mul(R, 220))); }
@@ -298,14 +317,17 @@ static int trace(v3 o, v3 rd, v3 *col, float *depth) {
       else if (tr == 2) { float a = PI - fabsf(ph), k = tk; c = mul(hex(0x18161a), .8f + .5f * (.5f + .5f * sinf(R.x * 330))); for (int i = 0; i < 3; i++) { float bk2 = .16f + .19f * i, q = sqrtf((k - bk2) * (k - bk2) * .30f + a * a * .020f); if (q < .0135f) c = q > .0105f ? hex(0x9c7f52) : fabsf(q - .004f) < .0013f ? hex(0x6b5330) : hex(0xe4cfa2); } }
       else if (tr) { c = hex(0x18161a); c = mul(c, OUT == 2 && tk > .055f && tk < .93f ? 1.05f : .8f + .6f * (.5f + .5f * sinf(ph * 46))); } else { c = wool(tk, tk < 2 ? ph : ph * 1.0f, R); float w = worley(V(R.x * 40, R.y * 40, R.z * 40)), w1 = worley(V(R.x * 92, R.y * 92, R.z * 92)); c = mul(c, (1.14f - .42f * w) * (1.12f - .50f * w1)); c = mul(c, .84f + .32f * noise(mul(R, 210))); c = add(c, V(.006f, .006f, .007f)); } spec = .02f; sheen = .55f; }
   else if (m == EYE) c = eyecol(p, n, rd, &spec, &gl); else if (m == MOUTH) { v3 hq = headq(p); c = hq.x > .10f && G.p.tongue > .2f ? hex(0xdf8f8c) : hex(0xb65f5c); spec = .35f; gl = 30; } else if (m == TOOTH) { c = hex(0xf6efe2); spec = .4f; gl = 40; }
-  else if (m == STICK) { int tp; stickd(p, &tp); c = tp == 1 ? hex(0xe9c98f) : tp == 2 ? hex(0xf2ede2) : tp == 3 ? hex(0xf2ede2) : hex(0x5aa3a8); if (tp == 3) c = hex(0xd9825a); spec = .3f; gl = 30; } else { c = housecol(p, m, &sheen); spec = .02f; }
+  else if (m == STICK) { int tp; stickd(p, &tp); c = tp == 1 ? hex(0xe9c98f) : tp == 2 ? hex(0xf2ede2) : tp == 3 ? hex(0xf2ede2) : hex(0x5aa3a8); if (tp == 3) c = hex(0xd9825a); spec = .3f; gl = 30; } else if (m >= PCERCEVE && m <= PMANZARA) { spec = .02f; c = pencereRenk(p, m, &spec, &gl, &sheen); } else { c = housecol(p, m, &sheen); spec = .02f; }
+  if (DETAY && m == EYE) c = goz_detay(p);
   float cl0 = mixf(.25f, 1, sh); v3 dif; if (m == SKIN || m == MOUTH) dif = V(sat((ndl + .42f) / 1.42f) * mixf(.24f, 1, sh), sat((ndl + .22f) / 1.22f) * mixf(.10f, 1, sh), sat((ndl + .15f) / 1.15f) * mixf(.07f, 1, sh)); else { float w = sheen > .4f ? .3f : .05f; float k2 = sat((ndl + w) / (1 + w)) * sh; dif = V(k2, k2, k2); } (void)cl0;
-  float sky = .5f + .5f * n.y, fr = powf(1 - sat(-dot(n, rd)), 3.2f); v3 lit = had(dif, V(1.62f, 1.52f, 1.40f)); lit = add(lit, mul(V(.52f, .57f, .65f), (.26f + .58f * sky) * ao)); lit = add(lit, mul(V(.44f, .36f, .30f), (1 - sky) * .55f * ao)); float front = sat(-dot(n, rd)); lit = add(lit, mul(V(.22f, .22f, .22f), front * ao));
-  float rl = sat(dot(n, RL)); lit = add(lit, mul(V(.55f, .62f, .72f), rl * .55f * ao));
-  v3 o2 = had(c, lit); if (thin > 0) o2 = add(o2, mul(V(.17f, .045f, .026f), thin * (.40f + .5f * sat(-ndl + .4f))));
+  float sky = .5f + .5f * n.y, fr = powf(1 - sat(-dot(n, rd)), 3.2f); v3 lit = had(dif, V(1.62f, 1.52f, 1.40f)); lit = add(lit, mul(V(.52f, .57f, .65f), (.26f + .58f * sky) * ao)); lit = add(lit, mul(V(.44f, .36f, .30f), (1 - sky) * .55f * ao)); float front = sat(-dot(n, rd)); lit = add(lit, mul(V(.22f, .22f, .22f), front * ao * (DETAY ? .30f : 1))); if (DETAY) lit = had(lit, mix3(V(.88f, .92f, .99f), V(1.05f, 1.035f, 1.0f), sat(ndl * sh + .25f)));   // tek yönlü ışık: ışıkta sıcak, gölgede serin
+  float rl = sat(dot(n, RL)); lit = add(lit, mul(V(.55f, .62f, .72f), rl * (DETAY ? .80f : .55f) * ao));
+  v3 o2 = had(c, lit); if (DETAY && m == SKIN) { float fz = powf(1 - sat(-dot(n, rd)), 2.1f); o2 = add(o2, mul(mix3(c, V(.80f, .75f, .74f), .60f), fz * (.04f + .20f * sh) * (.45f + .55f * ao))); o2 = add(o2, mul(had(c, V(.085f, .030f, .020f)), sat(.45f - ndl) * (.30f + .70f * ao))); } if (thin > 0) o2 = add(o2, mul(V(.17f, .045f, .026f), thin * (.40f + .5f * sat(-ndl + .4f))));
   o2 = add(o2, mul(mix3(c, V(.7f, .7f, .72f), .45f), sheen * fr * (.35f + .65f * ao) * (.5f + .5f * sky)));
-  v3 hv = nrm(sub(KL, rd)); float sp = powf(sat(dot(n, hv)), gl) * spec * mixf(.15f, 1, sh) * (m == EYE ? 9.f : 1.5f); o2 = add(o2, V(sp, sp, sp));
-  if (m == EYE) { v3 rf = mad(rd, n, -2 * dot(rd, n)); float wx = dot(rf, cR), wy = dot(rf, cU); float w = ss(-.52f, -.47f, wx) * (1 - ss(-.20f, -.15f, wx)) * ss(.36f, .41f, wy) * (1 - ss(.72f, .77f, wy)); o2 = add(o2, V(1.0f * w, 1.05f * w, 1.1f * w)); float en = powf(1 - sat(-dot(n, rd)), 3) * .35f + .03f; o2 = add(o2, mul(V(.7f, .8f, .95f), en * sat(.4f + rf.y))); }
+  if (PENCERE && (m == SKIN || m == WOOL)) { float kenar = powf(1 - sat(-dot(n, rd)), 2.0f) * sat(.55f - n.z); o2 = add(o2, mul(mix3(c, V(.72f, .78f, .88f), .65f), kenar * .62f * (.35f + .65f * ao))); }   // pencereden gelen ışık kenarlarını aydınlatır
+  v3 hv = nrm(sub(KL, rd)); float sp = powf(sat(dot(n, hv)), gl) * spec * mixf(.15f, 1, sh) * (m == EYE ? 9.f : 1.5f); if (DETAY && m == SKIN) sp += powf(sat(dot(n, hv)), 48) * .060f * sh * (.3f + 1.4f * noise(mul(p, 60))); o2 = add(o2, V(sp, sp, sp));
+  if (DETAY && m == EYE) o2 = add(o2, goz_isik(n, rd));
+  if (!DETAY && m == EYE) { v3 rf = mad(rd, n, -2 * dot(rd, n)); float wx = dot(rf, cR), wy = dot(rf, cU); float w = ss(-.52f, -.47f, wx) * (1 - ss(-.20f, -.15f, wx)) * ss(.36f, .41f, wy) * (1 - ss(.72f, .77f, wy)); o2 = add(o2, V(1.0f * w, 1.05f * w, 1.1f * w)); float en = powf(1 - sat(-dot(n, rd)), 3) * .35f + .03f; o2 = add(o2, mul(V(.7f, .8f, .95f), en * sat(.4f + rf.y))); }
   if (HOUSE && p.z < .32f && m != WALL && m != ROOF && m != DONUT && m != CUSH && m != PELUS) { float k = ss(-.24f, .30f, p.z); k = mixf(m == EYE ? .22f : .010f, 1, k * k); o2 = mul(o2, k); }   // evin içi derine doğru kararır, gözleri parlar
   *col = o2; return 1;
 }
@@ -316,23 +338,26 @@ static v3 ik(v3 a, v3 b, float l1, float l2, v3 hint) { v3 d = sub(b, a); float 
 static v3 bez(v3 a, v3 b, v3 c, v3 d, float t) { float u = 1 - t; return add(add(mul(a, u * u * u), mul(b, 3 * u * u * t)), add(mul(c, 3 * u * t * t), mul(d, t * t * t))); }
 void rig(Pose P, int mir) {
   if (mir) { v3 *all[] = {&P.pelvis, &P.chest, &P.neck, &P.head, &P.paw[0], &P.paw[1], &P.paw[2], &P.paw[3], &P.tail[0], &P.tail[1], &P.tail[2]}; for (int i = 0; i < 11; i++) all[i]->z *= -1; P.hyaw *= -1; P.hroll *= -1; P.gaze *= -1; P.broll *= -1; for (int i = 0; i < 4; i++) P.pyaw[i] *= -1; P.byaw = PI - P.byaw; }
+  if (DETAY && !HOUSE) {   // gerçek Dobby ince uzun: ayakta ve otururken bacakları, hep boynu biraz daha uzun
+    float kh = ss(.20f, .45f, P.pelvis.y), kg = ss(.25f, .50f, P.chest.y); P.pelvis.y += .040f * kh; P.chest.y += .040f * kg; P.neck.y += .048f * kg; P.head.y += .050f * kg; P.head = mad(P.neck, sub(P.head, P.neck), 1.10f); }
   G.mirror = mir; float c = cosf(P.byaw), s = sinf(P.byaw), sd = mir ? -1 : 1; P.pelvis.y += P.lift; P.chest.y += P.lift; P.neck.y += P.lift; P.head.y += P.lift; G.p = P;
   v3 f = dw(V(1, 0, 0), c, s), z = dw(V(0, 0, 1), c, s), up = V(0, 1, 0); G.bf = f; v3 pe = bw(P.pelvis, c, s), ch = bw(P.chest, c, s), nk = bw(P.neck, c, s), sp = nrm(sub(ch, pe));
   v3 lat = nrm(mad(z, sp, -dot(z, sp))), un = cross(lat, sp); un = nrm(un); { float cr = cosf(P.broll), sr = sinf(P.broll); v3 l2 = add(mul(lat, cr), mul(un, -sr)), u2 = add(mul(un, cr), mul(lat, sr)); lat = l2; un = u2; }
-  G.lat = lat; G.up = un; G.yerde = P.ppitch[0] < 2 && (!HOUSE || fabsf(c) > .5f);
+  G.lat = lat; G.up = un; G.yerde = P.ppitch[0] < 2 && (!HOUSE || fabsf(c) > .5f); G.duz = ss(.48f, .95f, fabsf(P.broll));
   float ya = P.byaw + P.hyaw, cy = cosf(ya), sy = sinf(ya), cp = cosf(P.hpitch), spn = sinf(P.hpitch), cr = cosf(P.hroll), sr = sinf(P.hroll); v3 hf = V(cy * cp, spn, sy * cp), hr = V(-sy, 0, cy), hu = cross(hr, hf); G.hf = hf; G.hu = add(mul(hu, cr), mul(hr, sr)); G.hr = add(mul(hr, cr), mul(hu, -sr)); G.hc = bw(P.head, c, s);
-  G.J[0] = pe; G.J[1] = mad(mix3(pe, ch, .33f), un, P.arch); G.J[2] = mad(mix3(pe, ch, .68f), un, P.arch * .7f - .018f); G.J[3] = ch; G.J[4] = nk; G.J[5] = mad(mad(G.hc, G.hf, -.045f * HS), G.hu, -.050f * HS); float R0[6] = {.142f, .150f, .163f, .152f, .098f, .082f}; float b = P.breathe; G.S[0] = 0;
+  G.J[0] = pe; G.J[1] = mad(mix3(pe, ch, .33f), un, P.arch); G.J[2] = mad(mix3(pe, ch, .68f), un, P.arch * .7f - .018f); G.J[3] = ch; G.J[4] = nk; G.J[5] = mad(mad(G.hc, G.hf, -.045f * HS), G.hu, -.050f * HS); float R0[6] = {.142f, .150f, .163f, .152f, .098f, .082f}; if (DETAY) { static const float K[6] = {.93f, .84f, .90f, .93f, .86f, .90f}; for (int i = 0; i < 6; i++) R0[i] *= K[i]; } float b = P.breathe; G.S[0] = 0;
   for (int i = 0; i < 6; i++) { G.R[i] = R0[i] * (i > 0 && i < 4 ? 1 + .028f * b : 1); if (i) G.S[i] = G.S[i - 1] + len(sub(G.J[i], G.J[i - 1])); }
   for (int i = 0; i < 16; i++) { int a = i / 3 > 4 ? 4 : i / 3; float t = i / 3.f - a; v3 A = G.J[a], B = G.J[a + 1], O = a ? G.J[a - 1] : sub(mul(A, 2), B), D = a < 4 ? G.J[a + 2] : sub(mul(B, 2), A), m0 = mul(sub(B, O), .5f), m1 = mul(sub(D, A), .5f); float t2 = t * t, t3 = t2 * t;
     G.C[i] = add(add(mul(A, 2 * t3 - 3 * t2 + 1), mul(m0, t3 - 2 * t2 + t)), add(mul(B, 3 * t2 - 2 * t3), mul(m1, t3 - t2))); G.CS[i] = mixf(G.S[a], G.S[a + 1], t); }
   for (int i = 0; i < 16; i++) G.CT[i] = nrm(sub(G.C[i < 15 ? i + 1 : 15], G.C[i ? i - 1 : 0]));
   v3 cd = nrm(sub(G.J[3], G.J[2])), cu = nrm(cross(lat, cd));
+  float kol = 1.f, but = 1.f; if (DETAY && !HOUSE) { kol = 1.f + .08f * ss(.25f, .50f, P.chest.y); but = 1.f + .08f * ss(.22f, .45f, P.pelvis.y); }   // ayaktayken uzun bacaklar
   for (int i = 0; i < 4; i++) { float sg = (i % 2 ? -1 : 1) * sd; v3 pw = bw(P.paw[i], c, s); float py = P.byaw + P.pyaw[i], a = P.ppitch[i]; v3 pf = V(cosf(py), 0, sinf(py)); int hang = a > 2; if (hang) a -= 3;
     v3 PF = pf, PU = up; if (hang) { PF = nrm(add(mul(pf, sinf(.35f)), V(0, -cosf(.35f), 0))); PU = nrm(add(mul(pf, cosf(.35f)), V(0, sinf(.35f), 0))); }
     G.pf[i] = PF; G.pu[i] = PU; G.pl[i] = cross(PF, PU);
-    if (i < 2) { v3 sh = mad(mad(mad(ch, cd, .025f), cu, -.050f), lat, .084f * sg), wr = hang ? mad(mad(pw, PF, -.070f), PU, .02f) : add(mad(pw, pf, -.062f * cosf(a)), V(0, .012f + .062f * sinf(a), 0)); v3 el = ik(sh, wr, .230f, .245f, add(add(mul(f, -1), mul(z, .25f * sg)), mul(up, hang ? .6f : pw.y - OY > .22f ? -2.2f : HOUSE && fabsf(c) < .5f ? .7f : 0))); { float ta = HOUSE ? .112f : 0; if (el.y < ta + .074f && !hang && P.lift > -.1f && G.yerde) el.y = ta + .074f; }   // dirseği yerin altına girmesin
+    if (i < 2) { v3 sh = mad(mad(mad(ch, cd, .025f), cu, -.050f), lat, .084f * sg), wr = hang ? mad(mad(pw, PF, -.070f), PU, .02f) : add(mad(pw, pf, -.062f * cosf(a)), V(0, .012f + .062f * sinf(a), 0)); v3 el = ik(sh, wr, .230f * kol, .245f * kol, add(add(mul(f, -1), mul(z, .25f * sg)), mul(up, hang ? .6f : pw.y - OY > .22f ? -2.2f : HOUSE && fabsf(c) < .5f ? .7f : 0))); { float ta = HOUSE ? .112f : PENCERE ? PENY : 0; if (el.y < ta + .074f && !hang && P.lift > -.1f && G.yerde) el.y = ta + .074f; }   // dirseği yerin altına girmesin
        G.leg[i][0] = sh; G.leg[i][1] = el; G.leg[i][2] = wr; }
-    else { v3 hp = mad(mad(mad(pe, sp, .015f), un, -.020f), lat, .080f * sg), hk = hang ? mad(mad(pw, PF, -.150f), PU, .02f) : add(mad(pw, pf, -.150f * cosf(a)), V(0, .022f + .150f * sinf(a), 0)); if (hk.y < .036f && !hang) hk.y = .036f; v3 kn = ik(hp, hk, .225f, .235f, add(add(f, mul(up, .35f)), mul(z, .35f * sg))); G.leg[i][0] = hp; G.leg[i][1] = kn; G.leg[i][2] = hk; }
+    else { v3 hp = mad(mad(mad(pe, sp, .015f), un, -.020f), lat, .080f * sg * (1 - .60f * G.duz)), hk = hang ? mad(mad(pw, PF, -.150f), PU, .02f) : add(mad(pw, pf, -.150f * cosf(a)), V(0, .022f + .150f * sinf(a), 0)); if (hk.y < .036f && !hang) hk.y = .036f; v3 kn = ik(hp, hk, .225f * but, .235f * but, add(add(f, mul(up, .35f)), mul(z, .35f * sg))); G.leg[i][0] = hp; G.leg[i][1] = kn; G.leg[i][2] = hk; }
     G.leg[i][3] = pw; v3 mn = G.leg[i][0], mx = mn; for (int j = 1; j < 4; j++) { v3 v = G.leg[i][j]; mn = V(minf(mn.x, v.x), minf(mn.y, v.y), minf(mn.z, v.z)); mx = V(maxf(mx.x, v.x), maxf(mx.y, v.y), maxf(mx.z, v.z)); } G.lc[i] = mul(add(mn, mx), .5f); float r = 0; for (int j = 0; j < 4; j++) r = maxf(r, len(sub(G.leg[i][j], G.lc[i])) + (j == 0 ? .13f : .085f)); G.lr[i] = r; }
   v3 t0 = mad(mad(pe, sp, -.115f), un, .035f), t1 = bw(P.tail[0], c, s), t2 = bw(P.tail[1], c, s), t3 = bw(P.tail[2], c, s); v3 mn = t0, mx = t0; for (int i = 0; i < 13; i++) { v3 v = bez(t0, t1, t2, t3, i / 12.f); if (P.tcurl > 0) { float k = i / 12.f; k = ss(.55f, 1, k) * P.tcurl; v.y += k * .10f * sinf(k * 3); } G.T[i] = v; mn = V(minf(mn.x, v.x), minf(mn.y, v.y), minf(mn.z, v.z)); mx = V(maxf(mx.x, v.x), maxf(mx.y, v.y), maxf(mx.z, v.z)); } G.tc = mul(add(mn, mx), .5f); G.trr = len(sub(mx, mn)) * .5f + .05f;
 }
@@ -341,7 +366,8 @@ void rig(Pose P, int mir) {
 static void kamera(float cyaw) { float el = .115f, ce = cosf(el), se = sinf(el), cy = cosf(cyaw), sy = sinf(cyaw); cR = V(cy, 0, -sy); v3 bk = V(sy * ce, se, cy * ce); cU = cross(bk, cR); cD = mul(bk, -1); }
 // Bir kareyi I'ya (RGBA) çizer. Z: aynı boyda çalışma alanı; S: bir birimin piksel karşılığı; cx, base: görüntünün ortası ve zemin payı
 static void kareCiz(const char *an, int fr, int cnt, int dir, int W, int H, float S, float cx, float base, int spp, unsigned char *I, float *Z) {
-    HOUSE = 0; CATON = 1; OX = OY = OZ = 0; Pose P = pose(an, fr, cnt); if (WIDE) { P.eye *= 1.16f; P.pupil = maxf(P.pupil, .95f); } rig(P, dir < 0);
+    HOUSE = 0; CATON = 1; PENCERE = 0; OX = OY = OZ = 0; Pose P = pose(an, fr, cnt); if (WIDE) { P.eye *= 1.16f; P.pupil = maxf(P.pupil, .95f); } rig(P, dir < 0);
+    unsigned char *MA = DETAY ? calloc((size_t)W * H, 1) : 0; float *TA = DETAY ? calloc((size_t)W * H, sizeof(float)) : 0;
     enum { AD = 4 }; int kw = W / AD + 1, kh = H / AD + 1; unsigned char *kaba = calloc((size_t)kw * kh, 1), *dolu = calloc((size_t)kw * kh, 1);   // önce seyrek bir bakış: boş yerler hiç hesaplanmaz
 #pragma omp parallel for schedule(dynamic, 2)
     for (int y = 0; y < kh; y++) for (int x = 0; x < kw; x++) { float u = (x * AD + 2 - W * .5f) / S + cx, v = (H - base - y * AD - 2) / S, t = 0; v3 o = add(add(mul(cR, u), mul(cU, v)), mul(cD, -3)); for (int i = 0; i < 70 && t < 6; i++) { int m; float d = map(mad(o, cD, t), 0, &m); if (d < 1.5f / S) { kaba[y * kw + x] = 1; break; } t += d * .82f; } }
@@ -350,20 +376,23 @@ static void kareCiz(const char *an, int fr, int cnt, int dir, int W, int H, floa
     for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { if (!dolu[y / AD * kw + x / AD]) { memset(I + 4 * (y * W + x), 0, 4); Z[y * W + x] = 1e9f; continue; }
       float r = 0, g = 0, b = 0, a = 0, zz = 1e9f;
       static const int order[9] = {0, 2, 6, 8, 4, 1, 3, 5, 7}; int n = spp * spp, done = 0; float lo[3] = {9, 9, 9}, hi[3] = {-9, -9, -9};
+      int deri = 0; float tohum = 0;
       for (int j = 0; j < n; j++) {   // the corners of a pixel first: where they agree, the rest is not needed
-        if (j == 4 && spp == 3 && (a == 0 || (a == 4 && hi[0] - lo[0] < .045f && hi[1] - lo[1] < .045f && hi[2] - lo[2] < .045f))) break;
+        if (j == 4 && spp == 3 && !DETAY && (a == 0 || (a == 4 && hi[0] - lo[0] < .045f && hi[1] - lo[1] < .045f && hi[2] - lo[2] < .045f))) break;
         int k = spp == 3 ? order[j] : j; done++; float u = (x + (k % spp + .5f) / spp - W * .5f) / S + cx, v = (H - base - y - (k / spp + .5f) / spp) / S; v3 o = add(add(mul(cR, u), mul(cU, v)), mul(cD, -3)); v3 c; float d;
-        if (trace(o, cD, &c, &d)) { c = mul(c, 1.02f); float q[3] = {c.x, c.y, c.z}; for (int m = 0; m < 3; m++) { q[m] = powf(sat(q[m] * (1 + q[m] * .12f) / (1 + q[m] * .42f)), 1 / 2.2f); lo[m] = minf(lo[m], q[m]); hi[m] = maxf(hi[m], q[m]); } r += q[0]; g += q[1]; b += q[2]; a += 1; if (d < zz) zz = d; } }
-      unsigned char *o = I + 4 * (y * W + x);  if (a > 0) { o[0] = 255 * sat(r / a) + .5f; o[1] = 255 * sat(g / a) + .5f; o[2] = 255 * sat(b / a) + .5f; } else o[0] = o[1] = o[2] = 0; o[3] = 255 * a / done + .5f; Z[y * W + x] = zz; }
+        if (trace(o, cD, &c, &d)) { if (DETAY && SON_M == SKIN) { deri = 1; tohum = SON_TOHUM; } c = mul(c, 1.02f); float q[3] = {c.x, c.y, c.z}; for (int m = 0; m < 3; m++) { q[m] = powf(sat(q[m] * (1 + q[m] * .12f) / (1 + q[m] * .42f)), 1 / 2.2f); if (DETAY) q[m] = mixf(q[m], q[m] * q[m] * (3 - 2 * q[m]), .22f); lo[m] = minf(lo[m], q[m]); hi[m] = maxf(hi[m], q[m]); } r += q[0]; g += q[1]; b += q[2]; a += 1; if (d < zz) zz = d; } }
+      unsigned char *o = I + 4 * (y * W + x);  if (a > 0) { o[0] = 255 * sat(r / a) + .5f; o[1] = 255 * sat(g / a) + .5f; o[2] = 255 * sat(b / a) + .5f; } else o[0] = o[1] = o[2] = 0; o[3] = 255 * a / done + .5f; Z[y * W + x] = zz; if (DETAY) { MA[y * W + x] = deri; TA[y * W + x] = tohum; } }
     free(kaba); free(dolu);
     if (CATON) for (int sd = -1; sd < 2; sd += 2) for (int k = 0; k < 6; k++) {   // whiskers: thin lines over the picture, hidden behind the head
       int br = k > 3; float a0 = br ? .080f : .172f, y0 = br ? .072f + .004f * (k - 4) : -.045f - .008f * k, z0 = br ? .060f + .008f * (k - 4) : .048f - .003f * k; float px = 0, py = 0;
-      for (int i = 0; i <= 26; i++) { float t = i / 26.f, L = br ? .055f : .125f - .008f * k; v3 q = V(a0 + (br ? .020f : -.030f) * t, y0 + (br ? .050f : (.030f - .022f * k)) * t - (br ? .02f : .045f) * t * t, sd * (z0 + L * t * (br ? .35f : 1))); v3 w = add(G.hc, mul(add(add(mul(G.hf, q.x), mul(G.hu, q.y)), mul(G.hr, q.z)), HS)); float X = (dot(w, cR) - cx) * S + W * .5f, Y = H - base - dot(w, cU) * S, D = dot(w, cD) + 3, kr = HOUSE ? ss(-.24f, .30f, w.z) : 1; kr *= kr; if (i) { int n = (int)(hypotf(X - px, Y - py) * 2) + 1; for (int j = 0; j < n; j++) { float xx = px + (X - px) * j / n, yy = py + (Y - py) * j / n; int ix = (int)floorf(xx - .5f), iy = (int)floorf(yy - .5f); float fx = xx - .5f - ix, fy = yy - .5f - iy; for (int m = 0; m < 4; m++) { int ax = ix + (m & 1), ay = iy + (m >> 1); if (ax < 0 || ay < 0 || ax >= W || ay >= H) continue; if (Z[ay * W + ax] < D - .012f) continue; float cv = ((m & 1) ? fx : 1 - fx) * ((m >> 1) ? fy : 1 - fy) * (br ? .22f : .34f) * (1 - .6f * t) * kr; unsigned char *o = I + 4 * (ay * W + ax); float oa = o[3] / 255.f, na = cv + oa * (1 - cv); for (int c = 0; c < 3; c++) { float v = (235 * cv + o[c] * oa * (1 - cv)) / (na + 1e-6f); o[c] = cl(v, 0, 255); } o[3] = 255 * na; } } } px = X; py = Y; } }
+      if (DETAY && (k == 3 || k == 5)) continue;   // sfenkste bıyık seyrek, kısa ve kıvırcık
+      for (int i = 0; i <= 26; i++) { float t = i / 26.f, L = (br ? .055f : .125f - .008f * k) * (DETAY ? .70f : 1); v3 q = V(a0 + (br ? .020f : -.030f) * t, y0 + (br ? .050f : (.030f - .022f * k)) * t - (br ? .02f : .045f) * t * t, sd * (z0 + L * t * (br ? .35f : 1))); if (DETAY) q.y += .007f * sinf(t * 7.5f + k) * t; v3 w = add(G.hc, mul(add(add(mul(G.hf, q.x), mul(G.hu, q.y)), mul(G.hr, q.z)), HS)); float X = (dot(w, cR) - cx) * S + W * .5f, Y = H - base - dot(w, cU) * S, D = dot(w, cD) + 3, kr = HOUSE ? ss(-.24f, .30f, w.z) : 1; kr *= kr; if (i) { int n = (int)(hypotf(X - px, Y - py) * 2) + 1; for (int j = 0; j < n; j++) { float xx = px + (X - px) * j / n, yy = py + (Y - py) * j / n; int ix = (int)floorf(xx - .5f), iy = (int)floorf(yy - .5f); float fx = xx - .5f - ix, fy = yy - .5f - iy; for (int m = 0; m < 4; m++) { int ax = ix + (m & 1), ay = iy + (m >> 1); if (ax < 0 || ay < 0 || ax >= W || ay >= H) continue; if (Z[ay * W + ax] < D - .012f) continue; float cv = ((m & 1) ? fx : 1 - fx) * ((m >> 1) ? fy : 1 - fy) * (br ? .22f : .34f) * (1 - .6f * t) * kr * (DETAY ? .70f : 1); unsigned char *o = I + 4 * (ay * W + ax); float oa = o[3] / 255.f, na = cv + oa * (1 - cv); for (int c = 0; c < 3; c++) { float v = (235 * cv + o[c] * oa * (1 - cv)) / (na + 1e-6f); o[c] = cl(v, 0, 255); } o[3] = 255 * na; } } } px = X; py = Y; } }
+    if (DETAY) { kenar_tuyu(W, H, S, base, I, MA, TA); if (CATON && !HOUSE && !PENCERE && strcmp(an, "held") && strcmp(an, "drape")) yer_golgesi(W, H, S, cx, base, I); free(MA); free(TA); }
 }
 #include "pixelart.h"
 #ifndef KUTUPHANE
 int main(int ac, char **av) {   // satırlar: hareket kare toplam yön dosya ; seçenekler: en boy ölçek orta zemin örnek [kamera açısı]
-  if (ac < 7) return 1; if (getenv("KIYAFET")) OUT = atoi(getenv("KIYAFET")); kedioku(getenv("KEDI")); if (getenv("YUMUSAK")) { TILT = .07f; WIDE = 1; }
+  if (ac < 7) return 1; if (getenv("KIYAFET")) OUT = atoi(getenv("KIYAFET")); kedioku(getenv("KEDI")); if (getenv("YUMUSAK")) { TILT = .07f; WIDE = 1; } if (DETAY) { TILT = .115f; WIDE = 0; }
   int W = atoi(av[1]), H = atoi(av[2]); char an[64], out[256]; int fr, cnt, dir; kamera(ac > 7 ? atof(av[7]) : 0); unsigned char *I = malloc(W * H * 4); float *Z = malloc(W * H * sizeof(float));
   while (scanf("%63s %d %d %d %255s", an, &fr, &cnt, &dir, out) == 5) { if (getenv("PIXELART")) pixelart(an, fr, cnt, dir, W, H, atof(av[3]), atof(av[4]), atof(av[5]), I); else kareCiz(an, fr, cnt, dir, W, H, atof(av[3]), atof(av[4]), atof(av[5]), atoi(av[6]), I, Z); FILE *f = fopen(out, "wb"); if (!f) return 1; fwrite(I, 1, W * H * 4, f); fclose(f); fprintf(stderr, "."); }
   return 0;

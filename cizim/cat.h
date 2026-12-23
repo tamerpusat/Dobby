@@ -56,7 +56,25 @@ typedef struct {
   v3 leg[4][4], pf[4], pu[4], pl[4], lc[4]; float lr[4];
   v3 T[13]; v3 hc, hf, hu, hr; v3 tc; float trr;
   v3 bf, bu, bl;
-  Pose p; int mirror, yerde;
+  Pose p; int mirror, yerde; float duz;   // duz: yan yatarken yere değen yer düzleşir
 } Rig;
 typedef struct { float skin, wool, eye, house; } Dist;
+// "Daha gerçekçi" görünüm ayrı derlenir (gcc -DDETAYLI): gerçek Dobby'nin oranları. Diğer görünümler derlenirken
+// bunların hepsi 1'dir ve DETAY dalları koda hiç girmez, o yüzden eski kareler aynen kalır.
+#ifdef DETAYLI
+#define HS 1.08f          // baş gövdeye göre küçük
+#define OR_GOZ .90f       // göz boyu
+#define OR_KULAK 1.07f    // kulak boyu
+#define OR_KULAKEN 1.05f  // kulak eni
+#define OR_BACAK .90f     // ön bacak kalınlığı
+#define OR_BUT .97f       // arka bacak (butlar kaslı)
+#define OR_KUYRUK .84f    // kuyruk kalınlığı
+#else
 #define HS 1.16f
+#define OR_GOZ 1.f
+#define OR_KULAK 1.f
+#define OR_KULAKEN 1.f
+#define OR_BACAK 1.f
+#define OR_BUT 1.f
+#define OR_KUYRUK 1.f
+#endif

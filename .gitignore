@@ -4,3 +4,4 @@ cizim/dobby
 *.o
 .DS_Store
 __pycache__/
+cizim/dobby_detayli

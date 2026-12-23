@@ -1,7 +1,7 @@
 // Gerçek pixel art: kare küçültülmez. Her piksel için önce "burası ne" (deri, mavi, burun, kazağın hangi rengi) oylanır, sonra ışığı üç dört tona
 // yuvarlanır, en sonda tek piksel koyu çizgi çekilir. Ara renk, bulanıklık ve saydam kenar yoktur.
 #pragma once
-enum { G_DERI = 1, G_YUN, G_EV, G_OZEL, G_KULAK };
+enum { G_DERI = 1, G_YUN, G_EV, G_OZEL, G_KULAK, G_PEN };
 enum { O_CIZGI, O_BURUN, O_GOZBEBEK, O_IRIS, O_IRISKOYU, O_AKI, O_AGIZ, O_DIL, O_DIS, O_ODUL1, O_ODUL2, O_ODUL3, O_KREM, O_DUDAK, OZELSAY };
 typedef struct { v3 c; int grup; } Malzeme;
 static Malzeme MZ[96]; static int MZN = 0;
@@ -15,6 +15,7 @@ static void paletKur(void) {
   static const unsigned oz[OZELSAY] = {0x241b22, 0x2a2127, 0x100c14, 0x9cc4e4, 0x5b86b4, 0xf4f6fb, 0x5e2833, 0xe58f98, 0xf8f1e6, 0x5aa3a8, 0xf2ede2, 0xd9825a, 0xe9c98f, 0x43353b}; MZN = 0; for (int i = 0; i < OZELSAY; i++) mz(oz[i], G_OZEL);
   if (KD.desen == DOBBY) { static const unsigned d[] = {0x655a5d, 0x7c7071, 0x9b8d8a, 0xb8a59f, 0xd6b8ac, 0xf8ebe4, 0xcf8c80, 0xa0605e, 0xeaac9d}; for (unsigned i = 0; i < sizeof d / sizeof *d; i++) mz(d[i], G_DERI); }   // göz çevresi, maske, gri, açık gri, pembe, burnunun yanındaki beyaz, kulak içi, kulak dibi, pati
   else { v3 AK = mix3(KD.k1, V(.92f, .88f, .82f), .55f); MZ[O_BURUN].c = KD.burun; MZ[O_IRIS].c = mix3(KD.goz, V(1, 1, .9f), .12f); MZ[O_IRISKOYU].c = mul(KD.goz, .48f); mzc(KD.k1, G_DERI); mzc(KD.k2, G_DERI); if (KD.desen == UCRENK) mzc(KD.k3, G_DERI); if (KD.desen == TEKIR || KD.desen == DUZ) mzc(AK, G_DERI); mz(0xcf8c80, G_KULAK); }
+  static const unsigned pn[] = {0x3a2015, 0x57331f, 0x7a4a2c, 0xd2a46c, 0xa97844, 0xe6ddcd, 0xcfc4b2, 0x978281, 0x55504c, 0xc9c6bd, 0xf3f5f7, 0xd5dde6, 0xeceae4, 0xc4bdb1, 0x7d8b9d, 0xae7a62, 0x7d9658, 0x3d5433, 0x5b714b, 0x9aab8b}; for (unsigned i = 0; i < sizeof pn / sizeof *pn; i++) mz(pn[i], G_PEN);   // tünek: pencere, tahta, halı, minder, demir, stor, dışarısı
   static const unsigned y[] = {0x25222c, 0xe9dfca, 0x3f858c, 0x93b89f, 0x255263, 0xd0681f, 0xe6a437, 0xbd2c6d, 0x70338c}, v[] = {0xc6c1ad, 0x9a9484, 0x242126}, k[] = {0x5d5c44, 0x4a4934, 0x242126}, o[] = {0xf0e9d9, 0xc3d1e0, 0x88a4cb, 0xceb688, 0xa1875b, 0xc4b8a2, 0x9aabc0, 0x63809f, 0xa28b5f, 0x75603d};
   if (OUT == 0) for (int i = 0; i < 9; i++) mz(y[i], G_YUN); else if (OUT == 1) for (int i = 0; i < 3; i++) mz(v[i], G_YUN); else if (OUT == 2) for (int i = 0; i < 3; i++) mz(k[i], G_YUN); else if (OUT == 4) for (int i = 0; i < 10; i++) mz(o[i], G_YUN);   // son beşi ilmek aralarının gölgesi
   
@@ -37,7 +38,7 @@ static int dobbyteni(v3 p, v3 q, int bas, int yer) {   // Dobby'nin rengi sade b
 static int ornekle(v3 o, v3 rd, Orn *r) {
   float t = 0; int m = 0, hit = 0; for (int i = 0; i < 110; i++) { float d = map(mad(o, rd, t), 0, &m); if (d < .0012f) { hit = 1; break; } t += d * .85f; if (t > 6) break; } if (!hit) return 0;
   v3 p = mad(o, rd, t); int q; static const float k[4][3] = {{1, -1, -1}, {-1, -1, 1}, {-1, 1, -1}, {1, 1, 1}}; v3 n = V(0, 0, 0); float e = .006f; for (int i = 0; i < 4; i++) { v3 K = V(k[i][0], k[i][1], k[i][2]); n = mad(n, K, map(mad(p, K, e), 0, &q)); } n = nrm(n);
-  v3 KL = nrm(V(-.42f, .80f, .56f)); float ndl = dot(n, KL), sh = ndl > -.1f ? shadow(mad(p, n, .012f), KL) : 0, ao = occl(p, n); r->isik = .62f * sat((ndl + .30f) / 1.30f) * mixf(.30f, 1, sh) + .38f * ao * (.55f + .45f * n.y) + .06f; r->z = t; r->k = 1;
+  ISIKTA = PENCERE; v3 KL = nrm(V(-.42f, .80f, .56f)); float ndl = dot(n, KL), sh = ndl > -.1f ? shadow(mad(p, n, .012f), KL) : 0, ao = occl(p, n); ISIKTA = 0; r->isik = .62f * sat((ndl + .30f) / 1.30f) * mixf(.30f, 1, sh) + .38f * ao * (.55f + .45f * n.y) + .06f; r->z = t; r->k = 1;
   if (HOUSE && p.z < .32f && m != WALL && m != ROOF && m != DONUT && m != CUSH && m != PELUS) { float a = ss(-.24f, .30f, p.z); r->k = a * a; }
   v3 hq = headq(p); r->yer = 0; float s, x; int sg; float bd = torso(p, &s, &sg); for (int i = 0; i < 4; i++) if (len(sub(p, G.lc[i])) < G.lr[i] + .06f) { float d = legd(p, i, &x); if (d < bd - .004f && x > (i < 2 ? .35f : .15f)) { bd = d; r->yer = 2 + i; } } { float d = taild(p, &x); if (d < bd && x > .08f) { bd = d; r->yer = 6; } }
   float kn = 9, ka = 0, kl = 0; int bas = 0; if (len(hq) < .50f) { int hm; float hd = headd(p, &hm, 0); if (hd < bd + .006f) { bas = 1; float ke = eard(hq, &kn, &ka, &kl); r->yer = ke < .02f && ka > .12f ? (hq.z < 0 ? 8 : 9) : 7; if (ke > .02f) ka = -1; } }
@@ -60,12 +61,14 @@ static int ornekle(v3 o, v3 rd, Orn *r) {
   if (m == EYE) { float az = hq.z < 0 ? -1 : 1; v3 c = nrm(V(hq.x - EX, hq.y - EY, hq.z - az * EZ)), g = nrm(V(.93f, .02f + G.p.gazey, az * .33f + G.p.gaze)), L = nrm(cross(V(0, 1, 0), g)), U = cross(g, L); float x1 = dot(c, L), y1 = dot(c, U), z1 = dot(c, g), rr = sqrtf(x1 * x1 + y1 * y1), pw = .75f + .25f * G.p.pupil, pd = len(V(x1 / (.12f + .30f * pw), y1 / (.32f + .12f * pw), 0)); r->yer = 7; r->id = z1 > 0 && pd < 1 ? O_GOZBEBEK : rr > .80f || y1 > .30f ? O_IRISKOYU : O_IRIS; return 1; }
   if (m == MOUTH) { r->id = hq.x > .10f && G.p.tongue > .2f ? O_DIL : O_AGIZ; r->yer = 7; return 1; } if (m == TOOTH) { r->id = O_DIS; r->yer = 7; return 1; }
   if (m == STICK) { int tp; stickd(p, &tp); r->id = tp == 1 ? O_KREM : tp == 2 ? O_ODUL2 : tp == 3 ? O_ODUL3 : O_ODUL1; r->yer = 10; return 1; }
-  r->yer = 20 + (m > 90 ? 9 : m); float sheen; v3 c = housecol(p, m, &sheen); int E = MZN - 6;
+  r->yer = 20 + (m > 90 ? 9 : m); float sheen, sp = 0, gl = 0;
+  if (m >= PCERCEVE && m <= PMANZARA) { if (m == PMANZARA) { r->id = enyakin(manzara(p.x, p.y), G_PEN); r->isik = .62f; return 1; } r->id = enyakin(pencereRenk(p, m, &sp, &gl, &sheen), G_PEN); return 1; }   // manzara kendi ışığıyla: tonu değişmez
+  v3 c = housecol(p, m, &sheen); int E = MZN - 6;
   if (m == WALL || m == CUSH) r->id = okl(c).l < .42f ? E + 3 : E; else if (m == ROOF) { r->id = E + 1; r->isik += .34f * (.55f - worley(V(p.x * 9, p.y * 9, p.z * 9))); } else if (m == DONUT) { r->id = okl(c).l < .35f ? E + 3 : E + 2; r->isik += .16f * (.5f - worley(V(p.x * 14, p.y * 14, p.z * 14))); } else if (m == PELUS) { r->id = E + 2; r->isik = .62f + (p.y > CMY ? .30f : .0f) * (maxf(fabsf(p.x - CMX), fabsf(p.y - CMY)) > CMR - .02f); } else if (m == INSIDE) r->id = E + 4; else r->id = E + 5;
   return 1;
 }
 static void pixelart(const char *an, int fr, int cnt, int dir, int W, int H, float S, float cx, float base, unsigned char *I) {
-  enum { SS = 4 }; HOUSE = 0; CATON = 1; OX = OY = OZ = 0; SADE = 1; Pose P = pose(an, fr, cnt); P.eye *= 1.30f; if (P.eye > .30f) P.eye = maxf(P.eye, .85f); P.pupil = maxf(P.pupil, .55f); rig(P, dir < 0); if (!MZN) paletKur();
+  enum { SS = 4 }; HOUSE = 0; CATON = 1; PENCERE = 0; OX = OY = OZ = 0; SADE = 1; Pose P = pose(an, fr, cnt); P.eye *= 1.30f; if (P.eye > .30f) P.eye = maxf(P.eye, .85f); P.pupil = maxf(P.pupil, .55f); rig(P, dir < 0); if (!MZN) paletKur();
   int n = W * H, *id = malloc(n * sizeof(int)), *yer = malloc(n * sizeof(int)), *b = malloc(n * sizeof(int)), *y2 = malloc(n * sizeof(int)); float *isik = malloc(n * sizeof(float)), *z = malloc(n * sizeof(float)), *kr = malloc(n * sizeof(float));
 #pragma omp parallel for schedule(dynamic, 2)
   for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
