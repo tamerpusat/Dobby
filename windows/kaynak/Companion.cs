@@ -16,7 +16,7 @@ namespace Dobby
     /// <summary>Brings brain, pictures, windows and menu together.</summary>
     public sealed class Companion : ApplicationContext
     {
-        const int CatWidth = 520, CatHeight = 424, CatPivotX = 260, CatPivotY = 336, HouseWidth = 672, HouseHeight = 432, HousePivotX = 336, HousePivotY = 405; const double DoorOffset = -126, Scruff = 152;
+        const int CatWidth = 520, CatHeight = 544, CatPivotX = 260, CatPivotY = 456, HouseWidth = 672, HouseHeight = 432, HousePivotX = 336, HousePivotY = 405; const double DoorOffset = -126, Scruff = 152;
         readonly Settings settings = new Settings(); readonly SpriteStore store; readonly Brain brain; readonly Stage cat, house; readonly NotifyIcon tray; readonly CatWindow own = new CatWindow(); readonly Updater updater; readonly Timer daily = new Timer { Interval = 10000 }; readonly Timer timer = new Timer { Interval = 15 }; readonly Stopwatch watch = Stopwatch.StartNew();
         readonly double dpi; double last, onTop; double houseX; bool hidden; Screen screen;
         readonly Timer second = new Timer { Interval = 1000 }; int seconds; bool special; long idleBefore, allBefore; System.Media.SoundPlayer player; bool busy;

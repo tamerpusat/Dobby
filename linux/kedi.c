@@ -60,7 +60,7 @@ static void hepsiBitti(void) {
 static void biri(GPid p, gint d, gpointer v) { (void)v; g_spawn_close_pid(p); for (int i = 0; i < isSay; i++) if (isler[i] == p) isler[i] = 0; if (d) hataVar = 1; if (!--calisan) hepsiBitti(); }
 static gboolean ilerle(gpointer v) { (void)v; if (!cizim) return FALSE; gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(cubuk), kedi_yuzde() / 100.); return TRUE; }
 static void hazirla(gpointer v) { (void)v; if (nice(10)) {} }
-static gboolean yeniCizim(const char *y) { char *d = g_build_filename(y, "kareler.txt", NULL), *m = NULL; gboolean v = g_file_get_contents(d, &m, NULL, NULL) && strstr(m, " window "); g_free(m); g_free(d); return v; }   // bu sürümün hareketleri çizilmiş mi
+static gboolean yeniCizim(const char *y) { char *d = g_build_filename(y, "kareler.txt", NULL), *m = NULL; gboolean v = g_file_get_contents(d, &m, NULL, NULL) && strstr(m, " kalorifer"); g_free(m); g_free(d); return v; }   // bu sürümün çizimi mi (kaloriferli pencere)
 static void kaydet(void) {
   if (cizim) return; char *k = duzenlenen ? g_strdup(duzenlenen) : g_strdup_printf("%ld", (long)time(NULL)), *y = kedi_yolu(k), *yeni = g_build_filename(y, "yeni", NULL), *isim = g_strstrip(g_strdup(gtk_entry_get_text(GTK_ENTRY(ad)))), *o = ozellik(); int ky = sec_(kiyafet); if (!*isim) { g_free(isim); isim = g_strdup(yaz("Kedim")); } g_mkdir_with_parents(y, 0755); Kedi *e = duzenlenen ? kedi_oku(k) : NULL;
   if (e && !strcmp(e->ozellik, o) && e->kiyafet == ky && yeniCizim(y)) { yazdir(y, isim, o, ky); gtk_widget_hide(pencere); kedi_hazir(k); g_free(k); }   // yalnızca adı değişti; eski çizimde pencere yoksa yeniden çizilir

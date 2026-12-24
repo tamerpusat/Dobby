@@ -7,7 +7,7 @@ fotoğraflardan kesilmiş hiçbir görüntü içermiyor.
 ![Dobby'nin 3B modeli: dört kıyafet ve kıyafetsiz hâli, yürürken, pencerede, evinde ve uyurken](onizleme.jpg)
 
 *English: rigged and animated glTF 2.0 model of Dobby, a sphynx cat: 42 bones, 41 clips, four outfits,
-a window perch and a cat house. Metres, +Y up, +Z forward. Clip metadata (`loop`, `fps`, `scene`) is in each
+a window with a radiator bed and a cat house. Metres, +Y up, +Z forward. Clip metadata (`loop`, `fps`, `scene`) is in each
 animation's `extras`.*
 
 ## Dosyalar
@@ -19,7 +19,7 @@ animation's `extras`.*
 | `dobby_cizgili.glb` | Çizgili yeleğiyle |
 | `dobby_haki.glb` | Haki yeleğiyle |
 | `dobby_orgu.glb` | Annenin ördüğü yelekle |
-| `pencere.glb` | Pencere tüneği (`w…` hareketleriyle aynı yerde durur) |
+| `pencere.glb` | Pencere, altında kalorifer ve ona asılı yatak (`w…` hareketleriyle aynı yerde durur) |
 | `ev.glb` | Kedi evi (`h…` hareketleriyle aynı yerde durur) |
 | `obj/dobby.obj` | Ayakta duruş pozu: iskeletsiz, hareketsiz (kıyafetsiz) |
 
@@ -112,8 +112,8 @@ gezdirdiğinizde oturan Dobby başını bir yandan öbür yana çevirir (ör. fa
 
 | Ad | Süre (sn) | Döngü | Ne yapıyor |
 |---|---|---|---|
-| `wup` | 1,21 |  | tüneğe çıkma |
-| `wsit` | 4,0 | evet | tünekte oturup dışarıyı izleme (arkadan) |
+| `wup` | 1,21 |  | yatağa sıçrayıp çıkma |
+| `wsit` | 4,0 | evet | yatakta, bir patisi kaloriferin üstünde, dışarıyı izleme (arkadan) |
 | `wlook` | 1,12 |  | sağa sola bakma |
 | `wback` | 2,19 |  | omzunun üstünden size bakma |
 

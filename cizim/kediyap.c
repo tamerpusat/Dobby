@@ -7,7 +7,7 @@
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #define STBI_WRITE_NO_STDIO_HDR
 #include "stb_image_write.h"
-enum { OLCEK = 240, KE = 500, KB = 424, KT = 88, EE = 672, EB = 432, ET = 27, P = 4, AS = 72, AE = 156, AB = 128, AT = 26, AEE = 202, AEB = 130, AET = 8 };   // A..: pixel art, bir birim 72 piksel
+enum { OLCEK = 240, TEK = 120, KE = 500, KB = 424, KT = 88, EE = 672, EB = 432, ET = 27, P = 4, AS = 72, AE = 156, AB = 128, AT = 26, AEE = 202, AEB = 130, AET = 8 };   // A..: pixel art, bir birim 72 piksel
 #define KX -.075f
 #define EVX -.012f
 static const struct { const char *ad; int n, fps, dongu, ev, yer; } HAREKET[] = {   // yer: 1 pencere tüneği, 2 sıcak cihaz (ikisi de yalnız sağa dönük)
@@ -36,9 +36,9 @@ static void ortala(const Lab *x, int n, int k) {   // k-means, hep aynı tohumla
   PSAY += k;
 }
 static void ayarla(int ev) { kamera(ev ? .20f : 0); }
-static void kare(int h, int i, int yon, int ornek, u8 *I, float *Z) { ayarla(HAREKET[h].ev); if (HAREKET[h].ev) kareCiz(HAREKET[h].ad, i, HAREKET[h].n, 1, EE, EB, OLCEK, EVX, ET, ornek, I, Z); else kareCiz(HAREKET[h].ad, i, HAREKET[h].n, yon, KE, KB, OLCEK, KX * yon, KT, ornek, I, Z); }
+static void kare(int h, int i, int yon, int ornek, u8 *I, float *Z) { ayarla(HAREKET[h].ev); if (HAREKET[h].ev) kareCiz(HAREKET[h].ad, i, HAREKET[h].n, 1, EE, EB, OLCEK, EVX, ET, ornek, I, Z); else kareCiz(HAREKET[h].ad, i, HAREKET[h].n, yon, KE, KB + (HAREKET[h].yer == 1 ? TEK : 0), OLCEK, KX * yon, KT, ornek, I, Z); }   // pencere daha yüksek
 // tüneğin ya da cihazın renkleri yalnız kendi hareketlerinde palete eklenir
-static void paletEkle(const char *bos, int k, u8 *I, float *Z) { int w = KE / P, h = KB / P, n = 0; v3 *c = malloc(sizeof(v3) * w * h); float *m = malloc(sizeof(float) * w * h); Lab *x = malloc(sizeof(Lab) * w * h); ayarla(0); kareCiz(bos, 0, 1, 1, KE, KB, OLCEK, KX, KT, 1, I, Z); kucult(I, KE, KB, c, m); for (int i = 0; i < w * h; i++) if (m[i] > .95f) x[n++] = ton(c[i]); ortala(x, n, k); free(c); free(m); free(x); }
+static void paletEkle(const char *bos, int k, u8 *I, float *Z) { int boy = KB + (!strcmp(bos, "window") ? TEK : 0), w = KE / P, h = boy / P, n = 0; v3 *c = malloc(sizeof(v3) * w * h); float *m = malloc(sizeof(float) * w * h); Lab *x = malloc(sizeof(Lab) * w * h); ayarla(0); kareCiz(bos, 0, 1, 1, KE, boy, OLCEK, KX, KT, 1, I, Z); kucult(I, KE, boy, c, m); for (int i = 0; i < w * h; i++) if (m[i] > .95f) x[n++] = ton(c[i]); ortala(x, n, k); free(c); free(m); free(x); }
 static void fark(u8 *f, const u8 *ev, int W, int H, float S, float alt, int esik, int kapi) { for (int y = 0; y < H; y++) for (int x = 0; x < W; x++, f += 4, ev += 4) { int d = 0; for (int c = 0; c < 4; c++) d |= abs(f[c] - ev[c]) > esik; if (!d || (kapi && (y < H - alt - .92f * S || x < W / 2 - 1.10f * S || x > W / 2 + .14f * S))) memset(f, 0, 4); else if (f[3] < 3) f[3] = 3; } }   // boş evden (ya da tünekten) farklı yerler saklanır; evde yalnız kapının çevresi
 // tünek ve cihaz yavaşça belirir: tam kare ile yalnız kedinin karışımı (paketle.py'deki gibi)
 static float gorunurluk(int i, int n, float bas, float son) { float t = sat(((float)i / (n - 1) - bas) / (son - bas)); return t * t * (3 - 2 * t); }
@@ -64,18 +64,18 @@ static int yapistir(u8 **f, int n, int W, int H, int px, int py, int pay, const 
   int x0 = W, x1 = 0, y0 = H, y1 = 0; for (int k = 0; k < n; k++) for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (f[k][4 * (y * W + x) + 3] > 2) { if (x < x0) x0 = x; if (x >= x1) x1 = x + 1; if (y < y0) y0 = y; if (y >= y1) y1 = y + 1; }
   if (x1 <= x0) { x0 = px; x1 = px + 1; y0 = py; y1 = py + 1; } /* hepsi boşsa tek nokta */ x0 = x0 > pay ? x0 - pay : 0; y0 = y0 > pay ? y0 - pay : 0; x1 = x1 + pay < W ? x1 + pay : W; y1 = y1 + pay < H ? y1 + pay : H; int w = x1 - x0, h = y1 - y0, st = (int)ceil(sqrt(n * (double)h / w)); if (st < 1) st = 1; if (st > n) st = n; int sr = (n + st - 1) / st;
   u8 *S = calloc((size_t)st * w * sr * h, 4); for (int k = 0; k < n; k++) for (int y = 0; y < h; y++) memcpy(S + 4 * ((size_t)(k / st * h + y) * st * w + (size_t)(k % st) * w), f[k] + 4 * ((y + y0) * W + x0), 4 * (size_t)w);
-  int iyi = stbi_write_png(dosya, st * w, sr * h, 4, S, st * w * 4); free(S); fprintf(liste, "%s %d %d %d %d %d\n", bas, st, w, h, px - x0, py - y0); return iyi;
+  int iyi = stbi_write_png(dosya, st * w, sr * h, 4, S, st * w * 4); free(S); fprintf(liste, "%s %d %d %d %d %d%s\n", bas, st, w, h, px - x0, py - y0, strstr(bas, " window ") ? " kalorifer" : ""); return iyi;   /* işaret: eski kedi yeniden çizilsin */
 }
 int main(int ac, char **av) {
   if (ac < 7) { fprintf(stderr, "kullanım: kediyap.c dosyasının başına bak\n"); return 1; } TILT = .07f; WIDE = 1; kedioku(av[2]); OUT = atoi(av[3]); u8 *I = malloc(EE * EB * 4); float *Z = malloc(sizeof(float) * EE * EB * 16);
-  if (!strcmp(av[1], "onizle")) { float o = ac > 7 ? atof(av[7]) : 1; int h = bul(av[4]), W = KE * o, H = KB * o; if (h < 0 || o < .2f || o > 4) return 1; free(I); I = malloc((size_t)W * H * 4); free(Z); Z = malloc(sizeof(float) * W * H); int ev = HAREKET[h].ev; ayarla(ev); if (ev) return 1; kareCiz(av[4], atoi(av[5]), HAREKET[h].n, 1, W, H, OLCEK * o, KX, KT * o, 2, I, Z); return !stbi_write_png(av[6], W, H, 4, I, W * 4); }
+  if (!strcmp(av[1], "onizle")) { float o = ac > 7 ? atof(av[7]) : 1; int h = bul(av[4]), W = KE * o, H = (KB + (h >= 0 && HAREKET[h].yer == 1 ? TEK : 0)) * o; if (h < 0 || o < .2f || o > 4) return 1; free(I); I = malloc((size_t)W * H * 4); free(Z); Z = malloc(sizeof(float) * W * H); int ev = HAREKET[h].ev; ayarla(ev); if (ev) return 1; kareCiz(av[4], atoi(av[5]), HAREKET[h].n, 1, W, H, OLCEK * o, KX, KT * o, 2, I, Z); return !stbi_write_png(av[6], W, H, 4, I, W * 4); }
   const char *kls = av[4]; int parca = atoi(av[5]), toplam = atoi(av[6]), sira = 0; char yol[1024], bas_[128]; snprintf(yol, sizeof yol, "%s/parca-%d.txt", kls, parca); FILE *liste = fopen(yol, "w"); snprintf(yol, sizeof yol, "%s/ilerleme-%d", kls, parca); FILE *iler = fopen(yol, "w"); if (!liste || !iler) return 1; paletYap(I, Z);
   u8 *evF = malloc(EE * EB * 4), *evG = malloc(EE / P * (EB / P) * 4), *evA = malloc(AEE * AEB * 4); { int h = bul("house"); kare(h, 0, 1, getenv("DOBBY_HIZLI") ? 1 : 3, evF, Z); pikselle(evF, EE, EB, evG); pixelart("house", 0, 1, 1, AEE, AEB, AS, -1.f / AS, AET, evA); }
   int hizli = getenv("DOBBY_HIZLI") != NULL;   // DOBBY_HIZLI: denemeler için, her hareketin tek karesi
   for (int h = 0; h < HSAY; h++) for (int y = 1; y > -2; y -= 2) {
     int ev = HAREKET[h].ev, yer = HAREKET[h].yer, n = HAREKET[h].n; const char *ad = HAREKET[h].ad;
     if (y < 0 && (ev || yer || !strcmp(ad, "turn"))) continue; if (sira++ % toplam != parca) continue;
-    int W = ev ? EE : KE, H = ev ? EB : KB, px = ev ? EE / 2 : (int)lroundf(KE / 2 - KX * y * OLCEK), py = H - (ev ? ET : KT); u8 *f[32], *g[32], *a[32]; int aw = ev ? AEE : AE, ah = ev ? AEB : AB; float ax = ev ? -1.f / AS : -6.f / AS * y; char yn = y > 0 ? 'r' : 'l';
+    int W = ev ? EE : KE, H = ev ? EB : KB + (yer == 1 ? TEK : 0), px = ev ? EE / 2 : (int)lroundf(KE / 2 - KX * y * OLCEK), py = H - (ev ? ET : KT); u8 *f[32], *g[32], *a[32]; int aw = ev ? AEE : AE, ah = ev ? AEB : AB + (yer == 1 ? TEK * AS / OLCEK : 0); float ax = ev ? -1.f / AS : -6.f / AS * y; char yn = y > 0 ? 'r' : 'l';
     int renk = PSAY; if (yer) paletEkle(yer == 1 ? "window" : "sbos", yer == 1 ? 14 : 6, I, Z);
     int beliren = !strcmp(ad, "wup") || !strcmp(ad, "sup"); float bas = ad[0] == 'w' ? 0 : .32f, son = ad[0] == 'w' ? .45f : .56f;   // yalnız kedi (wupk, supk) ile karıştırılır
     u8 *kf = malloc((size_t)W * H * 4), *kg = malloc(W / P * (H / P) * 4), *ka = malloc(aw * ah * 4);

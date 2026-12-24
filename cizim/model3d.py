@@ -1174,7 +1174,7 @@ def obj_yaz(klasor, C, deri, goz, biyik):
 
 # ------------------------------------------------------------------ ev ve pencere (sabit dekor)
 def dekor_uret(C, cikti, hizli):
-    for ad, tur, alt, ust, h, hedef in (('pencere', T_PENCERE, (-.80, -.04, -.70), (.76, 1.35, .38), .0042, 30000), ('ev', T_EV, (-1.34, -.02, -.66), (1.30, 1.68, .60), .0065, 40000)):
+    for ad, tur, alt, ust, h, hedef in (('pencere', T_PENCERE, (-1.02, -.04, -.70), (.96, 1.82, .38), .0042, 40000), ('ev', T_EV, (-1.34, -.02, -.66), (1.30, 1.68, .60), .0065, 40000)):
         bilgi(f'dekor: {ad}')
         C.sahne(tur)
         V, F = poligonlastir(C, tur, alt, ust, h * (2 if hizli else 1))
@@ -1187,7 +1187,7 @@ def dekor_uret(C, cikti, hizli):
         coz = 1024 if hizli else 2048
         esle, F2, UV = uv_ac(V, F, coz, max(2, coz // 512))
         V2, N2 = V[esle], N[esle]; TG = teget(V2, N2, UV, F2)
-        puruz = (lambda M, P: np.where(M == 13, .55, np.where(M == 12, .45, np.where(M == 16, .35, .92)))) if tur == T_PENCERE else (lambda M, P: np.full(len(P), .9))
+        puruz = (lambda M, P: np.where(M == 13, .55, np.where(M == 12, .45, np.where((M == 16) | (M == 23), .35, np.where(M == 22, .40, .92))))) if tur == T_PENCERE else (lambda M, P: np.full(len(P), .9))
         renk, normal, orm = dokular(C, V2, N2, TG, UV, F2, coz, tur, puruz, ince_e=.0022)
         g = GLB()
         _, M = C.uzaklik(V2[F2].mean(1), tur, 0, True)

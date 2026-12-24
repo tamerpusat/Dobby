@@ -9,12 +9,13 @@ OUT="../kareler"; P=4; K=ARG[0] if ARG else 'kazak'
 STIL=('detayli',) if DET else ('gercekci','pixelart','piksel'); HAM=('ham/detayli-' if DET else 'ham/')+K
 TUNEKTE=('wsit','wlook','wback')   # boş tüneğin (window) üstüne konanlar
 BELIREN=('wup','sup')   # başında yalnız kedi (wupk, supk) ile karıştırılır: tünek ve cihaz yavaşça belirir
-def raw(a,s,i,house): w,h=(HW,HH) if house else (CW,CH); return np.fromfile(f'{HAM}/{a}_{s}_{i:02d}',np.uint8).reshape(h,w,4)
+def ek(a): return TUNEK_EK if a in WINDOW or a=='wupk' else 0   # pencere kareleri daha yüksek
+def raw(a,s,i,house): w,h=(HW,HH) if house else (CW,CH+ek(a)); return np.fromfile(f'{HAM}/{a}_{s}_{i:02d}',np.uint8).reshape(h,w,4)
 def fark(f,taban,esik,s=None,alt=None):   # yalnız boş evden (ya da tünekten) farklı yerler saklanır; program bunu onun üstüne koyar. s: birimin pikseli, alt: zeminin altı
     m=(np.abs(f.astype(np.int16)-taban.astype(np.int16))>esik).any(-1); h,w=m.shape
     if s: kapi=np.zeros_like(m); kapi[max(0,int(h-alt-.92*s)):,max(0,int(w/2-1.10*s)):int(w/2+.14*s)]=1; m&=kapi   # evde yalnızca kapının çevresi
     o=np.where(m[...,None],f,0).astype(np.uint8); o[m,3]=np.maximum(f[m,3],3); return o
-def rawpx(a,s,i,house): w,h=(PHW,PHH) if house else (PW,PH); return np.fromfile(f'{HAM}/px_{a}_{s}_{i:02d}',np.uint8).reshape(h,w,4)
+def rawpx(a,s,i,house): w,h=(PHW,PHH) if house else (PW,PH+ek(a)*PS//S); return np.fromfile(f'{HAM}/px_{a}_{s}_{i:02d}',np.uint8).reshape(h,w,4)
 # tüneğe çıkarken boş tünek hareketin ilk yarısında yavaşça belirir: tam kare (tam) ile yalnız kedinin (kedi) karışımı
 def gorunurluk(i,n,a='wup'):   # tünek hareketin ilk yarısında belirir; sıcak cihaz kedi havadayken (poses.h: cihaza)
     bas,son=(0,.45) if a=='wup' else (.32,.56); t=min(1,max(0,(i/(n-1)-bas)/(son-bas))); return t*t*(3-2*t)
@@ -84,7 +85,7 @@ if __name__=='__main__':
             for i in range(n):
                 try: fr.append(raw(a,s,i,house))
                 except (FileNotFoundError,ValueError): miss.append(f'{a}_{s}_{i}'); fr.append(fr[-1] if fr else (raw('stand',s,0,False) if not house else np.zeros((HH,HW,4),np.uint8)+(0)))
-            d=1 if s=='r' else -1; px,py=(HW//2,HH-HB) if house else (round(CW/2-CX*S*d),CH-CB)
+            d=1 if s=='r' else -1; px,py=(HW//2,HH-HB) if house else (round(CW/2-CX*S*d),CH+ek(a)-CB)
             if fr[0][...,3].max()==0: fr[0][-60:,200:400]=(140,130,125,255); fr=[fr[0]]*n
             if a in BELIREN: kedi=[raw(a+'k',s,i,False) for i in range(n)]; gf=[karistir(f,c,gorunurluk(i,n,a)) for i,(f,c) in enumerate(zip(fr,kedi))]
             else: gf=[fark(f,TUNEK[0],3) for f in fr] if a in TUNEKTE else [fark(f,EV[0],3,S,HB) for f in fr] if ust else fr
@@ -95,7 +96,7 @@ if __name__=='__main__':
             elif a in TUNEKTE: pf=[fark(f,TUNEK[1],0) for f in pf]
             elif ust: pf=[fark(f,EV[1],0,S/P,HB/P) for f in pf]
             g=sheet(pf,round(px/P),round(py/P),f'{OUT}/piksel/{K}/{a}_{s}.png',True); L.append(f'piksel/{K} {a} {s} {n} {fps} {loop} '+' '.join(map(str,g)))
-            ax,ay=(round(PHW/2+(HX-PHX)*PS),PHH-PHB) if house else (round(PW/2-PCX*PS*d),PH-PCB); xf=[rawpx(a,s,i,house) for i in range(n)]
+            ax,ay=(round(PHW/2+(HX-PHX)*PS),PHH-PHB) if house else (round(PW/2-PCX*PS*d),PH+ek(a)*PS//S-PCB); xf=[rawpx(a,s,i,house) for i in range(n)]
             if a in BELIREN: xf=[serp(f,rawpx(a+'k',s,i,False),gorunurluk(i,n,a)) for i,f in enumerate(xf)]
             elif a in TUNEKTE: xf=[fark(f,TUNEK[2],0) for f in xf]
             elif ust: xf=[fark(f,EV[2],0,PS,PHB) for f in xf]

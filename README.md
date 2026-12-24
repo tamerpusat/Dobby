@@ -31,7 +31,7 @@ Dobby gelir ve bilgisayar her açıldığında kendisi yeniden gelir. Yönetici 
 - **Tıkla:** sevilir.
 - **Tut ve taşı:** Dobby'yi de evini de istediğin yere koyabilirsin.
 - **Evine tıkla:** içeri girip uyur.
-- **Pencereden baksın:** tüneğine zıplayıp arkasını döner, dışarıyı izlerken sağa sola bakar. Arada kendisi de çıkar.
+- **Pencereden baksın:** pencerenin altındaki kalorifer yatağına zıplayıp arkasını döner, bir patisini kaloriferin üstüne koyar, dışarıyı izlerken sağa sola bakar. Arada kendisi de çıkar.
 - **Sıcak yer:** bilgisayar çok çalışırken sıcak bir cihazın üstüne kıvrılıp uyuklar. Videolarından birinde ses arayüzünün üstünde böyle yatıyordu.
 - **İmlecini yaklaştır:** gözleriyle takip eder, bazen pusup üstüne atlar.
 - **Sağ tıkla:** ödül ver, uyut, evine gönder, imleci kovalat. Mac'te aynı menü yukarıdaki 🐾 simgesinde de var.
@@ -53,7 +53,7 @@ TestNG (ve Cucumber) koşun bitince ya da Claude Code işini bitirince Dobby ekr
 
 ## Web odası
 
-Kurulum istemeden, telefondan bile: Dobby'nin 3B odası. Sev, ödül ver, top at, pencereye ya da evine gönder.
+Kurulum istemeden, telefondan bile: Dobby'nin 3B odası. Sev, ödül ver, top at, pencereye, kaloriferde ısınmaya ya da evine gönder.
 
 **https://tamerpusat.github.io/Dobby/**
 

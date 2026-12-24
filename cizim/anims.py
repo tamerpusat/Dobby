@@ -5,6 +5,7 @@ CAT = dict(walk=(28,31.5,1), stand=(24,16,1), turn=(10,24,0), sitdown=(13,26,0),
            sniff=(34,16,0), groom=(40,18,0), rub=(32,18,0), paw=(30,20,0), slowblink=(28,14,0), flop=(20,16,0), side=(32,12,1))   # videolarından: koklama, yalanma, sürtünme, pati, göz kırpma, yana yatma
 # pencere tüneği: arkası dönük dışarıyı izler. Yalnız bir yöne (sağa) çizilir; window boş tünektir, ötekiler onun üstüne konur
 WINDOW = dict(window=(1,1,0), wup=(30,24,0), wsit=(32,8,1), wlook=(25,16,0), wback=(36,16,0))
+TUNEK_EK = 120   # pencere kareleri bu kadar (240 piksellik birimde) daha yüksek çizilir: kalorifer ve ona asılı yatak
 # sıcak cihaz (videosunda ses arayüzünün üstündeydi): sup üstüne çıkar (tersine oynayınca iner), sicak uyuklar, sbak sana bakar. sbos yalnız cihaz (pixel paleti)
 SICAK = dict(sbos=(1,1,0), sup=(22,18,0), sicak=(32,8,1), sbak=(28,14,0))
 # "Daha gerçekçi" görünüm: kareleri büyük olduğundan, yavaş bekleme döngüleri daha az kareyle çizilir (süreleri aynı kalır)

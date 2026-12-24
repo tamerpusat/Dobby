@@ -54,9 +54,9 @@ static void evdenCik(Beyin *b) { bool ev = iceride(b); sil(b); if (!ev) return; 
 // ---- pencere ----
 // Tünek ekrana sığmalı, evin de önüne gelmemeli. Resmi kedinin yerinden sola 180, sağa 167 birim; ev kapısından sola 190, sağa 450 taşar.
 static double tunekYeri(const Beyin *b) {
-  double k = b->olcek, a = b->sol + 90 * k, u = b->sag - 77 * k; if (u < a) a = u = (b->sol + b->sag) / 2;
+  double k = b->olcek, a = b->sol + 135 * k, u = b->sag - 122 * k; if (u < a) a = u = (b->sol + b->sag) / 2;
   double x = fmax(a, fmin(u, b->x));   // olduğu yere en yakını: seslenince hemen çıksın
-  if (b->evVar) { double e1 = b->kapi - 360 * k, e2 = b->kapi + 630 * k; if (x > e1 && x < e2) { bool sola = e1 >= a, saga = e2 <= u; if (sola && (!saga || x - e1 <= e2 - x)) x = e1; else if (saga) x = e2; } }
+  if (b->evVar) { double e1 = b->kapi - 380 * k, e2 = b->kapi + 650 * k; if (x > e1 && x < e2) { bool sola = e1 >= a, saga = e2 <= u; if (sola && (!saga || x - e1 <= e2 - x)) x = e1; else if (saga) x = e2; } }
   return x;
 }
 static void pencereyeCik(Beyin *b) { gec(b, AYAKTA); yuru(b, tunekYeri(b)); ekle(b, "wup", 1, PENCEREDE, false); ekle(b, "wsit", 1, PENCEREDE, false); ekle(b, "wlook", 1, PENCEREDE, false); }   // çıkınca önce etrafa bakar

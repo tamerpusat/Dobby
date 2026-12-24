@@ -171,7 +171,7 @@ DISA void m3_renk(const float *P, const int *M, float *N, int n, float *rgb, int
     else if (tur == T_EV) { c = housecol(p, m, &sheen);   // evin içi çizimdeki gibi derine doğru kararır (renge işlenir)
       if (p.z < .32f && m != WALL && m != ROOF && m != DONUT && m != CUSH && m != PELUS) { float k = ss(-.24f, .30f, p.z); c = mul(c, mixf(.04f, 1, k * k)); } }
     else if (tur == T_ODUL) { int tp; stickd(p, &tp); c = tp == 1 ? hex(0xe9c98f) : tp == 2 ? hex(0xf2ede2) : tp == 3 ? hex(0xd9825a) : hex(0x5aa3a8); }
-    else if (tur == T_PENCERE) c = m == PMANZARA ? mul(manzara(p.x, p.y), 1.30f) : pencereRenk(p, m, &spec, &gl, &sheen);
+    else if (tur == T_PENCERE) c = m == PMANZARA ? mul(manzara(p.x, p.y - TH), 1.30f) : pencereRenk(p, m, &spec, &gl, &sheen);
     else if (m == MOUTH) c = hex(0x5a2a28);
     else if (m == TOOTH) c = hex(0xf6efe2);
     else if (m == EYE) c = goz_detay(p);

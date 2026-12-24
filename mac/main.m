@@ -21,7 +21,7 @@ extern char **environ;
 #define CERCEVESIZ NSWindowStyleMaskBorderless
 #define CERCEVESIZ_PANEL (NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel)
 #endif
-enum { KEDI_EN = 520, KEDI_BOY = 424, KEDI_X = 260, KEDI_Y = 336, EV_EN = 672, EV_BOY = 432, EV_X = 336, EV_Y = 405 };
+enum { KEDI_EN = 520, KEDI_BOY = 544, KEDI_X = 260, KEDI_Y = 456, EV_EN = 672, EV_BOY = 432, EV_X = 336, EV_Y = 405 };
 #define KAPI -126.0     // kapının evin ortasına uzaklığı
 #define KALP_X -126.0   // evin kalbi
 #define KALP_Y -244.0

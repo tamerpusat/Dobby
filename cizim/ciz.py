@@ -16,9 +16,9 @@ def kareler(k,detayli=False,yeni=None):   # yeni: yalnız bu hareketler
     for a,(n,f,l) in sec(CAT).items():
         for d,s in ((1,'r'),(-1,'l')):
             if a!='turn' or d>0: yield from ((d,f"{a} {i} {n} {d} {ham}/{a}_{s}_{i:02d}") for i in range(n))
-    for a,(n,f,l) in sec(WINDOW).items():
-        yield from ((1,f"{a} {i} {n} 1 {ham}/{a}_r_{i:02d}") for i in range(n))
-        if a=='wup': yield from ((1,f"wupk {i} {n} 1 {ham}/wupk_r_{i:02d}") for i in range(n))   # tüneksiz kedi: tünek yavaşça belirsin diye
+    for a,(n,f,l) in sec(WINDOW).items():   # 2: pencere, daha yüksek tuvale
+        yield from ((2,f"{a} {i} {n} 1 {ham}/{a}_r_{i:02d}") for i in range(n))
+        if a=='wup': yield from ((2,f"wupk {i} {n} 1 {ham}/wupk_r_{i:02d}") for i in range(n))   # tüneksiz kedi: tünek yavaşça belirsin diye
     for a,(n,f,l) in sec(SICAK).items():
         yield from ((1,f"{a} {i} {n} 1 {ham}/{a}_r_{i:02d}") for i in range(n))
         if a=='sup': yield from ((1,f"supk {i} {n} 1 {ham}/supk_r_{i:02d}") for i in range(n))   # cihazsız kedi: cihaz yavaşça belirsin diye
@@ -29,7 +29,9 @@ if __name__=='__main__':
     hepsi=list(kareler(k,detayli,yeni)); hep=[(d,s) for d,s in hepsi[i-1::n] if not os.path.exists(s.split()[-1])]
     for d in (1,-1): ciz(k,[s for e,s in hep if e==d],[CW,CH,S,CX*d,CB,3],detayli=detayli)
     ciz(k,[s for e,s in hep if e==0],[HW,HH,S,HX,HB,3,.20],detayli=detayli)
+    ciz(k,[s for e,s in hep if e==2],[CW,CH+TUNEK_EK,S,CX,CB,3],detayli=detayli)
     if detayli: sys.exit(0)   # ayrıntılı görünümün pixel art hâli yoktur
     ham='ham/'+k; px=[(d,s.replace(f'{ham}/',f'{ham}/px_')) for d,s in hepsi[i-1::n]]; px=[(d,s) for d,s in px if not os.path.exists(s.split()[-1])]
     for d in (1,-1): ciz(k,[s for e,s in px if e==d],[PW,PH,PS,PCX*d,PCB,1],True)
     ciz(k,[s for e,s in px if e==0],[PHW,PHH,PS,PHX,PHB,1,.20],True)
+    ciz(k,[s for e,s in px if e==2],[PW,PH+TUNEK_EK*PS//S,PS,PCX,PCB,1],True)

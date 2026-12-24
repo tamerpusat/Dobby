@@ -66,7 +66,7 @@ namespace Dobby
             if (drawing != null) return; string id = editing ?? ((long)(DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalSeconds).ToString(), folder = Path.Combine(Cats.Root, id), call = name.Text.Trim(); if (call == "") call = Words.Say("Kedim"); var cat = new Cat { Id = id, Name = call, Look = Look_, Clothes = clothes.SelectedIndex }; Cat was = editing == null ? null : Cat.Read(id);
             try
             {
-                Directory.CreateDirectory(folder); string list = Path.Combine(folder, "kareler.txt"); if (was != null && was.Look == cat.Look && was.Clothes == cat.Clothes && File.Exists(list) && File.ReadAllText(list).Contains(" window ")) { cat.Write(folder); Hide(); if (Finished != null) Finished(id); return; }   // only the name is new; a drawing without the newest movements is made again
+                Directory.CreateDirectory(folder); string list = Path.Combine(folder, "kareler.txt"); if (was != null && was.Look == cat.Look && was.Clothes == cat.Clothes && File.Exists(list) && File.ReadAllText(list).Contains(" kalorifer")) { cat.Write(folder); Hide(); if (Finished != null) Finished(id); return; }   // only the name is new; a drawing without the newest movements is made again
                 fresh = Path.Combine(folder, "yeni"); Cats.Remove(fresh); Directory.CreateDirectory(Path.Combine(fresh, "gercekci")); Directory.CreateDirectory(Path.Combine(fresh, "pixelart")); Directory.CreateDirectory(Path.Combine(fresh, "piksel")); cat.Write(fresh); int n = Math.Max(1, Math.Min(12, Environment.ProcessorCount - 1)); work = new List<Process>(); drawing = id;
                 for (int i = 0; i < n; i++) work.Add(Cats.Paint("yap", cat.Look, cat.Clothes.ToString(), fresh, i.ToString(), n.ToString()));
             }
