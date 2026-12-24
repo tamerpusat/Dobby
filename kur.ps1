@@ -13,7 +13,9 @@
     $env:DOBBY = $null; Kapat
     Remove-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name Dobby -ErrorAction SilentlyContinue
     Remove-Item $klasor -Recurse -Force -ErrorAction SilentlyContinue
-    Remove-Item (Join-Path $env:APPDATA 'Dobby') -Recurse -Force -ErrorAction SilentlyContinue
+    $ayar = Join-Path $env:APPDATA 'Dobby'; $ses = Join-Path $ayar 'Sesler'   # senin koydugun ses kayitlari silinmez
+    Get-ChildItem $ayar -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne 'Sesler' } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+    if (Get-ChildItem $ses -ErrorAction SilentlyContinue) { Write-Host "`n  Ses kayitlarin duruyor: $ses" } else { Remove-Item $ayar -Recurse -Force -ErrorAction SilentlyContinue }
     Write-Host "`n  Dobby bu bilgisayardan kaldirildi.`n"; return
   }
   if (-not [Environment]::Is64BitOperatingSystem) { throw 'Dobby 64-bit Windows istiyor.' }

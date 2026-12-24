@@ -1,6 +1,8 @@
 #!/bin/sh
 # builds Dobby.exe with Mono
-cd "$(dirname "$0")/.."; mkdir -p cikti; R=""; for f in kareler/*/*/*.png; do R="$R -resource:$f,$(echo "$f" | tr / .)"; done
+cd "$(dirname "$0")/.."; mkdir -p cikti; R=""; for f in kareler/*/*/*.png; do case "$f" in kareler/detayli/*) continue ;; esac; R="$R -resource:$f,$(echo "$f" | tr / .)"; done
+# the extra realistic frames are not in the program but in Dobby-detayli.tar; whoever chooses that look downloads them
+sh araclar/detayli-ozet.sh > cikti/detayli.ozet; R="$R -resource:cikti/detayli.ozet,kareler.detayli.ozet"
 echo "[assembly: System.Reflection.AssemblyVersion(\"${1:-0.0.0}.0\")]" > cikti/surum.cs
 x86_64-w64-mingw32-gcc -O3 -ffast-math -msse4.1 -w -static -s cizim/kediyap.c -o cikti/kediyap.exe -lm || exit 1   # gcc-mingw-w64-x86-64
 # the brain of the Mac and Linux versions, as a small library that lies inside Dobby.exe

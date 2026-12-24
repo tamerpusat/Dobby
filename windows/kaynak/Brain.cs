@@ -7,7 +7,7 @@ using System.Security.Cryptography;
 
 namespace Dobby
 {
-    public enum Posture { Stand, Sit, Loaf, Sleep, Home, Perched, Side }   // as Durus in ortak/beyin.h
+    public enum Posture { Stand, Sit, Loaf, Sleep, Home, Perched, Side, Warm }   // as Durus in ortak/beyin.h
 
     /// <summary>What a clip needs to be played. The sprite store knows it, the brain only asks.</summary>
     public interface IClipInfo { bool Has(string clip); int Frames(string clip); double Fps(string clip); bool Ready(string clip, int direction); }
@@ -22,7 +22,7 @@ namespace Dobby
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)][return: MarshalAs(UnmanagedType.I1)] delegate bool Drawn([MarshalAs(UnmanagedType.LPStr)] string clip);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int Now();
         [StructLayout(LayoutKind.Sequential)] struct State { public double X, Y; public int Direction, Posture, Frame, Inside, Perched, Asleep; public IntPtr Clip; }
-        enum Command { Greet, Pet, Treat, Sleep, Wake, Home, ComeOut, Attack, PickUp, Drop, Perch, Refresh }   // the order in windows/kopru.c
+        enum Command { Greet, Pet, Treat, Sleep, Wake, Home, ComeOut, Attack, PickUp, Drop, Perch, Refresh, Warm }   // the order in windows/kopru.c
 
         readonly IntPtr brain; readonly Count frames; readonly Rate fps; readonly Loaded ready; readonly Drawn has; readonly Now hour;   // kept here: the library calls them
         State state; IntPtr clipAt; string clip = "stand";
@@ -60,6 +60,14 @@ namespace Dobby
         public void Perch() { Do(Command.Perch); }
         /// <summary>The look changed: he stops what he can no longer show.</summary>
         public void Refresh() { Do(Command.Refresh); }
+        /// <summary>Onto the warm device, or down from it.</summary>
+        public void Warm() { Do(Command.Warm); }
+        /// <summary>Do not disturb: he goes home and sleeps, and tells nothing.</summary>
+        public void Quiet(bool on) { Place(); dobby_sessiz(brain, on ? 1 : 0); Read(); }
+        /// <summary>1 the tests passed, 2 they failed, 3 the work is done.</summary>
+        public void News(int what) { Place(); dobby_haber(brain, what); Read(); }
+        /// <summary>The computer is busy: he looks for a warm place.</summary>
+        public bool Busy { set { dobby_yogun(brain, value ? 1 : 0); } }
 
         public void Tick(double dt) { Place(); dobby_adim(brain, dt); Read(); }
 
@@ -90,5 +98,8 @@ namespace Dobby
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void dobby_adim(IntPtr b, double seconds);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void dobby_komut(IntPtr b, int what);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void dobby_durum(IntPtr b, out State s);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void dobby_sessiz(IntPtr b, int on);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void dobby_haber(IntPtr b, int what);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void dobby_yogun(IntPtr b, int on);
     }
 }

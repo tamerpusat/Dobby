@@ -47,7 +47,10 @@ mac_kur() {
 mac_kaldir() {
   kapat Dobby
   rm -f "$HOME/Library/LaunchAgents/$KIMLIK.plist"
-  rm -rf "$HOME/Applications/Dobby.app" "$HOME/Library/Application Support/Dobby"
+  rm -rf "$HOME/Applications/Dobby.app"
+  local d="$HOME/Library/Application Support/Dobby"   # senin koyduğun ses kayıtları silinmez
+  if [ -d "$d" ]; then find "$d" -mindepth 1 -maxdepth 1 ! -name Sesler -exec rm -rf {} +; rmdir "$d/Sesler" "$d" 2>/dev/null || true; fi
+  if [ -d "$d/Sesler" ]; then printf '\n  Ses kayıtların duruyor: %s\n' "$d/Sesler"; fi
   defaults delete "$KIMLIK" >/dev/null 2>&1 || true
 }
 
@@ -71,7 +74,8 @@ linux_kur() {
 linux_kaldir() {
   kapat dobby
   rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/dobby.desktop"
-  rm -rf "$HOME/.local/share/dobby" "$HOME/.local/share/dobby-kediler" "${XDG_CONFIG_HOME:-$HOME/.config}/dobby"
+  rm -rf "$HOME/.local/share/dobby" "$HOME/.local/share/dobby-kediler" "$HOME/.local/share/dobby-detayli" "${XDG_CONFIG_HOME:-$HOME/.config}/dobby"
+  if [ -d "$HOME/.local/share/dobby-sesler" ]; then printf '\n  Ses kayıtların duruyor: %s\n' "$HOME/.local/share/dobby-sesler"; fi   # senin koyduğun dosyalar silinmez
 }
 
 ana() {

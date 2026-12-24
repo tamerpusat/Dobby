@@ -20,7 +20,7 @@ namespace Dobby
     {
         const int Keep = 9;
         public static readonly HashSet<string> HouseClips = new HashSet<string> { "house", "hin", "hpeek", "hchin", "harm", "hside", "hcene", "hyan", "hdon" };
-        public static readonly HashSet<string> PerchClips = new HashSet<string> { "wup", "wsit", "wlook", "wback" };   // at the window: these follow each other directly
+        public static readonly HashSet<string> PerchClips = new HashSet<string> { "wup", "wsit", "wlook", "wback", "sup", "sicak", "sbak" };   // at the window and on the warm device: these follow each other directly
         static readonly HashSet<string> OnPerch = new HashSet<string> { "wsit", "wlook", "wback" };   // these hold only what differs from the empty perch, "window"
         readonly Dictionary<string, ClipMeta> meta = new Dictionary<string, ClipMeta>(); readonly Dictionary<string, Clip> loaded = new Dictionary<string, Clip>();
         readonly List<string> wanted = new List<string>(); readonly AutoResetEvent work = new AutoResetEvent(false); readonly object gate = new object(); long clock; bool closing;
@@ -32,14 +32,25 @@ namespace Dobby
             new Thread(Work) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "sprites" }.Start();
         }
         /// <summary>One line for each clip. cat: the folder of a cat that the person made, or null for Dobby, who lies in this program.</summary>
-        void Read(TextReader r, Cat cat)
+        void Read(TextReader r, Cat cat, bool onlyDetail = false)
         {
             for (string line; (line = r.ReadLine()) != null;)
                 {   // style clip direction frames fps loop columns width height pivotX pivotY
                     string[] p = line.Split(' '); if (p.Length < 11) continue; Func<int, int> n = i => int.Parse(p[i], CultureInfo.InvariantCulture);
-                    string style = cat == null ? p[0] : p[0] + "/" + cat.Id; lock (gate) meta[style + "/" + p[1] + "_" + p[2]] = new ClipMeta { Outside = cat != null, File = cat == null ? p[0].Replace('/', '.') + "." + p[1] + "_" + p[2] + ".png" : Path.Combine(cat.Folder, p[0], p[1] + "_" + p[2] + ".png"), Frames = n(3), Fps = double.Parse(p[4], CultureInfo.InvariantCulture), Loop = p[5] == "1", Columns = n(6), W = n(7), H = n(8), PivotX = n(9), PivotY = n(10) };
+                    bool detail = cat == null && p[0].StartsWith("detayli/"); if (onlyDetail && !detail) continue;
+                    string style = cat == null ? p[0] : p[0] + "/" + cat.Id, file = cat == null ? p[0].Replace('/', '.') + "." + p[1] + "_" + p[2] + ".png" : Path.Combine(cat.Folder, p[0], p[1] + "_" + p[2] + ".png"); bool outside = cat != null;
+                    if (detail && Assembly.GetExecutingAssembly().GetManifestResourceInfo("kareler." + file) == null)   // the extra realistic frames come apart, once
+                    { if (!Directory.Exists(DetailFolder)) continue; file = Path.Combine(DetailFolder, p[0].Substring(8), p[1] + "_" + p[2] + ".png"); outside = true; }
+                    lock (gate) meta[style + "/" + p[1] + "_" + p[2]] = new ClipMeta { Outside = outside, File = file, Frames = n(3), Fps = double.Parse(p[4], CultureInfo.InvariantCulture), Loop = p[5] == "1", Columns = n(6), W = n(7), H = n(8), PivotX = n(9), PivotY = n(10) };
                 }
         }
+        /// <summary>Which frames of the extra realistic look this program needs, and how large the download is: from kareler.detayli.ozet.</summary>
+        public static string DetailSum { get { string[] p = DetailInfo(); return p.Length > 0 ? p[0] : ""; } }
+        static string[] DetailInfo() { using (var s = Open("detayli.ozet")) { if (s == null) return new string[0]; using (var r = new StreamReader(s)) return r.ReadToEnd().Split(new[] { ' ', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries); } }
+        public static string DetailFolder { get { return Path.Combine(Path.GetDirectoryName(Cats.Root), "detayli", DetailSum); } }
+        public bool DetailThere { get { return Drawn("detayli/kazak"); } }
+        /// <summary>After the download: only those lines are added, the others stay.</summary>
+        public void ReadDetail() { using (var r = new StreamReader(Open("kareler.txt"))) Read(r, null, true); }
         public void ReadCats() { foreach (Cat c in Cats.All()) try { using (var r = new StreamReader(Path.Combine(c.Folder, "kareler.txt"))) Read(r, c); } catch (IOException) { } }
         static Stream Open(string name) { return Assembly.GetExecutingAssembly().GetManifestResourceStream("kareler." + name); }
         string Key(string clip, int direction) { string k = Style + "/" + clip + "_"; return direction < 0 && meta.ContainsKey(k + "l") ? k + "l" : k + "r"; }
