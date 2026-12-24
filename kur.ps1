@@ -16,6 +16,7 @@
     Remove-Item (Join-Path $env:APPDATA 'Dobby') -Recurse -Force -ErrorAction SilentlyContinue
     Write-Host "`n  Dobby bu bilgisayardan kaldirildi.`n"; return
   }
+  if (-not [Environment]::Is64BitOperatingSystem) { throw 'Dobby 64-bit Windows istiyor.' }
   Write-Host "`n  Dobby yola cikti...`n"
   New-Item $klasor -ItemType Directory -Force | Out-Null
   Invoke-WebRequest "$kaynak/Dobby.exe" -OutFile $yeni -UseBasicParsing

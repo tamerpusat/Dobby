@@ -20,16 +20,16 @@ namespace Dobby
     {
         const int Keep = 9;
         public static readonly HashSet<string> HouseClips = new HashSet<string> { "house", "hin", "hpeek", "hchin", "harm", "hside", "hcene", "hyan", "hdon" };
+        public static readonly HashSet<string> PerchClips = new HashSet<string> { "wup", "wsit", "wlook", "wback" };   // at the window: these follow each other directly
+        static readonly HashSet<string> OnPerch = new HashSet<string> { "wsit", "wlook", "wback" };   // these hold only what differs from the empty perch, "window"
         readonly Dictionary<string, ClipMeta> meta = new Dictionary<string, ClipMeta>(); readonly Dictionary<string, Clip> loaded = new Dictionary<string, Clip>();
         readonly List<string> wanted = new List<string>(); readonly AutoResetEvent work = new AutoResetEvent(false); readonly object gate = new object(); long clock; bool closing;
         public string Style { get; private set; } public double Scale { get; private set; }
 
-        public SpriteStore(string style, double scale)
+        public SpriteStore()
         {
-            Style = style; Scale = scale;
             using (var r = new StreamReader(Open("kareler.txt"))) Read(r, null); ReadCats();
             new Thread(Work) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "sprites" }.Start();
-            foreach (string c in new[] { "stand", "walk", "sit", "sitdown", "turn", "held" }) { Ready(c, 1); Ready(c, -1); }
         }
         /// <summary>One line for each clip. cat: the folder of a cat that the person made, or null for Dobby, who lies in this program.</summary>
         void Read(TextReader r, Cat cat)
@@ -43,20 +43,31 @@ namespace Dobby
         public void ReadCats() { foreach (Cat c in Cats.All()) try { using (var r = new StreamReader(Path.Combine(c.Folder, "kareler.txt"))) Read(r, c); } catch (IOException) { } }
         static Stream Open(string name) { return Assembly.GetExecutingAssembly().GetManifestResourceStream("kareler." + name); }
         string Key(string clip, int direction) { string k = Style + "/" + clip + "_"; return direction < 0 && meta.ContainsKey(k + "l") ? k + "l" : k + "r"; }
-        ClipMeta Meta(string clip) { return meta[Style + "/" + clip + "_r"]; }
-        public bool Has(string style) { return meta.ContainsKey(style + "/stand_r"); } public bool Crisp { get { return Dot(Style) > 0; } }
+        ClipMeta Meta(string clip) { ClipMeta m; lock (gate) meta.TryGetValue(Style + "/" + clip + "_r", out m); return m; }
+        /// <summary>Is this look drawn at all? "detayli/kazak", "gercekci/" and a cat of the person</summary>
+        public bool Drawn(string look) { lock (gate) return meta.ContainsKey(look + "/stand_r"); }
+        /// <summary>Is this movement drawn in the current look? A cat that the person made does not sit at the window, for example.</summary>
+        public bool Has(string clip) { return Meta(clip) != null; } public bool Crisp { get { return Dot(Style) > 0; } }
         /// <summary>How many units one pixel of the picture covers; 0 for the realistic look, which has no visible pixels.</summary>
         public static double Dot(string style) { return style.StartsWith("pixelart") ? 240 / 72.0 : style.StartsWith("piksel") ? 4 : 0; }
-        public int Frames(string clip) { return Meta(clip).Frames; }
-        public double Fps(string clip) { return Meta(clip).Fps; }
+        public int Frames(string clip) { ClipMeta m = Meta(clip); return m == null ? 1 : m.Frames; }   // the brain asks from C: never an exception
+        public double Fps(string clip) { ClipMeta m = Meta(clip); return m == null ? 1 : m.Fps; }
         public bool Ready(string clip, int direction) { return Get(clip, direction) != null; }
         public Clip Get(string clip, int direction)
         {
-            string k; lock (gate) k = Key(clip, direction);
-            lock (gate) { Clip c; if (loaded.TryGetValue(k, out c)) { c.LastUse = ++clock; return c; } if (!wanted.Contains(k)) wanted.Add(k); }
+            lock (gate)
+            {
+                string k = Key(clip, direction); if (!meta.ContainsKey(k)) return null;
+                Clip c; if (loaded.TryGetValue(k, out c)) { c.LastUse = ++clock; return c; } if (!wanted.Contains(k)) wanted.Add(k);
+            }
             work.Set(); return null;
         }
-        public void Change(string style, double scale) { lock (gate) { Style = style; Scale = scale; loaded.Clear(); wanted.Clear(); } }
+        /// <summary>Another look or size: forget what is loaded and fetch the everyday movements.</summary>
+        public void Change(string style, double scale)
+        {
+            lock (gate) { Style = style; Scale = scale; loaded.Clear(); wanted.Clear(); }
+            foreach (string c in new[] { "stand", "walk", "sit", "sitdown", "turn", "held" }) { Ready(c, 1); Ready(c, -1); }
+        }
         public void Close() { closing = true; work.Set(); }
 
         void Work()
@@ -65,7 +76,8 @@ namespace Dobby
             {
                 string k = null; double s = 0; lock (gate) if (wanted.Count > 0) { k = wanted[0]; s = Scale; }
                 if (k == null) { work.WaitOne(); continue; }
-                Clip c = Load(meta[k], s, Dot(k));
+                string folder = k.Substring(0, k.LastIndexOf('/') + 1), name = k.Substring(folder.Length); ClipMeta one, under = null; lock (gate) { one = meta[k]; if (OnPerch.Contains(name.Substring(0, name.LastIndexOf('_')))) meta.TryGetValue(folder + "window_r", out under); }
+                Clip c = Load(one, under, s, Dot(k));
                 lock (gate)
                 {
                     wanted.Remove(k); if (s != Scale || !k.StartsWith(Style + "/")) continue; c.LastUse = ++clock; loaded[k] = c;
@@ -73,17 +85,30 @@ namespace Dobby
                 }
             }
         }
-        static Clip Load(ClipMeta m, double scale, double dot)
+        static Stream Source(ClipMeta m) { return m.Outside ? File.OpenRead(m.File) : Open(m.File); }
+        /// <summary>under: the empty perch, which lies behind each picture; both are put together before they are scaled, so that they cannot slip against each other.</summary>
+        static Clip Load(ClipMeta m, ClipMeta under, double scale, double dot)
         {
             bool crisp = dot > 0; if (crisp) scale = Math.Max(1, Math.Round(scale * dot));   // whole steps, so that each pixel stays a square
-            int w = Math.Max(1, (int)Math.Ceiling(m.W * scale)), h = Math.Max(1, (int)Math.Ceiling(m.H * scale)); var clip = new Clip { Width = w, Height = h, PivotX = (int)Math.Round(m.PivotX * scale), PivotY = (int)Math.Round(m.PivotY * scale), Pixels = new int[m.Frames][] };
-            using (Stream st = m.Outside ? File.OpenRead(m.File) : Open(m.File)) using (var sheet = new Bitmap(st)) using (var frame = new Bitmap(w, h, PixelFormat.Format32bppPArgb)) using (Graphics g = Graphics.FromImage(frame)) using (var wrap = new ImageAttributes())
+            int left = m.PivotX, top = m.PivotY, right = m.W - m.PivotX, bottom = m.H - m.PivotY;   // how far the picture reaches from the pivot
+            if (under != null) { left = Math.Max(left, under.PivotX); top = Math.Max(top, under.PivotY); right = Math.Max(right, under.W - under.PivotX); bottom = Math.Max(bottom, under.H - under.PivotY); }
+            int cw = left + right, ch = top + bottom, w = Math.Max(1, (int)Math.Ceiling(cw * scale)), h = Math.Max(1, (int)Math.Ceiling(ch * scale)); var clip = new Clip { Width = w, Height = h, PivotX = (int)Math.Round(left * scale), PivotY = (int)Math.Round(top * scale), Pixels = new int[m.Frames][] };
+            using (Stream st = Source(m)) using (var sheet = new Bitmap(st)) using (Stream bs = under == null ? null : Source(under)) using (Bitmap behind = under == null ? null : new Bitmap(bs))
+            using (Bitmap both = under == null ? null : new Bitmap(cw, ch, PixelFormat.Format32bppPArgb)) using (var frame = new Bitmap(w, h, PixelFormat.Format32bppPArgb)) using (Graphics g = Graphics.FromImage(frame)) using (var wrap = new ImageAttributes())
             {
                 wrap.SetWrapMode(WrapMode.TileFlipXY); g.CompositingMode = CompositingMode.SourceCopy; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.InterpolationMode = crisp ? InterpolationMode.NearestNeighbor : InterpolationMode.HighQualityBicubic;
                 for (int i = 0; i < m.Frames; i++)
                 {
-                    g.DrawImage(sheet, new Rectangle(0, 0, w, h), i % m.Columns * m.W, i / m.Columns * m.H, m.W, m.H, GraphicsUnit.Pixel, wrap); g.Flush();
-                    BitmapData d = frame.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppPArgb); var px = new int[w * h]; for (int y = 0; y < h; y++) Marshal.Copy(new IntPtr(d.Scan0.ToInt64() + (long)y * d.Stride), px, y * w, w); frame.UnlockBits(d); clip.Pixels[i] = px;
+                    Bitmap from = sheet; int x = i % m.Columns * m.W, y = i / m.Columns * m.H, sw = m.W, sh = m.H;
+                    if (under != null)
+                        using (Graphics b = Graphics.FromImage(both))
+                        {
+                            b.PixelOffsetMode = PixelOffsetMode.Half; b.InterpolationMode = InterpolationMode.NearestNeighbor; b.Clear(Color.Transparent);
+                            b.DrawImage(behind, new Rectangle(left - under.PivotX, top - under.PivotY, under.W, under.H), 0, 0, under.W, under.H, GraphicsUnit.Pixel);
+                            b.DrawImage(sheet, new Rectangle(left - m.PivotX, top - m.PivotY, m.W, m.H), x, y, m.W, m.H, GraphicsUnit.Pixel); from = both; x = y = 0; sw = cw; sh = ch;
+                        }
+                    g.DrawImage(from, new Rectangle(0, 0, w, h), x, y, sw, sh, GraphicsUnit.Pixel, wrap); g.Flush();
+                    BitmapData d = frame.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppPArgb); var px = new int[w * h]; for (int row = 0; row < h; row++) Marshal.Copy(new IntPtr(d.Scan0.ToInt64() + (long)row * d.Stride), px, row * w, w); frame.UnlockBits(d); clip.Pixels[i] = px;
                 }
             }
             return clip;

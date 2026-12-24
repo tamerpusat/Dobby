@@ -1,171 +1,94 @@
 using System;
-using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 
 namespace Dobby
 {
-    public enum Posture { Stand, Sit, Loaf, Sleep, Home }
-
-    /// <summary>One movement in the plan: which clip, how often, and how Dobby is placed afterwards.</summary>
-    public sealed class Step
-    {
-        public string Clip; public bool Reverse; public int Loops = 1; public Posture After; public double? WalkTo; public Action Done; public bool FacePointer, Jump;
-    }
+    public enum Posture { Stand, Sit, Loaf, Sleep, Home, Perched, Side }   // as Durus in ortak/beyin.h
 
     /// <summary>What a clip needs to be played. The sprite store knows it, the brain only asks.</summary>
-    public interface IClipInfo { int Frames(string clip); double Fps(string clip); bool Ready(string clip, int direction); }
+    public interface IClipInfo { bool Has(string clip); int Frames(string clip); double Fps(string clip); bool Ready(string clip, int direction); }
 
-    /// <summary>Decides what Dobby does next. No window, no picture: only time, place and mood.</summary>
+    /// <summary>Decides what Dobby does next. The thinking is ortak/beyin.c, the same as on the Mac and on Linux, built as a small library that lies in this program.</summary>
     public sealed class Brain
     {
-        const double WalkUnitsPerSecond = 194;   // at the size of the sprites: this keeps his paws from sliding
-        const double Gravity = 2600;
-        readonly IClipInfo clips; readonly Random dice; readonly Queue<Step> plan = new Queue<Step>();
-        Step now; double time; int loop; double vy, rest, jumpFrom, jumpTo, jumpHeight; bool crouched, flying, lastReverse;
+        const string Lib = "dobby_beyin";
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int Count([MarshalAs(UnmanagedType.LPStr)] string clip);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate double Rate([MarshalAs(UnmanagedType.LPStr)] string clip);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)][return: MarshalAs(UnmanagedType.I1)] delegate bool Loaded([MarshalAs(UnmanagedType.LPStr)] string clip, int direction);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)][return: MarshalAs(UnmanagedType.I1)] delegate bool Drawn([MarshalAs(UnmanagedType.LPStr)] string clip);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int Now();
+        [StructLayout(LayoutKind.Sequential)] struct State { public double X, Y; public int Direction, Posture, Frame, Inside, Perched, Asleep; public IntPtr Clip; }
+        enum Command { Greet, Pet, Treat, Sleep, Wake, Home, ComeOut, Attack, PickUp, Drop, Perch, Refresh }   // the order in windows/kopru.c
 
-        public double X, Y, Left, Right, Ground, Scale = .58, HouseDoorX;
-        public int Direction = 1; public Posture Posture = Posture.Stand;
-        public bool Held, HouseVisible = true, Falling, CanDrape = true;
-        public string Clip = "stand"; public int Frame; public double? CursorX, CursorY;
+        readonly IntPtr brain; readonly Count frames; readonly Rate fps; readonly Loaded ready; readonly Drawn has; readonly Now hour;   // kept here: the library calls them
+        State state; IntPtr clipAt; string clip = "stand";
+        public double Left, Right, Ground, Scale = .58, HouseDoorX; public bool HouseVisible = true, CanDrape = true;
+        public double? CursorX, CursorY;
         public Func<int> Hour = () => DateTime.Now.Hour;
-        public event Action Changed;
 
-        public Brain(IClipInfo info, int seed) { clips = info; dice = new Random(seed); }
-        public bool AtHome { get { return Posture == Posture.Home; } }
-        bool Inside { get { return now != null ? now.After == Posture.Home : AtHome; } }   // on his way in counts, on his way out does not
-        bool Night { get { int h = Hour(); return h >= 23 || h < 7; } }
+        public Brain(IClipInfo info, int seed)
+        {
+            Load();
+            frames = c => info.Frames(c); fps = c => info.Fps(c); ready = (c, d) => info.Ready(c, d); has = c => info.Has(c); hour = () => Hour();
+            brain = dobby_yeni((uint)seed, frames, fps, ready, hour, has); Read();
+        }
+        public double X { get { return state.X; } set { dobby_konum(brain, value, state.Y); Read(); } }
+        public double Y { get { return state.Y; } set { dobby_konum(brain, state.X, value); Read(); } }
+        public int Direction { get { return state.Direction; } }
+        public Posture Posture { get { return (Posture)state.Posture; } }
+        public string Clip { get { return clip; } }
+        public int Frame { get { return state.Frame; } }
+        public bool AtHome { get { return state.Inside != 0; } }
+        public bool OnWindow { get { return state.Perched != 0; } }   // on the perch, or on the way up
+        public bool Asleep { get { return state.Asleep != 0; } }
 
         // ---- what people do with him ----
-        public void Pet()
-        {
-            if (Inside) { Restart(null); RiseAtHome(); Add("hpeek", 2, Posture.Home); return; }
-            if (Posture == Posture.Sleep) { Restart(null); GoTo(Posture.Loaf); Add("loaf", 1, Posture.Loaf); return; }
-            Restart(null); GoTo(Posture.Sit); Add("happy", 1, Posture.Sit); Add("sit", 1, Posture.Sit);
-        }
-        public void Treat() { LeaveHome(); GoTo(Posture.Sit); Add("treat", 9, Posture.Sit); Add("happy", 1, Posture.Sit); }
-        public void GoSleep() { bool home = Inside; Restart(null); if (home) { RiseAtHome(); SleepAtHome(); return; } GoTo(Posture.Sleep); Add("sleep", 14, Posture.Sleep); }
-        public void Wake() { LeaveHome(); GoTo(Posture.Stand); Add("stretch", 1, Posture.Stand); }
-        public void GoHome() { if (Inside || !HouseVisible) return; Restart(null); GoTo(Posture.Stand); WalkTo(HouseDoorX); plan.Enqueue(new Step { Clip = "hin", After = Posture.Home, Done = () => Posture = Posture.Home }); SleepAtHome(); }
-        public void ComeOut() { if (Inside) LeaveHome(); else if (plan.Count > 0) Restart(null); }
-        /// <summary>Hunts the pointer: creeps near, crouches, leaps.</summary>
-        public void Attack() { LeaveHome(); if (CursorX.HasValue) Hunt(); }
-        bool PreyNear { get { return CursorX.HasValue && CursorY.HasValue && Math.Abs(CursorX.Value - X) < 760 * Scale && Ground - CursorY.Value < 560 * Scale && CursorY.Value < Ground + 30 && CursorX.Value > Left && CursorX.Value < Right; } }
-        void Hunt()
-        {
-            double far = CursorX.Value - X, reach = 330 * Scale; GoTo(Posture.Stand); if (Math.Abs(far) > reach + 60 * Scale) WalkTo(CursorX.Value - (far < 0 ? -reach : reach));
-            plan.Enqueue(new Step { Clip = "crouch", After = Posture.Stand, FacePointer = true }); Add("stalk", 1 + dice.Next(2), Posture.Stand); plan.Enqueue(new Step { Clip = "leap", After = Posture.Stand, Jump = true }); Add("land", 1, Posture.Stand); rest = 35 + dice.Next(50);
-        }
-        /// <summary>At each start: he comes out of his house, walks to the middle, sits down and says hello.</summary>
-        public void Greet()
-        {
-            plan.Clear(); now = null; Y = Ground;
-            if (HouseVisible) { Posture = Posture.Home; X = HouseDoorX; Show("house", 0); Add("hpeek", 1, Posture.Home); LeaveHome(false); } else { Posture = Posture.Stand; X = Left; }
-            WalkTo((Left + Right) / 2); GoTo(Posture.Sit); Add("sit", 1, Posture.Sit); Add("happy", 2, Posture.Sit); Add("sit", 2, Posture.Sit);
-        }
-        public void PickUp() { if (Inside) return; Held = true; Falling = crouched = flying = false; plan.Clear(); now = null; Play("held"); }
-        public void Drop() { if (!Held) return; Held = false; Falling = true; vy = 0; }
+        public void Greet() { Do(Command.Greet); }
+        public void Pet() { Do(Command.Pet); }
+        public void Treat() { Do(Command.Treat); }
+        public void GoSleep() { Do(Command.Sleep); }
+        public void Wake() { Do(Command.Wake); }
+        public void GoHome() { Do(Command.Home); }
+        public void ComeOut() { Do(Command.ComeOut); }
+        public void Attack() { Do(Command.Attack); }
+        public void PickUp() { Do(Command.PickUp); }
+        public void Drop() { Do(Command.Drop); }
+        public void Perch() { Do(Command.Perch); }
+        /// <summary>The look changed: he stops what he can no longer show.</summary>
+        public void Refresh() { Do(Command.Refresh); }
 
-        /// <summary>He does not jump from pose to pose at home either: he lowers his head, rolls over, or goes in and turns; and the same backwards when he gets up.</summary>
-        static string Between(string way) { return way == "hchin" ? "hcene" : way == "harm" ? "hyan" : way == "hside" ? "hdon" : null; }
-        void RiseAtHome() { string c = now != null ? now.Clip : Clip, b = Between(c); if (b == null && !(now != null ? now.Reverse : lastReverse) && (c == "hcene" || c == "hyan" || c == "hdon")) b = c; if (b != null) Add(b, 1, Posture.Home, true); }
-        void SleepAtHome()
-        {
-            string[] ways = { "harm", "hchin", "hside" };
-            plan.Enqueue(new Step { Clip = "hpeek", Loops = 2, After = Posture.Home });
-            for (int i = 0, n = 2 + dice.Next(3); i < n; i++) { string w = ways[dice.Next(ways.Length)]; Add(Between(w), 1, Posture.Home); Add(w, (Night ? 14 : 6) + dice.Next(8), Posture.Home); Add(Between(w), 1, Posture.Home, true); Add("hpeek", 1 + dice.Next(2), Posture.Home); }
-        }
-        void LeaveHome(bool atOnce = true)
-        {
-            if (atOnce) { bool home = Inside; Restart(null); if (!home) return; RiseAtHome(); }
-            plan.Enqueue(new Step { Clip = "hin", Reverse = true, After = Posture.Stand, Done = () => { X = HouseDoorX; Y = Ground; Direction = X > (Left + Right) / 2 ? -1 : 1; } });
-            Add("stand", 1, Posture.Stand);
-        }
-        void Restart(Step first) { plan.Clear(); if (now != null && now.WalkTo.HasValue) { now = null; Posture = Posture.Stand; } else if (now != null && (now.Loops > 1 || now.Clip == "stalk")) now = null; if (crouched) Add("crouch", 1, Posture.Stand, true); else if (flying) Add("land", 1, Posture.Stand); if (first != null) { now = null; plan.Enqueue(first); } }
+        public void Tick(double dt) { Place(); dobby_adim(brain, dt); Read(); }
 
-        // ---- the plan ----
-        void Add(string clip, int loops, Posture after, bool reverse = false) { plan.Enqueue(new Step { Clip = clip, Loops = loops, After = after, Reverse = reverse }); }
-        Posture Last() { Posture p = now != null ? now.After : Posture; foreach (var s in plan) p = s.After; return p; }
-        /// <summary>He never jumps from standing to sleeping: each way goes over sitting and lying.</summary>
-        void GoTo(Posture target)
+        void Do(Command c) { Place(); dobby_komut(brain, (int)c); Read(); }
+        void Place()
         {
-            Posture p = Last(); if (p == Posture.Home) return;
-            while (p < target) { if (p == Posture.Stand) Add("sitdown", 1, Posture.Sit); else if (p == Posture.Sit) Add("liedown", 1, Posture.Loaf); else Add("doze", 1, Posture.Sleep); p++; }
-            while (p > target) { if (p == Posture.Sleep) Add("doze", 1, Posture.Loaf, true); else if (p == Posture.Loaf) Add("liedown", 1, Posture.Sit, true); else Add("sitdown", 1, Posture.Stand, true); p--; }
+            dobby_yer(brain, Left, Right, Ground, Scale, HouseDoorX, HouseVisible ? 1 : 0, CanDrape ? 1 : 0);
+            dobby_fare(brain, CursorX.HasValue && CursorY.HasValue ? 1 : 0, CursorX.GetValueOrDefault(), CursorY.GetValueOrDefault());
         }
-        void WalkTo(double x) { plan.Enqueue(new Step { Clip = "walk", Loops = int.MaxValue, After = Posture.Stand, WalkTo = Math.Max(Left, Math.Min(Right, x)) }); }
+        void Read() { dobby_durum(brain, out state); if (state.Clip != clipAt) { clipAt = state.Clip; clip = Marshal.PtrToStringAnsi(clipAt); } }
 
-        void Decide()
+        /// <summary>The library lies inside the program. It is written out once for each version, into a folder of its own: after an update the old Dobby may still hold the old one.</summary>
+        static void Load()
         {
-            int d = dice.Next(100); bool tired = Night; if (rest <= 0 && PreyNear && (Posture == Posture.Stand || Posture == Posture.Sit) && dice.Next(100) < 45) { Hunt(); return; }
-            switch (Posture)
-            {
-                case Posture.Home: LeaveHome(); break;
-                case Posture.Stand:
-                    if (HouseVisible && d < (tired ? 45 : 12)) GoHome();
-                    else if (d < 60) { double m = 130 * Scale, x = Left + m + dice.NextDouble() * Math.Max(1, Right - Left - 2 * m); WalkTo(x); }
-                    else if (d < 70) Add("stretch", 1, Posture.Stand);
-                    else GoTo(Posture.Sit);
-                    break;
-                case Posture.Sit:
-                    if (d < 34) Add("sit", 1 + dice.Next(3), Posture.Sit); else if (d < 44) Add("yawn", 1, Posture.Sit); else if (d < 58) Add("lick", 1 + dice.Next(2), Posture.Sit);
-                    else if (d < (tired ? 86 : 74)) GoTo(Posture.Loaf); else GoTo(Posture.Stand);
-                    break;
-                case Posture.Loaf:
-                    if (CanDrape && d < 28) Add("drape", 3 + dice.Next(4), Posture.Loaf); else if (d < 50) Add("loaf", 2 + dice.Next(3), Posture.Loaf);
-                    else if (d < (tired ? 88 : 72)) { GoTo(Posture.Sleep); Add("sleep", (tired ? 16 : 7) + dice.Next(8), Posture.Sleep); } else GoTo(Posture.Sit);
-                    break;
-                case Posture.Sleep: GoTo(Posture.Loaf); Add("loaf", 1, Posture.Loaf); break;
-            }
+            if (Environment.OSVersion.Platform != PlatformID.Win32NT) return;   // a test with Mono: the library lies beside it
+            var data = new MemoryStream(); using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream(Lib + ".dll")) s.CopyTo(data);
+            byte[] now = data.ToArray(); string version; using (var sha = SHA256.Create()) version = BitConverter.ToString(sha.ComputeHash(now), 0, 6).Replace("-", "");
+            string root = Path.GetDirectoryName(Cats.Root), folder = Path.Combine(root, "beyin-" + version), f = Path.Combine(folder, Lib + ".dll"); Directory.CreateDirectory(folder);
+            if (!File.Exists(f) || !File.ReadAllBytes(f).SequenceEqual(now)) File.WriteAllBytes(f, now);
+            if (LoadLibrary(f) == IntPtr.Zero) throw new DllNotFoundException(f);
+            foreach (string other in Directory.GetDirectories(root, "beyin-*")) if (other != folder) Cats.Remove(other);   // those of earlier versions
         }
-
-        // ---- time ----
-        public void Tick(double dt)
-        {
-            if (Held) { Advance(dt, "held", false, true); return; }
-            if (Falling)
-            {
-                vy += Gravity * Scale * dt; Y += vy * dt; Advance(dt, "held", false, true);
-                if (Y >= Ground) { Y = Ground; Falling = false; Posture = Posture.Stand; now = null; plan.Clear(); Add("stand", 1, Posture.Stand); }
-                return;
-            }
-            if (rest > 0) rest -= dt;
-            if (!AtHome) { Y = Ground; X = Math.Max(Left, Math.Min(Right, X)); }
-            if (now == null)
-            {
-                if (plan.Count == 0) Decide(); if (plan.Count == 0) return;
-                Step next = plan.Peek(); int want = next.WalkTo.HasValue ? (next.WalkTo.Value < X ? -1 : 1) : next.FacePointer && CursorX.HasValue && Math.Abs(CursorX.Value - X) > 30 * Scale ? (CursorX.Value < X ? -1 : 1) : Direction;
-                if (next.WalkTo.HasValue && Math.Abs(next.WalkTo.Value - X) < 6) { plan.Dequeue(); return; }
-                if (want != Direction) { if (!clips.Ready("turn", 1) || !clips.Ready(next.Clip, want)) return; now = new Step { Clip = "turn", Reverse = want > 0, After = Posture.Stand, Done = () => Direction = want }; }
-                else { if (!clips.Ready(next.Clip, Direction)) return; now = plan.Dequeue(); }
-                time = 0; loop = 0; if (now.Clip == "crouch") crouched = !now.Reverse; else if (now.Clip == "leap") { crouched = false; flying = true; } else if (now.Clip == "land") flying = false;
-                if (now.Jump)
-                {   // his paws should land on the pointer
-                    double goal = CursorX.HasValue ? CursorX.Value - Direction * 130 * Scale : X + Direction * 200 * Scale, max = 460 * Scale; jumpFrom = X; jumpTo = Math.Max(Left, Math.Min(Right, Math.Max(X - max, Math.Min(X + max, goal)))); if ((jumpTo - X) * Direction < 0) jumpTo = X;
-                    jumpHeight = Math.Max(45 * Scale, Math.Min(340 * Scale, CursorY.HasValue ? Ground - CursorY.Value - 165 * Scale : 0));
-                }
-            }
-            if (now.WalkTo.HasValue)
-            {
-                double s = WalkUnitsPerSecond * Scale * dt, left = now.WalkTo.Value - X; if (Math.Abs(left) <= s) { X = now.WalkTo.Value; Finish(); return; }
-                X += Math.Sign(left) * s; Advance(dt, "walk", false, true); if (Changed != null) Changed(); return;
-            }
-            if (now.Clip == "sit" && CursorX.HasValue && Math.Abs(CursorX.Value - X) < 420 * Scale + 120 && CursorY.HasValue && CursorY.Value > Y - 620 * Scale - 160 && clips.Ready("watch", Direction))
-            {   // someone is near: he follows the pointer with his eyes
-                double u = (CursorX.Value - X) / (300 * Scale + 80) * .5 + .5; if (Direction < 0) u = 1 - u; int f = (int)Math.Round(Math.Max(0, Math.Min(1, u)) * (clips.Frames("watch") - 1)); int cur = Clip == "watch" ? Frame : f; Show("watch", cur + Math.Sign(f - cur)); time += dt; if (time < 3) return; Finish();
-                if (rest <= 0 && PreyNear && dice.Next(100) < 60) { double ahead = (CursorX.Value - X) * Direction; plan.Clear(); if (ahead > 0 && ahead < 250 * Scale && Ground - CursorY.Value < 330 * Scale) { Add("swat", 1 + dice.Next(2), Posture.Sit); rest = 12; } else Hunt(); }
-                return;
-            }
-            if (now.Jump && Clip == "leap") { double u = Math.Max(0, Math.Min(1, (time * clips.Fps("leap") / clips.Frames("leap") - .20) / .66)); X = jumpFrom + (jumpTo - jumpFrom) * u; Y = Ground - jumpHeight * 4 * u * (1 - u); if (Changed != null) Changed(); }
-            if (Advance(dt, now.Clip, now.Reverse, false) && ++loop >= now.Loops) Finish();
-        }
-        void Finish() { Step s = now; lastReverse = s.Reverse; now = null; Posture = s.After; if (s.Jump) { X = jumpTo; Y = Ground; } if (s.Done != null) s.Done(); }
-        bool Advance(double dt, string clip, bool reverse, bool forever)
-        {
-            if (Clip != clip && !clips.Ready(clip, Direction)) return false; if (forever && Clip != clip) time = 0;
-            int n = clips.Frames(clip); time += dt; int f = (int)(time * clips.Fps(clip)); bool end = f >= n; if (end) { time -= n / clips.Fps(clip); if (time < 0) time = 0; f = f % n; if (!forever && loop + 1 >= now.Loops) f = n - 1; }
-            Show(clip, reverse ? n - 1 - f : f); return end;
-        }
-        void Play(string clip) { time = 0; Show(clip, 0); }
-        void Show(string clip, int frame) { if (Clip == clip && Frame == frame) return; Clip = clip; Frame = frame; if (Changed != null) Changed(); }
-        public string PlanText { get { var p = new List<string>(); if (now != null) p.Add(now.Clip); foreach (var s in plan) p.Add(s.Clip); return string.Join(" > ", p.ToArray()); } }
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr LoadLibrary(string file);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern IntPtr dobby_yeni(uint seed, Count frames, Rate fps, Loaded ready, Now hour, Drawn has);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void dobby_yer(IntPtr b, double left, double right, double ground, double scale, double door, int house, int drape);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void dobby_konum(IntPtr b, double x, double y);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void dobby_fare(IntPtr b, int there, double x, double y);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void dobby_adim(IntPtr b, double seconds);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void dobby_komut(IntPtr b, int what);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void dobby_durum(IntPtr b, out State s);
     }
 }
