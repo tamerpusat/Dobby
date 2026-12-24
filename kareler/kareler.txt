@@ -361,11 +361,11 @@ detayli/sade walk l 28 31.5 1 5 420 325 172 311
 detayli/sade walk r 28 31.5 1 5 420 326 248 312
 detayli/sade watch l 17 1 0 5 225 324 115 310
 detayli/sade watch r 17 1 0 5 223 324 109 310
-detayli/sade wback r 36 16 0 7 332 346 172 335
-detayli/sade window r 1 1 0 1 347 347 180 335
-detayli/sade wlook r 19 16 0 5 331 343 171 332
-detayli/sade wsit r 24 6 1 5 332 340 172 329
-detayli/sade wup r 30 24 0 5 418 348 248 335
+detayli/sade wback r 36 16 0 6 355 349 148 442
+detayli/sade window r 1 1 0 1 438 434 226 442
+detayli/sade wlook r 19 16 0 5 355 346 148 439
+detayli/sade wsit r 24 6 1 5 361 344 154 437
+detayli/sade wup r 30 24 0 6 460 464 248 446
 detayli/sade yawn l 34 21 0 8 209 322 99 308
 detayli/sade yawn r 34 21 0 8 207 323 109 309
 gercekci/cizgili crouch l 9 25 0 3 421 301 179 293
