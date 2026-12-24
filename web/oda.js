@@ -135,15 +135,15 @@ async function pencereye(sure) {
   kalan = sure; klip('wsit', {dongu: true});
 }
 async function pencereden() { await wupla(true); durus = 'ayakta'; klip('stand', {dongu: true}); await gecen(0.1, true); }
-// ısınmak: yatağa sıçrar, uzanır, bir patisini kaloriferin üstüne koyar (patiyiKoy)
+// ısınmak: yatağa sıçrar, yan devrilip uyur, bir patisini kaloriferin üstüne koyar (patiyiKoy)
 async function isinmaya(sure) {
   if (durus !== 'isiniyor') {
     await yataginOnune(); await don(Math.PI); const p = pencere.position; await zipla(p.x + 0.02, YUKSEK + 0.028, p.z - 0.06);
-    await don(Math.PI / 2); await gec('yatiyor', {cevrilme: false}); durus = 'isiniyor';
+    await don(-Math.PI / 2); await gec('yatiyor', {cevrilme: false}); await oynat('flop'); durus = 'isiniyor';
   }
-  kalan = sure; klip('loaf', {dongu: true});
+  kalan = sure; klip('side', {dongu: true});
 }
-async function isinmadan() { durus = 'yatiyor'; await gec('ayakta'); await don(0); const o = onu(); await zipla(o.x, 0, o.z); }
+async function isinmadan() { await oynat('flop', {ters: true, kesin: true}); durus = 'yatiyor'; await gec('ayakta'); await don(0); const o = onu(); await zipla(o.x, 0, o.z); }
 // ev: kapının önüne yürür, solup içeriden kapıda belirir (hin), sonra yatar
 const kapi = () => new THREE.Vector3(ev.position.x - 0.19, 0, ev.position.z + 0.30);
 async function evine(sure) {
@@ -181,7 +181,7 @@ const bosYer = () => new THREE.Vector3(rastgele(-0.55, 0.45) * (innerWidth / inn
 async function serbest() {
   if (durus === 'pencerede') { if (kalan <= 0) return gec('oturuyor'); const k = secim(['wsit', 'wsit', 'wlook', 'wback']); await oynat(k); klip('wsit', {dongu: true}); await gecen(rastgele(1.5, 4)); kalan -= 4; return; }
   if (durus === 'evde') { if (kalan <= 0) { await gec('oturuyor'); return; } const [g, p] = secim([['hcene', 'hchin'], ['hyan', 'harm'], ['hdon', 'hside']]); await oynat(g, {kesin: true}); await oynat(p, {kez: 2 + Math.floor(rastgele(0, 3))}); await oynat(g, {ters: true, kesin: true}); await oynat('hpeek'); kalan -= 8; return; }
-  if (durus === 'isiniyor') { if (kalan <= 0) { await gec('oturuyor'); return; } await oynat('loaf', {kez: 2}); kalan -= 5; return; }
+  if (durus === 'isiniyor') { if (kalan <= 0) { await gec('oturuyor'); return; } await oynat('side', {kez: 2}); kalan -= 5; return; }
   if (pencere.children.length && Math.random() < 0.05) return ISLER.isin();   // kendi de gider ısınır
   const r = Math.random();
   if (durus !== 'oturuyor' && durus !== 'ayakta' && r < 0.6) { await oynat(durus === 'uyuyor' ? 'sleep' : 'loaf', {kez: 3}); return; }
@@ -209,7 +209,7 @@ const ISLER = {
   async sev() {
     if (durus === 'pencerede') { await oynat('wback'); klip('wsit', {dongu: true}); return; }
     if (durus === 'evde') { await oynat('hpeek'); return; }
-    if (durus === 'isiniyor') { await oynat('loaf'); return; }
+    if (durus === 'isiniyor') { await oynat('flop', {ters: true}); await oynat('loaf'); await oynat('flop'); klip('side', {dongu: true}); return; }   // uyanıp bakar, geri yatar
     if (durus === 'yatiyor' || durus === 'uyuyor') { await gec('yatiyor'); await oynat('loaf'); return; }
     await gec('oturuyor'); await oynat(secim(['happy', 'rub'])); await izle(2);
   },
@@ -266,8 +266,8 @@ for (const d of document.querySelectorAll('button[data-is]')) d.addEventListener
 const kiyafetSec = document.getElementById('kiyafet');
 kiyafetSec.addEventListener('change', async () => { kiyafetSec.disabled = true; try { await kediYukle(kiyafetSec.value); } finally { kiyafetSec.disabled = false; } });
 
-// ---- ısınırken sol ön patisi kaloriferin üstünde: hareketin üzerine bacağın üç kemiği oraya döndürülür ----
-const PATI = ['upperarm_L', 'forearm_L', 'wrist_L', 'paw_L'], YUKARI = new THREE.Vector3(0, 1, 0);
+// ---- ısınırken bir ön patisi kaloriferin üstünde: hareketin üzerine bacağın üç kemiği oraya döndürülür ----
+const PATI = ['upperarm_R', 'forearm_R', 'wrist_R', 'paw_R'], YUKARI = new THREE.Vector3(0, 1, 0);
 let patiMiktari = 0, patiSakli = [];
 function patiGeri() { for (const [k, q] of patiSakli) k.quaternion.copy(q); patiSakli = []; }   // karıştırıcı yalnız değişeni yazar: eskisini biz geri koyarız
 function patiyiKoy(dt) {
@@ -284,8 +284,8 @@ function patiyiKoy(dt) {
   if (model.userData.patiDuz) koy(kemik[3], new THREE.Quaternion().setFromAxisAngle(YUKARI, Math.PI).multiply(model.userData.patiDuz));   // pati düz, ucu duvara
   for (const [k, q] of patiSakli) { const son = k.quaternion.clone(); k.quaternion.copy(q).slerp(son, patiMiktari); }
 }
-function patiDuzu(m) {   // modelin bağlama pozunda (ayakta) sol ön patinin duruşu
-  let sonuc = null; m.traverse(o => { if (sonuc || !o.isSkinnedMesh) return; const i = o.skeleton.bones.findIndex(k => k.name === 'paw_L'); if (i >= 0) sonuc = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(o.skeleton.boneInverses[i].clone().invert())); });
+function patiDuzu(m) {   // modelin bağlama pozunda (ayakta) o ön patinin duruşu
+  let sonuc = null; m.traverse(o => { if (sonuc || !o.isSkinnedMesh) return; const i = o.skeleton.bones.findIndex(k => k.name === 'paw_R'); if (i >= 0) sonuc = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(o.skeleton.boneInverses[i].clone().invert())); });
   return sonuc;
 }
 

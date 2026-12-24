@@ -48,7 +48,7 @@ export function odayiKur(scene) {
     // dar: telefon gibi uzun ekran
     yerles(dar) {
       const z = dar ? -0.95 : -0.66, x = dar ? 1.12 : 1.72;
-      arka.position.z = z; sol.position.x = -x; sag.position.x = x; isik.position.set(dar ? -0.98 : -1.5, 0.86, z + 0.22);
+      arka.position.z = z; sol.position.x = -x; sag.position.x = x; isik.position.set(dar ? -0.82 : -1.3, 1.0, z + 0.45);
       return {duvarZ: z};
     },
     pencereYeri(p) { gece.position.set(p.x - 0.016, YUKSEK + 0.358, p.z - 0.2555); },
