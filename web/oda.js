@@ -2,13 +2,14 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {odayiKur, YUKSEK, UST, ON} from './dekor.js';
 
 const MODELLER = window.MODELLER || '../models/';
 const M = 0.40;   // modellerin ölçeği: çizimdeki 1 birim = 40 cm (cizim/model3d.py)
 const HIZ = 0.32; // yürüme hızı, m/s (walk hareketinin adımı)
 
 // ---- diller: Türkçe tarayıcıda Türkçe, diğerlerinde İngilizce (uygulamadaki gibi) ----
-const EN = {baslik: "Dobby's room", ipucu: 'Tap him: pet · Tap the floor: throw a ball', geliyor: 'Dobby is coming…', sev: 'Pet', odul: 'Treat', top: 'Throw a ball', pencere: 'Window', cihaz: 'Warm up', uyu: 'Go home', kazak: 'Colourful pullover', cizgili: 'Striped vest', haki: 'Khaki vest', orgu: 'Knitted by Mum', sade: 'No outfit', vurus: 'Paw taps', yuklenemedi: 'Could not load the model. Please reload the page.'};
+const EN = {baslik: "Dobby's room", ipucu: 'Tap him: pet · Tap the floor: throw a ball', geliyor: 'Dobby is coming…', sev: 'Pet', odul: 'Treat', top: 'Throw a ball', pencere: 'Window', isin: 'Warm up', uyu: 'Go home', kazak: 'Colourful pullover', cizgili: 'Striped vest', haki: 'Khaki vest', orgu: 'Knitted by Mum', sade: 'No outfit', vurus: 'Paw taps', yuklenemedi: 'Could not load the model. Please reload the page.'};
 const TR = navigator.language.toLowerCase().startsWith('tr');
 if (!TR) { document.documentElement.lang = 'en'; document.title = EN.baslik; for (const e of document.querySelectorAll('[data-yazi]')) e.textContent = EN[e.dataset.yazi]; }
 
@@ -20,40 +21,31 @@ document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 40);
 const bakis = new OrbitControls(camera, renderer.domElement);
-Object.assign(bakis, {enablePan: false, enableDamping: true, minDistance: 1.1, maxDistance: 5, minPolarAngle: 0.85, maxPolarAngle: 1.5, minAzimuthAngle: -0.75, maxAzimuthAngle: 0.75});
-scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a6a, 1.9));
+Object.assign(bakis, {enablePan: false, enableDamping: true, minDistance: 1.1, maxDistance: 5, minPolarAngle: 0.95, maxPolarAngle: 1.5, minAzimuthAngle: -0.55, maxAzimuthAngle: 0.55});
+const gok = new THREE.HemisphereLight(0xffffff, 0x8a7a6a, 1.9); scene.add(gok);
 const gunes = new THREE.DirectionalLight(0xfff2e4, 2.3); gunes.position.set(-1, 2.2, 1.6); gunes.castShadow = true;
-gunes.shadow.mapSize.set(1024, 1024); Object.assign(gunes.shadow.camera, {left: -1.8, right: 1.8, top: 1.8, bottom: -1.8, near: 0.1, far: 6}); gunes.shadow.bias = -0.0006; scene.add(gunes);
-const koyu = matchMedia('(prefers-color-scheme: dark)').matches;
-const disk = (r, renk, y) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 72), new THREE.MeshStandardMaterial({color: renk, roughness: 1})); m.rotation.x = -Math.PI / 2; m.position.y = y; m.receiveShadow = true; scene.add(m); return m; };
-disk(1.75, koyu ? 0x3a3138 : 0xc9b39c, -0.002); disk(0.78, koyu ? 0x4a3f49 : 0xd9c8b6, -0.001).scale.set(1.35, 0.75, 1);
+gunes.shadow.mapSize.set(2048, 2048); Object.assign(gunes.shadow.camera, {left: -2.4, right: 2.4, top: 2.4, bottom: -2.4, near: 0.1, far: 7}); gunes.shadow.bias = -0.0005; gunes.shadow.radius = 3; scene.add(gunes);
+const oda = odayiKur(scene);
 
-// sıcak cihaz (videolarından birindeki ses arayüzü gibi) ve top
-const cihaz = new THREE.Group(); scene.add(cihaz);
-{
-  const govde = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.047, 0.24), new THREE.MeshStandardMaterial({color: 0x37353d, roughness: 0.55, metalness: 0.3}));
-  govde.position.y = 0.0235; govde.castShadow = govde.receiveShadow = true;
-  const c = document.createElement('canvas'); c.width = 64; c.height = 4; const g = c.getContext('2d'), renk = g.createLinearGradient(0, 0, 64, 0); renk.addColorStop(0, '#3f6dff'); renk.addColorStop(1, '#a452ff'); g.fillStyle = renk; g.fillRect(0, 0, 64, 4);
-  const isik = new THREE.Mesh(new THREE.PlaneGeometry(0.29, 0.012), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(c), toneMapped: false}));
-  isik.material.map.colorSpace = THREE.SRGBColorSpace; isik.position.set(-0.044, 0.019, 0.1202); cihaz.add(govde, isik); cihaz.userData.isik = isik;
-}
+// ---- top ----
 const top_ = new THREE.Mesh(new THREE.SphereGeometry(0.042, 32, 16), (() => {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#e6603f'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#f7e3c4'; for (let y = 8; y < 128; y += 32) g.fillRect(0, y, 128, 10);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({map: t, roughness: 0.6});
 })());
 top_.castShadow = true; top_.visible = false; scene.add(top_);
 
-// ---- yerleşim: dar (telefon) ekranda ev ve pencere geride ve birbirine yakın ----
+// ---- yerleşim: dar (telefon) ekranda ev ve pencere birbirine yakın ----
 const ev = new THREE.Group(), pencere = new THREE.Group(), kedi = new THREE.Group();
 ev.rotation.y = pencere.rotation.y = Math.PI / 2;   // glTF ileri (+z) → ekranda sağ: masaüstündeki bakış
 scene.add(ev, pencere, kedi);
 function yerles() {
   const w = innerWidth, h = innerHeight, dar = w / h < 0.9;
   renderer.setSize(w, h); camera.aspect = w / h; camera.fov = dar ? 46 : 30; camera.updateProjectionMatrix();
-  ev.position.set(dar ? -0.36 : -0.78, 0, dar ? -0.68 : -0.32); pencere.position.set(dar ? 0.46 : 0.80, 0, dar ? -0.72 : -0.36); cihaz.position.set(dar ? 0.36 : 0.56, 0, dar ? 0.18 : 0.30);
-  const genislik = dar ? 1.35 : 2.15, d = genislik / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / camera.aspect;
-  const uzak = THREE.MathUtils.clamp(d, 2.0, dar ? 4.6 : 3.6), yukseklik = 0.30 + uzak * 0.22;
-  bakis.target.set(0, dar ? 0.20 : 0.21, dar ? -0.2 : -0.05); camera.position.set(0, yukseklik, uzak); bakis.update();
+  const {duvarZ} = oda.yerles(dar);
+  ev.position.set(dar ? -0.36 : -0.68, 0, duvarZ + (dar ? 0.25 : 0.23)); pencere.position.set(dar ? 0.46 : 0.58, 0, duvarZ + 0.275); oda.pencereYeri(pencere.position);
+  const genislik = dar ? 1.45 : 2.15, d = genislik / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / camera.aspect;
+  const uzak = THREE.MathUtils.clamp(d, 1.9, dar ? 4.9 : 3.6), yukseklik = (dar ? 0.55 : 0.42) + uzak * 0.18;
+  bakis.target.set(0, dar ? 0.46 : 0.31, dar ? -0.25 : -0.12); camera.position.set(0, yukseklik, uzak); bakis.update();
 }
 addEventListener('resize', yerles); yerles();
 
@@ -63,7 +55,7 @@ let mixer = null, klipler = {}, aktif = null, model = null, sonKlip = null;
 function golgeli(o) { o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; } }); return o; }
 function kediYukle(ad, ilerleme) {
   return new Promise((ok, red) => yukle.load(MODELLER + ad + '.glb', g => {
-    if (model) kedi.remove(model); model = golgeli(g.scene); kedi.add(model);
+    patiSakli = []; if (model) kedi.remove(model); model = golgeli(g.scene); model.userData.patiDuz = patiDuzu(model); kedi.add(model);
     mixer = new THREE.AnimationMixer(model); klipler = Object.fromEntries(g.animations.map(a => [a.name, a])); aktif = null;
     if (sonKlip) klip(sonKlip.ad, sonKlip);
     ok();
@@ -98,7 +90,7 @@ async function soldur(hedef, sn = 0.22) {
   await bekle(dt => { t += dt; const o = bas + (hedef - bas) * Math.min(1, t / sn); for (const m of malz) { m.transparent = o < 1; m.opacity = o; } return t >= sn; }, true);
 }
 
-// ---- duruşlar: ayakta, oturuyor, yatiyor, uyuyor; bir de evde, pencerede, cihazda ----
+// ---- duruşlar: ayakta, oturuyor, yatiyor, uyuyor; bir de evde, pencerede, kaloriferde ısınıyor ----
 let durus = 'ayakta', kalan = 0;
 const SIRA = ['ayakta', 'oturuyor', 'yatiyor', 'uyuyor'], GECIS = ['sitdown', 'liedown', 'doze'];
 // Pozlar masaüstündeki bakışa göre hazırlandı: başlık π/2 iken oturan kedi izleyene döner (oturunca gövdesi yönünden 0,8 rad sapar).
@@ -107,7 +99,7 @@ const aciFarki = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))
 async function gec(hedef, {cevrilme = true} = {}) {
   if (durus === 'pencerede') await pencereden();
   if (durus === 'evde') await evden();
-  if (durus === 'cihazda') await cihazdan();
+  if (durus === 'isiniyor') await isinmadan();
   let i = SIRA.indexOf(durus); const j = SIRA.indexOf(hedef);
   if (cevrilme && i === 0 && j > 0 && aciFarki(kedi.rotation.y, Math.PI / 2) > 0.7) await don(izleyiciye());
   while (i < j) { await oynat(GECIS[i], {kesin: true}); durus = SIRA[++i]; }
@@ -130,15 +122,28 @@ async function zipla(x, y, z, sn = 0.45) {   // sıçrayıp bir yere çıkar ya 
   await oynat('land', {kesin: true});
 }
 
-// pencere tüneği: çıkış ve iniş kendi hareketinde (wup), tüneğin yerine göre
+// pencerenin altında kaloriferdeki yatak: önünde durur; wup hareketi çömelip sıçrayarak yatağa çıkar (tersi iniş)
+const onu = () => new THREE.Vector3(pencere.position.x, 0, pencere.position.z + 0.22);
+async function yataginOnune() { const o = onu(); await yuru(o.x - 0.12, o.z + 0.08); await yuru(o.x, o.z); }
+// wup, tüneğin yerinden öne doğru çömelir: başta onu() kadar öndedir, kedi çömelirken o kadar geri alınır ki yerinde kalsın
+async function wupla(ters) {
+  const p = pencere.position, o = onu(), sure = klipler.wup.duration; let t = 0; klip('wup', {ters});
+  await bekle(dt => { t = Math.min(sure, t + dt); const u = (ters ? sure - t : t) / sure; kedi.position.set(p.x, 0, p.z + (o.z - p.z) * (1 - THREE.MathUtils.smoothstep(u, 0, 0.24))); return t >= sure - 0.02; }, true);
+}
 async function pencereye(sure) {
-  if (durus !== 'pencerede') {
-    await yuru(pencere.position.x - 0.12, pencere.position.z + 0.28); await yuru(pencere.position.x, pencere.position.z); await don(Math.PI / 2);
-    kedi.position.copy(pencere.position); durus = 'pencerede'; await oynat('wup', {kesin: true});
-  }
+  if (durus !== 'pencerede') { await yataginOnune(); await don(Math.PI / 2); durus = 'pencerede'; await wupla(false); }
   kalan = sure; klip('wsit', {dongu: true});
 }
-async function pencereden() { await oynat('wup', {ters: true, kesin: true}); durus = 'ayakta'; klip('stand', {dongu: true}); await gecen(0.1, true); }
+async function pencereden() { await wupla(true); durus = 'ayakta'; klip('stand', {dongu: true}); await gecen(0.1, true); }
+// ısınmak: yatağa sıçrar, uzanır, bir patisini kaloriferin üstüne koyar (patiyiKoy)
+async function isinmaya(sure) {
+  if (durus !== 'isiniyor') {
+    await yataginOnune(); await don(Math.PI); const p = pencere.position; await zipla(p.x + 0.02, YUKSEK + 0.028, p.z - 0.06);
+    await don(Math.PI / 2); await gec('yatiyor', {cevrilme: false}); durus = 'isiniyor';
+  }
+  kalan = sure; klip('loaf', {dongu: true});
+}
+async function isinmadan() { durus = 'yatiyor'; await gec('ayakta'); await don(0); const o = onu(); await zipla(o.x, 0, o.z); }
 // ev: kapının önüne yürür, solup içeriden kapıda belirir (hin), sonra yatar
 const kapi = () => new THREE.Vector3(ev.position.x - 0.19, 0, ev.position.z + 0.30);
 async function evine(sure) {
@@ -152,17 +157,6 @@ async function evden() {
   await oynat('hin', {ters: true, kesin: true}); await soldur(0);
   const k = kapi(); kedi.position.set(k.x, 0, k.z); kedi.rotation.y = 0; klip('stand', {dongu: true, gecis: 0}); durus = 'ayakta'; await soldur(1);
 }
-async function cihaza(sure) {
-  if (durus !== 'cihazda') {
-    await yuru(cihaz.position.x - 0.34, cihaz.position.z); await don(Math.PI / 2); await oynat('crouch', {kesin: true});
-    await zipla(cihaz.position.x - 0.02, 0.047, cihaz.position.z); durus = 'ayakta'; await gec('yatiyor'); durus = 'cihazda';
-  }
-  kalan = sure;
-}
-async function cihazdan() {
-  durus = 'yatiyor'; await gec('ayakta'); await oynat('crouch', {kesin: true}); await zipla(cihaz.position.x - 0.36, 0, cihaz.position.z);
-}
-
 // ---- kendi hâli ----
 let fare = {x: 0, y: 0, t: -1e9};
 const ekranda = v => { const p = v.clone().project(camera); return {x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight}; };
@@ -174,11 +168,21 @@ async function izle(sn) {   // otururken imleci gözleriyle takip eder (watch: b
     su += THREE.MathUtils.clamp(hedef - su, -dt * 9, dt * 9); a.time = Math.min(su, a.getClip().duration - 0.001); return t >= sn;
   });
 }
+// ---- gündüz, akşam: saate göre ışık ----
+function isikAyarla(simdi) {
+  const s = simdi.getHours() + simdi.getMinutes() / 60, g = s >= 19.5 || s < 6 ? 1 : s >= 18 ? (s - 18) / 1.5 : s < 7.5 ? (7.5 - s) / 1.5 : 0;
+  gok.intensity = 1.9 - 1.15 * g; gok.color.set(0xffffff).lerp(new THREE.Color(0xa9b8e8), g); gunes.intensity = 2.3 - 1.85 * g; gunes.color.set(0xfff2e4).lerp(new THREE.Color(0x9db4ff), g);
+  oda.aksam(g); document.body.classList.toggle('gece', g > 0.5);
+}
+const DENEME_SAATI = new URLSearchParams(location.search).get('saat');   // ?saat=21: akşamı denemek için
+const simdi = () => { const d = new Date(); if (DENEME_SAATI !== null) d.setHours(+DENEME_SAATI, 0); return d; };
+
 const bosYer = () => new THREE.Vector3(rastgele(-0.55, 0.45) * (innerWidth / innerHeight < 0.9 ? 0.7 : 1), 0, rastgele(-0.05, 0.42));
 async function serbest() {
   if (durus === 'pencerede') { if (kalan <= 0) return gec('oturuyor'); const k = secim(['wsit', 'wsit', 'wlook', 'wback']); await oynat(k); klip('wsit', {dongu: true}); await gecen(rastgele(1.5, 4)); kalan -= 4; return; }
   if (durus === 'evde') { if (kalan <= 0) { await gec('oturuyor'); return; } const [g, p] = secim([['hcene', 'hchin'], ['hyan', 'harm'], ['hdon', 'hside']]); await oynat(g, {kesin: true}); await oynat(p, {kez: 2 + Math.floor(rastgele(0, 3))}); await oynat(g, {ters: true, kesin: true}); await oynat('hpeek'); kalan -= 8; return; }
-  if (durus === 'cihazda') { if (kalan <= 0) { await gec('oturuyor'); return; } await oynat('loaf', {kez: 2}); kalan -= 5; return; }
+  if (durus === 'isiniyor') { if (kalan <= 0) { await gec('oturuyor'); return; } await oynat('loaf', {kez: 2}); kalan -= 5; return; }
+  if (pencere.children.length && Math.random() < 0.05) return ISLER.isin();   // kendi de gider ısınır
   const r = Math.random();
   if (durus !== 'oturuyor' && durus !== 'ayakta' && r < 0.6) { await oynat(durus === 'uyuyor' ? 'sleep' : 'loaf', {kez: 3}); return; }
   if (r < 0.34) { await gec('oturuyor'); await izle(rastgele(2.5, 6)); }
@@ -205,14 +209,14 @@ const ISLER = {
   async sev() {
     if (durus === 'pencerede') { await oynat('wback'); klip('wsit', {dongu: true}); return; }
     if (durus === 'evde') { await oynat('hpeek'); return; }
-    if (durus === 'cihazda') { await oynat('loaf'); return; }
+    if (durus === 'isiniyor') { await oynat('loaf'); return; }
     if (durus === 'yatiyor' || durus === 'uyuyor') { await gec('yatiyor'); await oynat('loaf'); return; }
     await gec('oturuyor'); await oynat(secim(['happy', 'rub'])); await izle(2);
   },
   async odul() { await gec('oturuyor'); if (aciFarki(kedi.rotation.y, Math.PI / 2) > 0.35) { await gec('ayakta'); await don(Math.PI / 2); await gec('oturuyor', {cevrilme: false}); } await oynat('treat', {kez: 5}); await oynat('happy'); },   // tüp bu açıdan ağzında görünür
   async pencere() { if (pencere.children.length) { if (durus === 'pencerede') await gec('oturuyor'); else await pencereye(40); } },
   async uyu() { if (ev.children.length) { if (durus === 'evde') await gec('oturuyor'); else await evine(60); } },
-  async cihaz() { if (durus === 'cihazda') await gec('oturuyor'); else await cihaza(40); },
+  async isin() { if (pencere.children.length) { if (durus === 'isiniyor') await gec('oturuyor'); else await isinmaya(40); } },
 };
 
 // ---- top ----
@@ -251,8 +255,8 @@ renderer.domElement.addEventListener('pointerup', e => {
   const govde = durus === 'evde' ? kapi() : kedi.position;
   if (kutu(govde, 0.36, 0.45, 0.34)) return emret(ISLER.sev);
   if (ev.children.length && kutu(ev.position, 0.9, 0.56, 0.4)) return emret(ISLER.uyu);
-  if (pencere.children.length && kutu(pencere.position, 0.56, 0.55, 0.45)) return emret(ISLER.pencere);
-  if (kutu(cihaz.position, 0.45, 0.06, 0.24)) return emret(ISLER.cihaz);
+  if (pencere.children.length && kutu(pencere.position, 0.56, 0.55, 0.45, YUKSEK)) return emret(ISLER.pencere);
+  if (pencere.children.length && kutu(new THREE.Vector3(pencere.position.x - 0.016, 0, pencere.position.z - 0.275 + ON / 2), 0.7, YUKSEK, ON)) return emret(ISLER.isin);   // yatağın altındaki kalorifer
   const n = new THREE.Vector3(); if (isin.ray.intersectPlane(zeminDuzlemi, n) && Math.hypot(n.x, n.z) < 1.2) { topAt(n.x, Math.max(-0.15, n.z)); emret(oyna); }
 });
 for (const d of document.querySelectorAll('button[data-is]')) d.addEventListener('click', () => {
@@ -262,15 +266,39 @@ for (const d of document.querySelectorAll('button[data-is]')) d.addEventListener
 const kiyafetSec = document.getElementById('kiyafet');
 kiyafetSec.addEventListener('change', async () => { kiyafetSec.disabled = true; try { await kediYukle(kiyafetSec.value); } finally { kiyafetSec.disabled = false; } });
 
+// ---- ısınırken sol ön patisi kaloriferin üstünde: hareketin üzerine bacağın üç kemiği oraya döndürülür ----
+const PATI = ['upperarm_L', 'forearm_L', 'wrist_L', 'paw_L'], YUKARI = new THREE.Vector3(0, 1, 0);
+let patiMiktari = 0, patiSakli = [];
+function patiGeri() { for (const [k, q] of patiSakli) k.quaternion.copy(q); patiSakli = []; }   // karıştırıcı yalnız değişeni yazar: eskisini biz geri koyarız
+function patiyiKoy(dt) {
+  patiMiktari += ((durus === 'isiniyor' ? 1 : 0) - patiMiktari) * Math.min(1, dt * 2.5);
+  const kemik = model && PATI.map(a => model.getObjectByName(a));
+  if (patiMiktari < 0.01 || !kemik || kemik.some(k => !k)) return;
+  patiSakli = kemik.map(k => [k, k.quaternion.clone()]); kedi.updateWorldMatrix(true, true);
+  const omuz = kemik[0].getWorldPosition(new THREE.Vector3()), hedef = new THREE.Vector3(omuz.x + 0.025, UST + 0.014, pencere.position.z - 0.275 + ON - 0.022);
+  const koy = (k, dunya) => { k.quaternion.copy(k.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(dunya)); k.updateWorldMatrix(false, true); };
+  for (let n = 0; n < 12; n++) for (const k of [kemik[2], kemik[1], kemik[0]]) {
+    const yer = k.getWorldPosition(new THREE.Vector3()), uc = kemik[3].getWorldPosition(new THREE.Vector3()).sub(yer).normalize();
+    koy(k, new THREE.Quaternion().setFromUnitVectors(uc, hedef.clone().sub(yer).normalize()).multiply(k.getWorldQuaternion(new THREE.Quaternion())));
+  }
+  if (model.userData.patiDuz) koy(kemik[3], new THREE.Quaternion().setFromAxisAngle(YUKARI, Math.PI).multiply(model.userData.patiDuz));   // pati düz, ucu duvara
+  for (const [k, q] of patiSakli) { const son = k.quaternion.clone(); k.quaternion.copy(q).slerp(son, patiMiktari); }
+}
+function patiDuzu(m) {   // modelin bağlama pozunda (ayakta) sol ön patinin duruşu
+  let sonuc = null; m.traverse(o => { if (sonuc || !o.isSkinnedMesh) return; const i = o.skeleton.bones.findIndex(k => k.name === 'paw_L'); if (i >= 0) sonuc = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(o.skeleton.boneInverses[i].clone().invert())); });
+  return sonuc;
+}
+
 // ---- başla ----
-let son = performance.now();
+let son = performance.now(), isikZamani = -1e9;
+isikAyarla(simdi());
 renderer.setAnimationLoop(t => {
   const dt = Math.min(0.1, Math.max(0, (t - son) / 1000)); son = t;
-  if (mixer) mixer.update(dt);
-  islet(dt); topIsle(dt);
-  cihaz.userData.isik.material.color.setScalar(0.85 + 0.15 * Math.sin(t / 650));
+  if (t - isikZamani > 20000) { isikZamani = t; isikAyarla(simdi()); }
+  patiGeri(); if (mixer) mixer.update(dt);
+  islet(dt); topIsle(dt); patiyiKoy(dt);
   for (const d of document.querySelectorAll('button[aria-pressed]')) d.removeAttribute('aria-pressed');
-  const acik = {pencerede: 'pencere', evde: 'uyu', cihazda: 'cihaz'}[durus]; if (acik) document.querySelector(`button[data-is="${acik}"]`).setAttribute('aria-pressed', 'true');
+  const acik = {pencerede: 'pencere', evde: 'uyu', isiniyor: 'isin'}[durus]; if (acik) document.querySelector(`button[data-is="${acik}"]`).setAttribute('aria-pressed', 'true');
   bakis.update(); renderer.render(scene, camera);
 });
 const cubuk = document.querySelector('#cubuk i');
@@ -278,7 +306,7 @@ try {
   await kediYukle(kiyafetSec.value, o => cubuk.style.width = Math.round(o * 100) + '%');
   document.getElementById('yukleniyor').remove();
   yasam();
-  for (const [ad, grup] of [['ev', ev], ['pencere', pencere]]) yukle.load(MODELLER + ad + '.glb', g => grup.add(golgeli(g.scene)));
+  for (const [ad, grup] of [['ev', ev], ['pencere', pencere]]) yukle.load(MODELLER + ad + '.glb', g => { grup.add(golgeli(g.scene)); if (ad === 'pencere') oda.pencereHazir(); });
 } catch (e) {
   console.error(e); document.querySelector('#yukleniyor span').textContent = TR ? 'Model yüklenemedi. Sayfayı yenileyip tekrar dener misin?' : EN.yuklenemedi;
 }

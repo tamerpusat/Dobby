@@ -5,18 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dobby'nin Odası</title>
 <style>
-  :root { --duvar1:#efe6dc; --duvar2:#d9ccbf; --yazi:#3b302a; --soluk:#7d6e63; --dugme:#fffaf4; --secili:#5b4636; }
-  @media (prefers-color-scheme: dark) { :root { --duvar1:#2a2430; --duvar2:#1b1720; --yazi:#efe7df; --soluk:#a99d93; --dugme:#383040; --secili:#e8d9c8; } }
+  :root { --duvar1:#efe6dc; --duvar2:#d9ccbf; --yazi:#3b302a; --soluk:#6e5f54; --dugme:#fffaf4; --secili:#5b4636; --secili-yazi:#fffaf4; }
+  body.gece { --duvar1:#2a2430; --duvar2:#1b1720; --yazi:#f1e9e0; --soluk:#c9bdb2; --dugme:#3a3240; --secili:#e8d9c8; --secili-yazi:#2a2430; }   /* akşam: oda loş, yazılar açık */
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: linear-gradient(var(--duvar1), var(--duvar2)); color: var(--yazi); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
   canvas { display: block; touch-action: none; }
   header { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
   h1 { margin: 0; font-size: 19px; }
+  body.gece header { text-shadow: 0 1px 6px #000c; }
   p.alt { margin: 2px 0 0; color: var(--soluk); font-size: 13px; }
   select { pointer-events: auto; background: var(--dugme); color: var(--yazi); border: 0; border-radius: 12px; padding: 8px 10px; font: inherit; box-shadow: 0 1px 4px #0002; }
   nav { position: fixed; left: 0; right: 0; bottom: max(10px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 0 10px; }
   button { border: 0; border-radius: 999px; padding: 10px 16px; background: var(--dugme); color: var(--yazi); font: inherit; box-shadow: 0 1px 4px #0002; cursor: pointer; }
-  button[aria-pressed="true"] { background: var(--secili); color: var(--duvar1); }
+  button[aria-pressed="true"] { background: var(--secili); color: var(--secili-yazi); }
   #yukleniyor { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; color: var(--soluk); pointer-events: none; }
   #cubuk { width: min(240px, 60vw); height: 6px; margin: 10px auto 0; border-radius: 3px; background: #0001; overflow: hidden; }
   #cubuk i { display: block; height: 100%; width: 0; background: var(--secili); transition: width .2s; }
@@ -42,7 +43,7 @@
   <button data-is="odul" data-yazi="odul">Ödül ver</button>
   <button data-is="top" data-yazi="top">Top at</button>
   <button data-is="pencere" data-yazi="pencere">Pencere</button>
-  <button data-is="cihaz" data-yazi="cihaz">Isınsın</button>
+  <button data-is="isin" data-yazi="isin">Isınsın</button>
   <button data-is="uyu" data-yazi="uyu">Evine</button>
 </nav>
 <script type="module" src="./oda.js"></script>
