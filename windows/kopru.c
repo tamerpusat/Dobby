@@ -16,7 +16,10 @@ DISARI void dobby_konum(Beyin *b, double x, double y) { b->x = x; b->y = y; }
 DISARI void dobby_fare(Beyin *b, int var, double x, double y) { b->fareVar = var != 0; b->fareX = x; b->fareY = y; }
 DISARI void dobby_adim(Beyin *b, double saniye) { beyin_adim(b, saniye); }
 DISARI void dobby_komut(Beyin *b, int ne) {   // sıra: Brain.cs'deki Command
-  static void (*const is[])(Beyin *) = { beyin_selamla, beyin_sev, beyin_odul, beyin_uyut, beyin_uyandir, beyin_evine, beyin_cagir, beyin_saldir, beyin_tut, beyin_birak, beyin_pencere, beyin_yenile };
+  static void (*const is[])(Beyin *) = { beyin_selamla, beyin_sev, beyin_odul, beyin_uyut, beyin_uyandir, beyin_evine, beyin_cagir, beyin_saldir, beyin_tut, beyin_birak, beyin_pencere, beyin_yenile, beyin_sicak };
   if (ne >= 0 && ne < (int)(sizeof is / sizeof *is)) is[ne](b);
 }
+DISARI void dobby_sessiz(Beyin *b, int acik) { beyin_sessiz(b, acik != 0); }
+DISARI void dobby_haber(Beyin *b, int ne) { beyin_haber(b, ne); }
+DISARI void dobby_yogun(Beyin *b, int evet) { b->yogun = evet != 0; }
 DISARI void dobby_durum(const Beyin *b, Durum *d) { d->x = b->x; d->y = b->y; d->yon = b->yon; d->durus = b->durus; d->no = b->no; d->evde = beyin_evde(b); d->pencerede = beyin_pencerede(b); d->uyuyor = beyin_uyuyor(b); d->klip = b->klip; }

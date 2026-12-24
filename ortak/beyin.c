@@ -13,14 +13,17 @@ bool beyin_evde(const Beyin *b) { return b->durus == EVDE; }
 static bool iceride(const Beyin *b) { return b->mesgul ? b->simdi.sonra == EVDE : b->durus == EVDE; }   // girerken içeride, çıkarken dışarıda sayılır
 static bool tunekte(const Beyin *b) { return b->mesgul ? b->simdi.sonra == PENCEREDE : b->durus == PENCEREDE; }   // tüneğe zıplarken orada, inerken değil
 static bool yanda(const Beyin *b) { return b->mesgul ? b->simdi.sonra == YANDA : b->durus == YANDA; }
+static bool sicakta(const Beyin *b) { return b->mesgul ? b->simdi.sonra == SICAKTA : b->durus == SICAKTA; }
 static bool varmi(const Beyin *b, const char *klip) { return b->var && b->var(klip); }
 static bool pencereOlur(const Beyin *b) { return varmi(b, "window") && varmi(b, "wup") && varmi(b, "wsit") && varmi(b, "wlook") && varmi(b, "wback"); }
 static bool yanOlur(const Beyin *b) { return varmi(b, "flop") && varmi(b, "side"); }
+static bool sicakOlur(const Beyin *b) { return varmi(b, "sup") && varmi(b, "sicak") && varmi(b, "sbak"); }
 bool pencere_klibi(const char *k) { return ayni(k, "wsit") || ayni(k, "wlook") || ayni(k, "wback"); }
+bool sicak_klibi(const char *k) { return ayni(k, "sup") || ayni(k, "sicak") || ayni(k, "sbak"); }
 bool beyin_uyuyor(const Beyin *b) { return b->durus == UYUYOR || b->durus == YANDA; }
 
 // ---- plan ----
-static void ekle(Beyin *b, const char *klip, int tekrar, Durus sonra, bool ters) { if (b->planSayisi >= 64) return; Adim a = {klip, ters, tekrar, sonra, false, 0, 0, false, false}; b->plan[b->planSayisi++] = a; }
+static void ekle(Beyin *b, const char *klip, int tekrar, Durus sonra, bool ters) { if (b->planSayisi >= 64) return; Adim a = {klip, ters, tekrar, sonra, false, 0, 0, false, false, false}; b->plan[b->planSayisi++] = a; }
 static void son(Beyin *b, char ne) { if (b->planSayisi) b->plan[b->planSayisi - 1].bitince = ne; }
 static void yuru(Beyin *b, double x) { ekle(b, "walk", INT_MAX, AYAKTA, false); if (b->planSayisi) { b->plan[b->planSayisi - 1].yuru = true; b->plan[b->planSayisi - 1].hedef = fmax(b->sol, fmin(b->sag, x)); } }
 static Adim siradaki(Beyin *b) { Adim a = b->plan[0]; memmove(b->plan, b->plan + 1, sizeof(Adim) * (size_t)(--b->planSayisi)); return a; }
@@ -32,6 +35,7 @@ static Durus sonDurus(Beyin *b) { return b->planSayisi ? b->plan[b->planSayisi -
 static void gec(Beyin *b, Durus hedef) {
   int d = sonDurus(b); if (d == EVDE) return;
   if (d == PENCEREDE) { ekle(b, "wup", 1, AYAKTA, true); d = AYAKTA; }   // tünekteyse önce iner
+  if (d == SICAKTA) { ekle(b, "sup", 1, OTURUYOR, true); d = OTURUYOR; }   // cihazın üstündeyse önce iner
   if (d == YANDA) { if (hedef == UYUYOR) return; ekle(b, "flop", 1, YATIYOR, true); d = YATIYOR; }   // yan yatarken zaten uyuyor
   for (; d < (int)hedef; d++) { if (d == AYAKTA) ekle(b, "sitdown", 1, OTURUYOR, false); else if (d == OTURUYOR) ekle(b, "liedown", 1, YATIYOR, false); else ekle(b, "doze", 1, UYUYOR, false); }
   for (; d > (int)hedef; d--) { if (d == UYUYOR) ekle(b, "doze", 1, YATIYOR, true); else if (d == YATIYOR) ekle(b, "liedown", 1, OTURUYOR, true); else ekle(b, "sitdown", 1, AYAKTA, true); }
@@ -57,10 +61,14 @@ static double tunekYeri(const Beyin *b) {
 }
 static void pencereyeCik(Beyin *b) { gec(b, AYAKTA); yuru(b, tunekYeri(b)); ekle(b, "wup", 1, PENCEREDE, false); ekle(b, "wsit", 1, PENCEREDE, false); ekle(b, "wlook", 1, PENCEREDE, false); }   // çıkınca önce etrafa bakar
 
+// ---- sıcak cihaz: videosunda ses arayüzünün üstüne kıvrılmıştı; bilgisayar yoğunken daha sık çıkar ----
+static void sicagaGit(Beyin *b) { gec(b, AYAKTA); double x = tunekYeri(b); yuru(b, x - 60 * b->olcek); yuru(b, x); gec(b, OTURUYOR); ekle(b, "sup", 1, SICAKTA, false); ekle(b, "sicak", 2 + at_zar(b, 3), SICAKTA, false); }   // son adımı sağa atar: cihaz hep sağa dönük çizilidir
+
 // ---- insanların yaptıkları ----
 void beyin_sev(Beyin *b) {
   if (iceride(b)) { sil(b); evdeDogrul(b); ekle(b, "hpeek", 2, EVDE, false); return; }
   if (tunekte(b)) { sil(b); if (!(b->mesgul && ayni(b->simdi.klip, "wback"))) ekle(b, "wback", 1, PENCEREDE, false); return; }   // tünekte omzunun üstünden dönüp bakar
+  if (sicakta(b)) { sil(b); if (!(b->mesgul && ayni(b->simdi.klip, "sbak"))) ekle(b, "sbak", 1, SICAKTA, false); return; }   // cihazın üstünden başını kaldırıp bakar
   if (b->durus == UYUYOR || yanda(b)) { sil(b); gec(b, YATIYOR); ekle(b, "loaf", 1, YATIYOR, false); return; }
   sil(b); gec(b, OTURUYOR); ekle(b, varmi(b, "rub") && at_zar(b, 2) ? "rub" : "happy", 1, OTURUYOR, false); ekle(b, "sit", 1, OTURUYOR, false);
 }
@@ -76,6 +84,30 @@ void beyin_pencere(Beyin *b) {
   if (!pencereOlur(b)) return;
   evdenCik(b); pencereyeCik(b);
 }
+void beyin_sicak(Beyin *b) {
+  if (sicakta(b)) { sil(b); gec(b, OTURUYOR); return; }
+  if (!sicakOlur(b)) return;
+  evdenCik(b); sicagaGit(b);
+}
+// ---- rahatsız etme ve haber ----
+static void sessizeGec(Beyin *b) {   // evine gidip uyur; evi yoksa olduğu yerde
+  if (iceride(b)) { sil(b); evdeDogrul(b); evdeUyu(b); return; }
+  if (b->evVar) { beyin_evine(b); return; }
+  bool yan = yanda(b); sil(b); if (yan) { ekle(b, "side", 12, YANDA, false); return; } gec(b, UYUYOR); ekle(b, "sleep", 20, UYUYOR, false);
+}
+void beyin_sessiz(Beyin *b, bool acik) {
+  if (acik == b->sessiz) return; b->sessiz = acik; if (b->tutuluyor || b->dusuyor) return;
+  if (acik) sessizeGec(b); else if (iceride(b) || beyin_uyuyor(b)) beyin_uyandir(b);
+}
+void beyin_haber(Beyin *b, int ne) {   // ortaya gelip haber verir
+  if (b->sessiz || b->tutuluyor || b->dusuyor) return;
+  if (iceride(b)) evdenCik(b); else sil(b);
+  gec(b, AYAKTA); yuru(b, (b->sol + b->sag) / 2);
+  if (ne == HABER_GECTI) { ekle(b, "crouch", 1, AYAKTA, false); ekle(b, "leap", 1, AYAKTA, false); b->plan[b->planSayisi - 1].zipla = b->plan[b->planSayisi - 1].yerinde = true; ekle(b, "land", 1, AYAKTA, false); gec(b, OTURUYOR); ekle(b, "happy", 2, OTURUYOR, false); }
+  else if (ne == HABER_KALDI) { gec(b, OTURUYOR); ekle(b, "swat", 3, OTURUYOR, false); }
+  else { gec(b, OTURUYOR); if (varmi(b, "paw")) ekle(b, "paw", 1, OTURUYOR, false); if (varmi(b, "slowblink")) ekle(b, "slowblink", 1, OTURUYOR, false); ekle(b, "happy", 1, OTURUYOR, false); }
+  ekle(b, "sit", 2, OTURUYOR, false); b->dinlen = 20;
+}
 // ---- av: imlece pusar, atlar, pati atar ----
 static bool avda(const Beyin *b) { return b->fareVar && fabs(b->fareX - b->x) < 760 * b->olcek && b->zemin - b->fareY < 560 * b->olcek && b->fareY < b->zemin + 30 && b->fareX > b->sol && b->fareX < b->sag; }
 static void avlan(Beyin *b) {
@@ -90,11 +122,16 @@ void beyin_birak(Beyin *b) { if (!b->tutuluyor) return; b->tutuluyor = false; b-
 // ---- kendi seçtikleri: zar atar ----
 static void karar(Beyin *b) {
   int d = at_zar(b, 100); bool uykulu = gece(b);
+  if (b->sessiz) {   // rahatsız etme: yalnız uyur
+    if (b->durus == EVDE) evdeUyu(b); else if (b->durus == UYUYOR) ekle(b, "sleep", 20, UYUYOR, false); else if (b->durus == YANDA) ekle(b, "side", 12, YANDA, false); else sessizeGec(b);
+    return;
+  }
   if (b->dinlen <= 0 && avda(b) && (b->durus == AYAKTA || b->durus == OTURUYOR) && at_zar(b, 100) < 45) { avlan(b); return; }
   switch (b->durus) {
     case EVDE: evdenCik(b); break;
     case AYAKTA:
       if (pencereOlur(b) && at_zar(b, 100) < (uykulu ? 4 : 12)) pencereyeCik(b);
+      else if (sicakOlur(b) && at_zar(b, 100) < (b->yogun ? 55 : 4)) sicagaGit(b);
       else if (b->evVar && d < (uykulu ? 45 : 12)) beyin_evine(b);
       else if (d < 60) { double k = 130 * b->olcek, en = b->sag - b->sol - 2 * k; if (en < 1) en = 1; yuru(b, b->sol + k + en * at_zar(b, 1000) / 1000.0); }
       else if (d < 70) ekle(b, "stretch", 1, AYAKTA, false); else gec(b, OTURUYOR);
@@ -102,7 +139,8 @@ static void karar(Beyin *b) {
     case OTURUYOR: {
       int y = b->var ? at_zar(b, 100) : 100;   // videolarındaki hareketler: koklar, yalanır, gözlerini yavaşça kırpar, patisini uzatır
       const char *yeni = y < 7 ? "sniff" : y < 13 ? "groom" : y < 20 ? "slowblink" : y < 23 ? "paw" : NULL;
-      if (yeni && varmi(b, yeni)) ekle(b, yeni, 1, OTURUYOR, false);
+      if (b->yogun && sicakOlur(b) && at_zar(b, 100) < 40) sicagaGit(b);
+      else if (yeni && varmi(b, yeni)) ekle(b, yeni, 1, OTURUYOR, false);
       else if (d < 34) ekle(b, "sit", 1 + at_zar(b, 3), OTURUYOR, false); else if (d < 44) ekle(b, "yawn", 1, OTURUYOR, false); else if (d < 58) ekle(b, "lick", 1 + at_zar(b, 2), OTURUYOR, false);
       else gec(b, d < (uykulu ? 86 : 74) ? YATIYOR : AYAKTA);
       break; }
@@ -122,6 +160,9 @@ static void karar(Beyin *b) {
       else if (d < 40) ekle(b, "wlook", 1, PENCEREDE, false);
       else if (d < 52 && !ayni(b->klip, "wback")) ekle(b, "wback", 1, PENCEREDE, false);
       else ekle(b, "wsit", 1 + at_zar(b, 3), PENCEREDE, false);
+      break;
+    case SICAKTA:   // bilgisayar yoğunken uzun uzun uyuklar, arada başını kaldırıp bakar; soğuyunca iner
+      if (d < (b->yogun ? 4 : 30)) gec(b, OTURUYOR); else if (d > 84) ekle(b, "sbak", 1, SICAKTA, false); else ekle(b, "sicak", 1 + at_zar(b, 3), SICAKTA, false);
       break;
   }
 }
@@ -153,7 +194,7 @@ static void disariBak(Beyin *b, double dt) {
 }
 void beyin_yenile(Beyin *b) {
   if (!b->var) return;
-  bool eksik = !varmi(b, b->klip) || (b->mesgul && !varmi(b, b->simdi.klip)) || (b->durus == PENCEREDE && !pencereOlur(b)) || (b->durus == YANDA && !yanOlur(b));
+  bool eksik = !varmi(b, b->klip) || (b->mesgul && !varmi(b, b->simdi.klip)) || (b->durus == PENCEREDE && !pencereOlur(b)) || (b->durus == YANDA && !yanOlur(b)) || (b->durus == SICAKTA && !sicakOlur(b));
   for (int i = 0; i < b->planSayisi; i++) if (!varmi(b, b->plan[i].klip)) eksik = true;
   if (!eksik) return;
   b->planSayisi = 0; b->mesgul = b->pusuda = b->havada = false; b->zaman = 0; if (b->durus != EVDE) b->durus = AYAKTA; goster(b, b->durus == EVDE ? "house" : "stand", 0);
@@ -176,13 +217,14 @@ void beyin_adim(Beyin *b, double dt) {
   if (!b->mesgul) {
     if (!b->planSayisi) karar(b);
     if (!b->planSayisi) return;
-    Adim a = b->plan[0]; int yon = a.yuru ? (a.hedef < b->x ? -1 : 1) : ayni(a.klip, "wup") && !a.ters ? 1 : a.fareye && b->fareVar && fabs(b->fareX - b->x) > 30 * b->olcek ? (b->fareX < b->x ? -1 : 1) : b->yon;   // tüneğe hep sağa dönük çıkar
+    Adim a = b->plan[0]; int yon = a.yuru ? (a.hedef < b->x ? -1 : 1) : (ayni(a.klip, "wup") || ayni(a.klip, "sup")) && !a.ters ? 1 : a.fareye && b->fareVar && fabs(b->fareX - b->x) > 30 * b->olcek ? (b->fareX < b->x ? -1 : 1) : b->yon;   // tüneğe hep sağa dönük çıkar
     if (a.yuru && fabs(a.hedef - b->x) < 6) { siradaki(b); return; }
-    if (yon != b->yon) { if (!b->hazir("turn", 1) || !b->hazir(a.klip, yon)) return; Adim d = {"turn", yon > 0, 1, AYAKTA, false, 0, 'D', false, false}; b->simdi = d; b->donus = yon; }
+    if (yon != b->yon) { if (!b->hazir("turn", 1) || !b->hazir(a.klip, yon)) return; Adim d = {"turn", yon > 0, 1, AYAKTA, false, 0, 'D', false, false, false}; b->simdi = d; b->donus = yon; }
     else { if (!b->hazir(a.klip, b->yon)) return; b->simdi = siradaki(b); }
     b->mesgul = true; b->zaman = 0; b->tur = 0; const char *k = b->simdi.klip; if (ayni(k, "crouch")) b->pusuda = !b->simdi.ters; else if (ayni(k, "leap")) { b->pusuda = false; b->havada = true; } else if (ayni(k, "land")) b->havada = false;
     if (ayni(k, "wlook")) { b->bak = b->kare("wlook") / 2; b->bekle = .2; b->sure = 5 + at_zar(b, 600) / 100.0; }
-    if (b->simdi.zipla) {   // nereye: patileri imlece değsin
+    if (b->simdi.zipla && b->simdi.yerinde) { b->hedefX = b->zx = b->x; b->zh = 150 * b->olcek; }   // sevinçten olduğu yerde zıplar
+    else if (b->simdi.zipla) {   // nereye: patileri imlece değsin
       double e = b->fareVar ? b->fareX - b->yon * 130 * b->olcek : b->x + b->yon * 200 * b->olcek, en = 460 * b->olcek; b->hedefX = b->x; b->zx = fmax(b->sol, fmin(b->sag, fmax(b->x - en, fmin(b->x + en, e)))); if ((b->zx - b->x) * b->yon < 0) b->zx = b->x;
       b->zh = fmax(45 * b->olcek, fmin(340 * b->olcek, b->fareVar ? b->zemin - b->fareY - 165 * b->olcek : 0));
     }
@@ -193,7 +235,7 @@ void beyin_adim(Beyin *b, double dt) {
   }
   if (ayni(b->simdi.klip, "wsit") && yaninda(b)) { b->simdi.klip = "wlook"; b->bak = b->kare("wlook") / 2; b->bekle = 0; b->sure = 4; }   // yanına gelince ona döner
   if (ayni(b->simdi.klip, "wlook")) { disariBak(b, dt); return; }
-  if (ayni(b->simdi.klip, "sit") && b->fareVar && fabs(b->fareX - b->x) < 420 * b->olcek + 120 && b->fareY > b->y - 620 * b->olcek - 160 && b->hazir("watch", b->yon)) {   // biri yakında: gözleriyle takip eder
+  if (ayni(b->simdi.klip, "sit") && !b->sessiz && b->fareVar && fabs(b->fareX - b->x) < 420 * b->olcek + 120 && b->fareY > b->y - 620 * b->olcek - 160 && b->hazir("watch", b->yon)) {   // biri yakında: gözleriyle takip eder
     int n = b->kare("watch"); double u = (b->fareX - b->x) / (300 * b->olcek + 80) * .5 + .5; if (b->yon < 0) u = 1 - u; int k = (int)lround(fmax(0, fmin(1, u)) * (n - 1)), su = ayni(b->klip, "watch") ? b->no : k;
     goster(b, "watch", su + (k > su) - (k < su)); b->zaman += dt; if (b->zaman < 3) return; bitir(b);
     if (b->dinlen <= 0 && avda(b) && at_zar(b, 100) < 60) { double ileri = (b->fareX - b->x) * b->yon; if (ileri > 0 && ileri < 250 * b->olcek && b->zemin - b->fareY < 330 * b->olcek) { b->planSayisi = 0; ekle(b, "swat", 1 + at_zar(b, 2), OTURUYOR, false); b->dinlen = 12; } else { b->planSayisi = 0; avlan(b); } }

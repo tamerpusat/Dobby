@@ -2,13 +2,14 @@
 #ifndef BEYIN_H
 #define BEYIN_H
 #include <stdbool.h>
-typedef enum { AYAKTA, OTURUYOR, YATIYOR, UYUYOR, EVDE, PENCEREDE, YANDA } Durus;   // PENCEREDE: tünekte dışarıyı seyrediyor; YANDA: yan yatmış uyuyor
-typedef struct { const char *klip; bool ters; int tekrar; Durus sonra; bool yuru; double hedef; char bitince; bool fareye, zipla; } Adim;   // bitince: 'C' evden çıktı, 'D' döndü, 'Z' atladı; fareye: imlece dönerek başlar
+typedef enum { AYAKTA, OTURUYOR, YATIYOR, UYUYOR, EVDE, PENCEREDE, YANDA, SICAKTA } Durus;   // PENCEREDE: tünekte dışarıyı seyrediyor; YANDA: yan yatmış uyuyor; SICAKTA: sıcak cihazın üstünde
+typedef struct { const char *klip; bool ters; int tekrar; Durus sonra; bool yuru; double hedef; char bitince; bool fareye, zipla, yerinde; } Adim;   // bitince: 'C' evden çıktı, 'D' döndü, 'Z' atladı; fareye: imlece dönerek başlar; yerinde: olduğu yerde zıplar
 typedef struct {
   int (*kare)(const char *klip); double (*hiz)(const char *klip); bool (*hazir)(const char *klip, int yon); int (*saat)(void);   // dışarıdan verilir
   bool (*var)(const char *klip);   // bu görünümde bu hareket çizilmiş mi? (kendi yaptığın kedide pencere yok)
   double x, y, sol, sag, zemin, olcek, kapi; int yon; Durus durus;   // y aşağı doğru artar
   bool tutuluyor, dusuyor, evVar, sarkabilir, fareVar; double fareX, fareY;
+  bool sessiz, yogun;   // sessiz: rahatsız etme (beyin_sessiz ile); yogun: bilgisayar çok çalışıyor, sıcak bir yer arar
   const char *klip; int no;
   int bak; double bekle, sure;   // tünekte: başını hangi kareye çeviriyor, orada ve pencerede ne kadar kalacak
   Adim plan[64]; int planSayisi; Adim simdi; bool mesgul; double zaman, hizY; int tur, donus; unsigned zar; double hedefX, zx, zh, dinlen; bool pusuda, havada;
@@ -20,6 +21,11 @@ void beyin_sev(Beyin *b); void beyin_odul(Beyin *b); void beyin_uyut(Beyin *b); 
 void beyin_evine(Beyin *b); void beyin_cagir(Beyin *b); void beyin_saldir(Beyin *b); void beyin_tut(Beyin *b); void beyin_birak(Beyin *b);
 void beyin_pencere(Beyin *b);   // "Pencereden baksın": tüneğe çıkar, oradaysa iner
 void beyin_yenile(Beyin *b);    // görünüm değişti: artık çizemeyeceği bir şey yapıyorsa bırakır
+void beyin_sessiz(Beyin *b, bool acik);   // rahatsız etme: evine gidip uyur, avlanmaz, haber vermez
+enum { HABER_GECTI = 1, HABER_KALDI, HABER_BITTI };
+void beyin_haber(Beyin *b, int ne);   // testler geçti (zıplayıp sevinir), kaldı (pati atar) ya da iş bitti (patisini uzatır)
+void beyin_sicak(Beyin *b);     // sıcak cihaza çıkar, üstündeyse iner
 bool beyin_evde(const Beyin *b); bool ev_klibi(const char *klip);
 bool beyin_pencerede(const Beyin *b); bool beyin_uyuyor(const Beyin *b); bool pencere_klibi(const char *klip);   // pencere klipleri boş "window" resminin üstüne çizilir
+bool sicak_klibi(const char *klip);   // sıcak cihaz klipleri (sup, sicak, sbak): aralarında yumuşak geçiş yapılmaz, yalnız sağa bakar
 #endif
