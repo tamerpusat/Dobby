@@ -1,0 +1,13 @@
+newmtl govde
+Kd 1 1 1
+Ks .15 .15 .15
+Ns 30
+map_Kd dobby_govde.jpg
+norm dobby_normal.jpg
+newmtl gozler
+Kd 1 1 1
+Ks .6 .6 .6
+Ns 300
+map_Kd dobby_gozler.jpg
+newmtl biyik
+Kd .80 .76 .72
