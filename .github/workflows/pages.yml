@@ -1,0 +1,28 @@
+# Web odası (web/ ve 3B modeller) GitHub Pages'te: https://tamerpusat.github.io/Dobby/
+# Bir kez açmak için: Settings → Pages → Source: "GitHub Actions". Kapalıyken bu iş sessizce atlar.
+name: Web odası
+on:
+  push: { branches: [main], paths: ['web/**', 'models/*.glb', '.github/workflows/pages.yml'] }
+  workflow_dispatch: {}
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  yayinla:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.sayfa.outputs.page_url }}' }
+    steps:
+      - id: acik
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: if gh api "repos/$GITHUB_REPOSITORY/pages" > /dev/null 2>&1; then echo evet=1 >> "$GITHUB_OUTPUT"; else echo "::notice::Pages kapalı. Settings → Pages → Source olarak GitHub Actions seçilince yayınlanır."; fi
+      - uses: actions/checkout@v4
+        if: steps.acik.outputs.evet == '1'
+      - if: steps.acik.outputs.evet == '1'
+        run: |
+          mkdir -p site/web site/models && cp -R web/. site/web/ && cp models/*.glb site/models/
+          printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=web/"><title>Dobby</title><a href="web/">Dobby</a>\n' > site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.acik.outputs.evet == '1'
+        with: { path: site }
+      - id: sayfa
+        if: steps.acik.outputs.evet == '1'
+        uses: actions/deploy-pages@v4
