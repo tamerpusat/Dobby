@@ -18,7 +18,7 @@ Kendi kedini de ekleyebilirsin. Birkaç fotoğrafını seçmen yeter, o da senin
 curl -fsSL https://raw.githubusercontent.com/tamerpusat/Dobby/main/kur.sh | bash
 ```
 
-**Windows** (10 ve 11). PowerShell'e yapıştır:
+**Windows** (10 ve 11, 64 bit). PowerShell'e yapıştır:
 
 ```powershell
 irm https://raw.githubusercontent.com/tamerpusat/Dobby/main/kur.ps1 | iex
@@ -31,13 +31,14 @@ Dobby gelir ve bilgisayar her açıldığında kendisi yeniden gelir. Yönetici 
 - **Tıkla:** sevilir.
 - **Tut ve taşı:** Dobby'yi de evini de istediğin yere koyabilirsin.
 - **Evine tıkla:** içeri girip uyur.
+- **Pencereden baksın:** tüneğine zıplayıp arkasını döner, dışarıyı izlerken sağa sola bakar. Arada kendisi de çıkar.
 - **İmlecini yaklaştır:** gözleriyle takip eder, bazen pusup üstüne atlar.
 - **Sağ tıkla:** ödül ver, uyut, evine gönder, imleci kovalat. Mac'te aynı menü yukarıdaki 🐾 simgesinde de var.
 
 Sağ tık menüsünden seçebileceklerin:
 
-- **Görünüm:** gerçekçi, pixel art ya da piksel
-- **Kıyafet:** renkli kazak, çizgili yelek, haki yelek, "Annemin ördüğü"
+- **Görünüm:** gerçekçi, daha gerçekçi, pixel art ya da piksel
+- **Kıyafet:** renkli kazak, çizgili yelek, haki yelek, "Annemin ördüğü". “Daha gerçekçi” görünümde kıyafetsiz de olur
 - **Boyut:** küçük, orta, büyük
 
 ## Kendi kedini ekle
@@ -81,7 +82,8 @@ $env:DOBBY='kaldir'; irm https://raw.githubusercontent.com/tamerpusat/Dobby/main
 
 | Klasör | İçinde ne var |
 | --- | --- |
-| `kareler` | Bütün hareketler: `gercekci`, `pixelart` ve `piksel`, dört kıyafetle. Ölçüler `kareler.txt` dosyasında. Oyunda da kullanılabilir. |
+| `kareler` | Bütün hareketler: `gercekci`, `detayli` (daha gerçekçi), `pixelart` ve `piksel`, dört kıyafetle; `detayli` kıyafetsiz de var. Ölçüler `kareler.txt` dosyasında. Oyunda da kullanılabilir. |
+| `models` | Dobby'nin iskeletli, hareketli 3B modeli (GLB ve OBJ). Oyun yapmak için; kullanımı [models/README.md](models/README.md) dosyasında. |
 | `widget` | iPhone için "Dobby ile Hava" widget'ı. Mac'te de aynı widget kullanılır. |
 | `ortak` | Dobby'nin aklı: ne zaman ne yapacağına karar veren kod (C) |
 | `mac`, `linux`, `windows` | Her sistemin kendi programı |
@@ -92,9 +94,9 @@ $env:DOBBY='kaldir'; irm https://raw.githubusercontent.com/tamerpusat/Dobby/main
 ## Kendin derlemek istersen
 
 ```bash
-./mac/derle.sh 2.0.1        # Xcode komut satırı araçları
-./linux/derle.sh 2.0.1      # gcc, pkg-config, libgtk-3-dev
-./windows/derle.sh 2.0.1    # mono-devel, gcc-mingw-w64-x86-64
+./mac/derle.sh 2.1.0        # Xcode komut satırı araçları
+./linux/derle.sh 2.1.0      # gcc, pkg-config, libgtk-3-dev
+./windows/derle.sh 2.1.0    # mono-devel, gcc-mingw-w64-x86-64
 ```
 
 `v1.2.3` gibi bir etiket gönderince GitHub üç sürümü de derler, dener ve yayınlar.
