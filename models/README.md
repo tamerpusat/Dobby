@@ -4,6 +4,8 @@ Dobby'nin iskeletli, hareketli ve dokulu 3B modeli: oyun, animasyon ya da başka
 Masaüstündeki "Daha gerçekçi" görünümle aynı formüllerden üretiliyor. Dokuların tamamı hesaplanarak pişirildi;
 fotoğraflardan kesilmiş hiçbir görüntü içermiyor.
 
+![Dobby'nin 3B modeli: dört kıyafet ve kıyafetsiz hâli, yürürken, pencerede, evinde ve uyurken](onizleme.jpg)
+
 *English: rigged and animated glTF 2.0 model of Dobby, a sphynx cat: 42 bones, 41 clips, four outfits,
 a window perch and a cat house. Metres, +Y up, +Z forward. Clip metadata (`loop`, `fps`, `scene`) is in each
 animation's `extras`.*
