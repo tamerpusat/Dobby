@@ -32,6 +32,7 @@ Dobby gelir ve bilgisayar her açıldığında kendisi yeniden gelir. Yönetici 
 - **Tut ve taşı:** Dobby'yi de evini de istediğin yere koyabilirsin.
 - **Evine tıkla:** içeri girip uyur.
 - **Pencereden baksın:** tüneğine zıplayıp arkasını döner, dışarıyı izlerken sağa sola bakar. Arada kendisi de çıkar.
+- **Sıcak yer:** bilgisayar çok çalışırken sıcak bir cihazın üstüne kıvrılıp uyuklar. Videolarından birinde ses arayüzünün üstünde böyle yatıyordu.
 - **İmlecini yaklaştır:** gözleriyle takip eder, bazen pusup üstüne atlar.
 - **Sağ tıkla:** ödül ver, uyut, evine gönder, imleci kovalat. Mac'te aynı menü yukarıdaki 🐾 simgesinde de var.
 
@@ -40,6 +41,21 @@ Sağ tık menüsünden seçebileceklerin:
 - **Görünüm:** gerçekçi, daha gerçekçi, pixel art ya da piksel
 - **Kıyafet:** renkli kazak, çizgili yelek, haki yelek, "Annemin ördüğü". “Daha gerçekçi” görünümde kıyafetsiz de olur
 - **Boyut:** küçük, orta, büyük
+- **Rahatsız etme:** toplantıda ya da ekran paylaşırken evine gidip uyur, avlanmaz, ses çıkarmaz.
+- **Özel gün:** vereceğin tarihte annemin ördüğünü giyer.
+- **Sesler:** kendi ses kayıtlarını (mırlama, miyavlama) "Sesler klasörünü aç" dediğin yere koyarsan sevince, ödül verince ve haber verirken onlar çalar. Kayıtlar bilgisayarından çıkmaz.
+
+"Daha gerçekçi" görünümün kareleri büyük olduğu için ayrı gelir: ilk seçtiğinde bir kez iner (yaklaşık 145 MB).
+
+## Haber versin
+
+TestNG (ve Cucumber) koşun bitince ya da Claude Code işini bitirince Dobby ekranın ortasına gelip haber verir: testler geçtiyse zıplar, kaldıysa pati atar. Kurulumu [entegrasyon](entegrasyon/README.md) klasöründe.
+
+## Web odası
+
+Kurulum istemeden, telefondan bile: Dobby'nin 3B odası. Sev, ödül ver, top at, pencereye ya da evine gönder.
+
+**https://tamerpusat.github.io/Dobby/**
 
 ## Kendi kedini ekle
 
@@ -88,15 +104,21 @@ $env:DOBBY='kaldir'; irm https://raw.githubusercontent.com/tamerpusat/Dobby/main
 | `ortak` | Dobby'nin aklı: ne zaman ne yapacağına karar veren kod (C) |
 | `mac`, `linux`, `windows` | Her sistemin kendi programı |
 | `cizim` | Dobby'nin 3D modeli, başka kedilerin tüyü ve desenleri, kareleri çizen programlar |
+| `web` | Tarayıcıdaki 3B oda (`models` klasörünü kullanır) |
+| `entegrasyon` | Test koşusu ve Claude Code haberleri |
+| `araclar` | Yayın için yardımcı betikler |
 
 `kareler.txt` satırları: görünüm/kıyafet, hareket, yön (`r` sağ, `l` sol), kare sayısı, saniyedeki kare, döngü, sütun, kare eni, kare boyu, ayak noktası x, ayak noktası y. Evin içindeki hareketler (`hin`, `hpeek`, `hchin`, `harm`, `hside`, `hcene`, `hyan`, `hdon`) yalnızca kapının çevresidir, boş evin (`house`) üstüne konur.
 
 ## Kendin derlemek istersen
 
 ```bash
-./mac/derle.sh 2.1.0        # Xcode komut satırı araçları
-./linux/derle.sh 2.1.0      # gcc, pkg-config, libgtk-3-dev
-./windows/derle.sh 2.1.0    # mono-devel, gcc-mingw-w64-x86-64
+./mac/derle.sh 2.2.0        # Xcode komut satırı araçları
+./linux/derle.sh 2.2.0      # gcc, pkg-config, libgtk-3-dev
+./windows/derle.sh 2.2.0    # mono-devel, gcc-mingw-w64-x86-64
 ```
+
+"Daha gerçekçi" kareleri programa konmaz; `sh araclar/detayli-paketle.sh` onları `cikti/Dobby-detayli.tar` olarak paketler.
+Kendi derlemende denemek için programı `DOBBY_KAYNAK=file://$PWD/cikti` ile aç.
 
 `v1.2.3` gibi bir etiket gönderince GitHub üç sürümü de derler, dener ve yayınlar.
