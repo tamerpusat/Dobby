@@ -5,22 +5,26 @@
 #   python3 ciz.py kazak 2/4                                (işin dörtte ikincisi: birkaç bilgisayara bölmek için)
 #   python3 ciz.py --detayli sade && python3 paketle.py --detayli sade
 #   python3 ciz.py --yeni kazak && python3 paketle.py --yeni kazak     (yalnız sonradan eklenen hareketler)
+#   python3 ciz.py --yalniz=sup,sicak,sbak,sbos kazak && python3 paketle.py --yalniz=sup,sicak,sbak,sbos kazak   (yalnız bunlar)
 import subprocess,os,sys
 from anims import *
 def ciz(kiyafet,satirlar,ayar,pixelart=False,detayli=False):
     if satirlar: subprocess.run(['./dobby_detayli' if detayli else './dobby']+[str(a) for a in ayar],input="\n".join(satirlar)+"\n",text=True,check=True,env=dict(os.environ,YUMUSAK='1',KIYAFET=str(KIYAFETLER[kiyafet]),**({'PIXELART':'1'} if pixelart else {})))
-def kareler(k,detayli=False,yeni=False):
+def kareler(k,detayli=False,yeni=None):   # yeni: yalnız bu hareketler
     ham='ham/detayli-'+k if detayli else 'ham/'+k; os.makedirs(ham,exist_ok=True)
-    sec=lambda d: {a:v for a,v in liste(d,detayli).items() if not yeni or a in YENI}
+    sec=lambda d: {a:v for a,v in liste(d,detayli).items() if yeni is None or a in yeni}
     for a,(n,f,l) in sec(CAT).items():
         for d,s in ((1,'r'),(-1,'l')):
             if a!='turn' or d>0: yield from ((d,f"{a} {i} {n} {d} {ham}/{a}_{s}_{i:02d}") for i in range(n))
     for a,(n,f,l) in sec(WINDOW).items():
         yield from ((1,f"{a} {i} {n} 1 {ham}/{a}_r_{i:02d}") for i in range(n))
         if a=='wup': yield from ((1,f"wupk {i} {n} 1 {ham}/wupk_r_{i:02d}") for i in range(n))   # tüneksiz kedi: tünek yavaşça belirsin diye
+    for a,(n,f,l) in sec(SICAK).items():
+        yield from ((1,f"{a} {i} {n} 1 {ham}/{a}_r_{i:02d}") for i in range(n))
+        if a=='sup': yield from ((1,f"supk {i} {n} 1 {ham}/supk_r_{i:02d}") for i in range(n))   # cihazsız kedi: cihaz yavaşça belirsin diye
     for a,(n,f,l) in sec(HOUSE).items(): yield from ((0,f"{a} {i} {n} 1 {ham}/{a}_r_{i:02d}") for i in range(n))
 if __name__=='__main__':
-    arg=[a for a in sys.argv[1:] if not a.startswith('--')]; detayli='--detayli' in sys.argv; yeni='--yeni' in sys.argv
+    arg=[a for a in sys.argv[1:] if not a.startswith('--')]; detayli='--detayli' in sys.argv; yeni=secim(sys.argv)
     k=arg[0]; i,n=map(int,(arg[1] if len(arg)>1 else '1/1').split('/'))
     hepsi=list(kareler(k,detayli,yeni)); hep=[(d,s) for d,s in hepsi[i-1::n] if not os.path.exists(s.split()[-1])]
     for d in (1,-1): ciz(k,[s for e,s in hep if e==d],[CW,CH,S,CX*d,CB,3],detayli=detayli)

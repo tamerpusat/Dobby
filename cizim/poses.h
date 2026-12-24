@@ -87,6 +87,19 @@ static Pose wcik(float u) {   // yerden tüneğe sıçrayıp arkasını döner
   else { float s = (u - .80f) / .20f; p = w; p.head.y -= .022f * sinf(PI * s); p.chest.y -= .012f * sinf(PI * s); p.hpitch -= .08f * sinf(PI * s); }
   float yer = ss(.02f, .42f, u); place(0, PENY * yer, PENZ * yer); return p;   // tünek belirirken halının üstüne çıkar
 }
+// ---- sıcak cihaz: videosunda ses arayüzünün üstüne kıvrılmış, patileri önünde, gözleri kısık ----
+static Pose scak(void) {
+  Pose p = loaf(); p.byaw = .60f; p.pelvis = V(-.22f, .165f, 0); p.chest = V(.11f, .185f, 0); p.neck = V(.240f, .295f, .01f); p.head = V(.335f, .430f, .03f); p.arch = .075f; p.hyaw = .36f; p.hpitch = -.17f; p.hroll = .08f;
+  p.paw[0] = V(.405f, 0, .115f); p.paw[1] = V(.420f, 0, -.020f); p.ppitch[0] = p.ppitch[1] = .28f; p.paw[2] = V(-.085f, 0, .205f); p.paw[3] = V(-.100f, 0, -.190f); p.ppitch[2] = p.ppitch[3] = .06f;
+  p.tail[0] = V(-.520f, .032f, .050f); p.tail[1] = V(-.480f, .020f, .345f); p.tail[2] = V(-.100f, -.045f, .375f); p.eye = .45f; return p;
+}
+static Pose cihaza(float u) {   // oturduğu yerde cihaz belirir; bir adımla üstüne çıkar, kıvrılır. Tersine oynayınca iner
+  Pose a = sit(), h = crouch(), w = scak(), p; h.byaw = .70f; h.head = V(.400f, .500f, 0); h.hpitch = .12f; h.pupil = .7f; h.hyaw = .40f; w.eye = .9f;
+  if (u < .28f) p = blend(a, h, ease(u / .28f));   // çömelir
+  else if (u < .74f) { float s = ease((u - .28f) / .46f), y = sinf(PI * s); p = blend(h, w, s); p.lift += .20f * y; for (int i = 0; i < 4; i++) p.paw[i].y += (i < 2 ? .16f : .12f) * y; for (int i = 0; i < 3; i++) p.tail[i].y += .18f * y; p.hyaw -= .10f * y; }   // sıçrar; cihaz o havadayken belirir (paketle.py)
+  else { float s = (u - .74f) / .26f; p = w; p.head.y -= .018f * sinf(PI * s); p.chest.y -= .010f * sinf(PI * s); p.hroll += .06f * sinf(PI * s); p.eye = mixf(.9f, .45f, ease(s)); }
+  place(0, CIHAZY * ss(.30f, .64f, u), 0); return p;
+}
 static Pose pose(const char *a, int f, int n) {
   float t = (float)f / n, u = n > 1 ? (float)f / (n - 1) : 0, w = 2 * PI * t; Pose p;
 #define IS(s) (!strcmp(a, s))
@@ -143,6 +156,14 @@ static Pose pose(const char *a, int f, int n) {
       p.eartw = .32f * (bell(t, .28f, .31f, .34f, .37f) + bell(t, .66f, .69f, .72f, .75f)); p.tail[2].x += .09f * bell(t, .48f, .56f, .62f, .72f); p.tail[2].y += .045f * bell(t, .50f, .58f, .62f, .70f); return p; }
     if (IS("wlook")) { float k = u * 2 - 1; p.hyaw += k < 0 ? k * .95f : k * 1.25f; p.hroll = .075f * k; p.head.z += .012f * k; p.head.y += .010f * fabsf(k); p.gaze = .12f * k; p.earback = -.0f; return p; }   // baştan sona: soldan sağa (ortası wsit)
     float k = bell(u, .0f, .30f, .72f, 1.f); p.byaw = mixf(-1.92f, -1.50f, k); p.hyaw = mixf(.17f, 2.26f, k); p.hpitch = mixf(-.03f, .04f, k); p.gaze = .46f * k; p.pupil = mixf(.22f, .55f, k); p.hroll = .10f * k; p.eye = 1 - .97f * bell(u, .44f, .52f, .57f, .68f); p.eartw = .2f * bell(u, .2f, .24f, .28f, .32f); return p; }   // omzunun üstünden sana bakar
+  if (IS("sup") || IS("supk") || IS("sicak") || IS("sbak") || IS("sbos")) {   // sıcak cihaz; supk: cihazsız kedi (paketlerken cihaz yavaşça belirsin diye)
+    CIHAZ = !IS("supk"); CIHAZFAZ = w;
+    if (IS("sbos")) { CATON = 0; return stand(); }   // yalnız cihaz: pixel paleti için
+    if (IS("sup") || IS("supk")) return cihaza(u);
+    p = scak(); place(0, CIHAZY, 0);
+    if (IS("sicak")) { p.breathe = 1.2f * sinf(w); p.head.y += .003f * sinf(w); p.eye = .45f - .40f * bell(t, .35f, .50f, .70f, .85f); p.eartw = .25f * bell(t, .12f, .15f, .18f, .21f); p.tail[2].x += .06f * bell(t, .60f, .66f, .72f, .80f); return p; }
+    float k = bell(u, .0f, .24f, .76f, 1.f);   // sbak: başını kaldırıp sana bakar, yavaşça göz kırpar
+    p.head.y += .075f * k; p.head.x -= .015f * k; p.neck.y += .040f * k; p.hyaw = mixf(p.hyaw, PI / 2 - p.byaw, k); p.hpitch = mixf(p.hpitch, .03f, k); p.hroll = mixf(p.hroll, -.05f, k); p.eye = mixf(.45f, 1.f, k) * (1 - .96f * bell(u, .42f, .53f, .60f, .73f)); p.pupil = mixf(p.pupil, .6f, k); return p; }
   HOUSE = 1; place(DX, 0, .30f);
   if (IS("house")) { CATON = 0; return stand(); }
   if (IS("hin")) { float k = 1 - ease(minf(1, u / .76f)), e = 1 - ss(.74f, 1.f, u); if (f == 0) CATON = 0; return hgecis(k, e); }   // karanlıktan başını eğerek gelir, kapıdan geçince kaldırır
