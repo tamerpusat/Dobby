@@ -1,5 +1,5 @@
 name: Dobby
-on: { push: { branches: [deneme], tags: ['v*'] }, workflow_dispatch: {} }
+on: { push: { branches: [claude/daha-gercekci-deneme] } }   # geçici: ekran görüntüleri claude/daha-gercekci-ekran-* dallarına
 permissions: { contents: read }
 env: { S: "${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.0.0' }}" }
 jobs:
@@ -13,6 +13,7 @@ jobs:
 
   mac:
     runs-on: macos-15-intel   # iki işlemci için de derler; Apple işlemcili makinelerde sıra çok uzun olabiliyor
+    permissions: { contents: write }
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -50,10 +51,16 @@ jobs:
           K=~/Library/Application\ Support/Dobby/Kediler; DOBBY_HIZLI=1 DOBBY_FOTO=/tmp/kedi.png DOBBY_DENEME=kediDene ~/Applications/Dobby.app/Contents/MacOS/Dobby & sleep 11; screencapture -x ekran/kendi-kedin.png || true; for i in $(seq 1 60); do ls "$K"/*/kareler.txt > /dev/null 2>&1 && break; sleep 8; done; sleep 9; screencapture -x ekran/kedi.png || true; test "$(cat "$K"/*/kareler.txt | wc -l)" -eq 222; defaults read io.github.tamerpusat.dobby kedi | grep -E '^[0-9]+$'
           cat kur.sh | bash -s kaldir; sleep 1; ! pgrep -x Dobby; test ! -e ~/Applications/Dobby.app; test ! -e ~/Library/LaunchAgents/io.github.tamerpusat.dobby.plist
       - { uses: actions/upload-artifact@v4, if: always(), with: { name: ekran-mac, path: ekran } }
+      - if: always()
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p /tmp/e && cp -R ekran/. /tmp/e/ && cd /tmp/e && git init -q -b ekran && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm ekran && git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" ekran:claude/daha-gercekci-ekran-mac
       - { uses: actions/upload-artifact@v4, with: { name: Dobby-mac, path: cikti/Dobby-mac.zip* } }
 
   linux:
     runs-on: ubuntu-22.04
+    permissions: { contents: write }
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -73,6 +80,11 @@ jobs:
           LANGUAGE=tr DOBBY_HIZLI=1 DOBBY_FOTO=/tmp/kedi.png DOBBY_DENEME=kediDene ~/.local/share/dobby/dobby & sleep 11; import -window root ekran/kendi-kedin.png; for i in $(seq 1 60); do ls ~/.local/share/dobby-kediler/*/kareler.txt > /dev/null 2>&1 && break; sleep 8; done; sleep 9; import -window root ekran/kedi.png; test "$(cat ~/.local/share/dobby-kediler/*/kareler.txt | wc -l)" -eq 222; grep -E '^kedi=[0-9]+' ~/.config/dobby/ayarlar
           cat kur.sh | bash -s kaldir; sleep 1; ! pgrep -x dobby; test ! -e ~/.local/share/dobby; test ! -e ~/.local/share/dobby-detayli; test ! -e ~/.config/autostart/dobby.desktop
       - { uses: actions/upload-artifact@v4, if: always(), with: { name: ekran-linux, path: ekran } }
+      - if: always()
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p /tmp/e && cp -R ekran/. /tmp/e/ && cd /tmp/e && git init -q -b ekran && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm ekran && git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" ekran:claude/daha-gercekci-ekran-linux
       - { uses: actions/upload-artifact@v4, with: { name: Dobby-linux, path: cikti/Dobby-linux.tar.gz* } }
 
   windows-derle:
@@ -87,6 +99,7 @@ jobs:
 
   windows:
     runs-on: windows-latest
+    permissions: { contents: write }
     needs: windows-derle
     timeout-minutes: 40
     steps:
@@ -117,6 +130,11 @@ jobs:
           if (Get-Process Dobby -ErrorAction SilentlyContinue) { throw 'kapanmadi' }; if (Test-Path "$env:LOCALAPPDATA\Dobby") { throw 'silinmedi' }
           Stop-Process $sunucu.Id
       - { uses: actions/upload-artifact@v4, if: always(), with: { name: ekran-windows, path: ekran } }
+      - if: always()
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p /tmp/e && cp -R ekran/. /tmp/e/ && cd /tmp/e && git init -q -b ekran && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm ekran && git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" ekran:claude/daha-gercekci-ekran-windows
 
   yayinla:
     if: startsWith(github.ref, 'refs/tags/v')
