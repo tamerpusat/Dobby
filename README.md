@@ -116,9 +116,9 @@ $env:DOBBY='kaldir'; irm https://raw.githubusercontent.com/tamerpusat/Dobby/main
 ## Kendin derlemek istersen
 
 ```bash
-./mac/derle.sh 2.3.0        # Xcode komut satırı araçları
-./linux/derle.sh 2.3.0      # gcc, pkg-config, libgtk-3-dev
-./windows/derle.sh 2.3.0    # mono-devel, gcc-mingw-w64-x86-64
+./mac/derle.sh 2.4.0        # Xcode komut satırı araçları
+./linux/derle.sh 2.4.0      # gcc, pkg-config, libgtk-3-dev
+./windows/derle.sh 2.4.0    # mono-devel, gcc-mingw-w64-x86-64
 ```
 
 "Daha gerçekçi" kareleri programa konmaz; `sh araclar/detayli-paketle.sh` onları `cikti/Dobby-detayli.tar` olarak paketler.
