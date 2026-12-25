@@ -7,7 +7,12 @@
 #define TH .450f      // yatak yerden bu kadar yukarıda, kaloriferde asılı (1 birim = 40 cm)
 #define KUST (TH + .440f)   // kaloriferin düz üstü: yatakta oturan Dobby'nin ön patileri buraya gelir
 #define KAL_X -.040f  // pencerenin ortası
-#define KAL_EN .880f  // kaloriferin yarı eni: yataktan geniş, iki yandan görünür
+#define KAL_EN .910f  // kaloriferin yarı eni: yataktan geniş, iki yandan görünür
+// yatağın yan tahtaları: ortası, dönüşü (başının yanı geniş olsun diye soldaki dışarıda ve daha düz)
+#define SOL_X -.775f
+#define SOL_A .36f
+#define SAG_X .615f
+#define SAG_A .52f
 #define KAL_ADIM ((2 * KAL_EN - .11f) / 13)   // dilimlerin arası
 
 static float kutu(v3 p, float cx, float cy, float cz, float hx, float hy, float hz, float r) {   // köşeleri yuvarlak kutu
@@ -52,11 +57,11 @@ static float kalorifer(v3 p) {   // yere göre: panel gövde, yuvarlak dilimler,
   d = minf(d, kutu(V(u - i * KAL_ADIM, p.y, p.z), 0, y, zd, r, h - .006f, r, r * .9f));
   d = minf(d, kutu(p, KAL_X, KUST - .0175f, (-.657f - .450f) * .5f, KAL_EN + .012f, .0175f, (.657f - .450f) * .5f, .008f));
   for (int s = -1; s < 2; s += 2) d = minf(d, seg(p, V(KAL_X + s * (KAL_EN - .12f), 0, -.555f), V(KAL_X + s * (KAL_EN - .12f), alt + .03f, -.555f), .022f, .022f, &t));
-  return minf(d, seg(p, V(KAL_X + KAL_EN, alt + .12f, -.555f), V(KAL_X + KAL_EN + .060f, alt + .12f, -.555f), .030f, .034f, &t));
+  return minf(d, seg(p, V(KAL_X + KAL_EN - .12f, alt + .03f, -.555f), V(KAL_X + KAL_EN - .12f, alt + .03f, -.485f), .030f, .034f, &t));   // vana öne bakar
 }
 static float askilar(v3 p) {   // yatağın iki askısı: tabanından kaloriferin üstüne
   float d = 9;
-  for (int s = -1; s < 2; s += 2) { float x = KAL_X + s * .41f;
+  for (int s = -1; s < 2; s += 2) { float x = KAL_X + s * .50f;
     d = minf(d, kutu(p, x, (TH - .030f + KUST + .012f) * .5f, -.440f, .023f, (KUST + .012f - TH + .030f) * .5f, .008f, .004f));
     d = minf(d, kutu(p, x, KUST + .008f, (-.657f - .432f) * .5f, .023f, .008f, (.657f - .432f) * .5f, .004f)); }
   return d;
@@ -91,12 +96,12 @@ static float pencered(v3 p, int *m, int fine) {
   float ask = askilar(p); if (ask < d) { d = ask; *m = PASKI; }
   v3 q = V(p.x, p.y - TH, p.z);   // yatak ve pencere TH kadar yukarıda
   // halı: kabarık, yumuşak; altında ahşap tabanı
-  float hali = kutu(q, -.030f, .035f, -.110f, .660f, .036f, .420f, .032f);
+  float hali = kutu(q, -.075f, .035f, -.110f, .760f, .036f, .420f, .032f);
   if (hali < .03f && !SADE) { float w = worley(mul(q, 46)), w1 = noise(mul(q, 130)); hali -= .0085f * (1 - w * w * 1.2f) + .0050f * w1 - .0060f; }
   if (hali < d) { d = hali; *m = PHALI; }
-  float taban = kutu(q, -.025f, -.014f, -.090f, .690f, .018f, .360f, .008f); if (taban < d) { d = taban; *m = PTAHTA; }
+  float taban = kutu(q, -.070f, -.014f, -.090f, .790f, .018f, .360f, .008f); if (taban < d) { d = taban; *m = PTAHTA; }
   // iki yan tahta
-  float sol = tahta(q, -.600f, .300f, -.200f, .52f, 1, .262f, .245f), sag = tahta(q, .545f, .278f, -.280f, .62f, -1, .245f, .225f);
+  float sol = tahta(q, SOL_X, .300f, -.200f, SOL_A, 1, .262f, .245f), sag = tahta(q, SAG_X, .278f, -.280f, SAG_A, -1, .245f, .225f);
   if (minf(sol, sag) < d) { d = minf(sol, sag); *m = PTAHTA; }
   // pencere: kasa, denizlik, stor, demirler, manzara
   if (p.z < -.42f) {
@@ -134,7 +139,7 @@ static v3 pencereRenk(v3 p, int m, float *spec, float *gl, float *sheen) {
   p.y -= TH;   // yatağın ve pencerenin kendi yüksekliği
   if (m == PHALI) { *sheen = .50f; float n = noise(mul(p, 95)), n2 = noise(mul(p, 34)); return mul(mix3(hex(0xcfc4b2), hex(0xe6ddcd), ss(.3f, .7f, n2)), .88f + .24f * n); }
   if (m == PMINDER) { *sheen = .45f; return mul(mix3(hex(0x8f7b7b), hex(0xa38f8d), noise(mul(p, 30))), .90f + .20f * noise(mul(p, 210))); }
-  if (m == PTAHTA) { *spec = .10f; *gl = 14; v3 q = p.x < 0 ? tahtaYeri(p, -.600f, .300f, -.200f, .52f, 1) : tahtaYeri(p, .545f, .278f, -.280f, .62f, -1);
+  if (m == PTAHTA) { *spec = .10f; *gl = 14; v3 q = p.x < 0 ? tahtaYeri(p, SOL_X, .300f, -.200f, SOL_A, 1) : tahtaYeri(p, SAG_X, .278f, -.280f, SAG_A, -1);
     float damar = noise(V(q.z * 52 + 2.6f * noise(V(q.y * 6, q.z * 9, 1)), q.y * 3.2f, q.x * 20)), ince = noise(V(q.z * 190, q.y * 14, 7));
     v3 c = mix3(hex(0xd2a46c), hex(0xa97844), ss(.48f, .76f, damar)); return mul(c, .93f + .14f * ince); }
   if (m == PCERCEVE) { *spec = .22f; *gl = 26; float damar = noise(V(p.x * 6, p.y * 70 + 2 * noise(mul(p, 9)), p.z * 40)); return mix3(hex(0x3a2015), hex(0x57331f), ss(.35f, .75f, damar)); }

@@ -26,7 +26,8 @@
   button { border: 0; border-radius: 999px; padding: 10px 16px; background: var(--dugme); color: var(--yazi); font: inherit; box-shadow: 0 1px 4px #0002; cursor: pointer; }
   button[aria-pressed="true"] { background: var(--secili); color: var(--secili-yazi); }
   .sag { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
-  #kur { pointer-events: auto; padding: 7px 12px; font-size: 13px; }
+  .isiklar { display: flex; gap: 6px; }
+  button.ic { pointer-events: auto; padding: 7px 12px; font-size: 13px; }
   #kur-ipucu { margin: 0; max-width: 220px; text-align: right; font-size: 13px; color: var(--yazi); background: var(--dugme); border-radius: 12px; padding: 8px 10px; box-shadow: 0 1px 4px #0002; }
   #yukleniyor { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; color: var(--soluk); pointer-events: none; }
   #cubuk { width: min(240px, 60vw); height: 6px; margin: 10px auto 0; border-radius: 3px; background: #0001; overflow: hidden; }
@@ -46,7 +47,8 @@
     <option value="dobby_orgu" data-yazi="orgu">Annemin ördüğü</option>
     <option value="dobby" data-yazi="sade">Kıyafetsiz</option>
   </select>
-  <button id="kur" hidden data-yazi="kur">Telefona ekle</button>
+  <div class="isiklar"><button id="gun" class="ic">🌙 Gece</button><button id="lamba" class="ic">💡 Işığı aç</button></div>
+  <button id="kur" class="ic" hidden data-yazi="kur">Telefona ekle</button>
   <p id="kur-ipucu" hidden data-yazi="kurIpucu">Safari'de Paylaş ⬆︎ düğmesine, sonra “Ana Ekrana Ekle”ye dokun.</p>
   </div>
 </header>

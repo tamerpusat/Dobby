@@ -131,11 +131,6 @@ async function yuru(x, z) {
   });
 }
 async function don(aci) { await bekle(dt => { kedi.rotation.y = yaklas(kedi.rotation.y, aci, dt * 8); return Math.abs(Math.atan2(Math.sin(aci - kedi.rotation.y), Math.cos(aci - kedi.rotation.y))) < 0.04; }, true); kedi.rotation.y = aci; }
-async function zipla(x, y, z, sn = 0.45) {   // sıçrayıp bir yere çıkar ya da iner
-  const bas = kedi.position.clone(); let t = 0; klip('leap', {hiz: klipler.leap.duration / sn});
-  await bekle(dt => { t = Math.min(1, t + dt / sn); kedi.position.set(bas.x + (x - bas.x) * t, bas.y + (y - bas.y) * t + 0.12 * Math.sin(Math.PI * t), bas.z + (z - bas.z) * t); return t >= 1; }, true);
-  await oynat('land', {kesin: true});
-}
 
 // pencerenin altında kaloriferdeki yatak: önünde durur; wup hareketi çömelip sıçrayarak yatağa çıkar (tersi iniş)
 const onu = () => new THREE.Vector3(pencere.position.x, 0, pencere.position.z + 0.22);
@@ -165,6 +160,20 @@ async function isinmaya(sure) {
 }
 async function isinmadan() { await yatagaCik('kup', true, 0.62); durus = 'ayakta'; klip('stand', {dongu: true}); await gecen(0.1, true); }
 
+// ev: kapının önüne yürür, solup içeriden kapıda belirir (hin), sonra yatar
+const kapi = () => new THREE.Vector3(ev.position.x - 0.19, 0, ev.position.z + 0.30);
+async function evine(sure) {
+  if (durus !== 'evde') {
+    const k = kapi(); await yuru(k.x + 0.05, k.z + 0.12); await yuru(k.x, k.z - 0.03); await don(Math.PI);
+    await soldur(0); kedi.position.copy(ev.position); kedi.rotation.y = Math.PI / 2; klip('hin', {gecis: 0}); durus = 'evde'; await soldur(1); await gecen(klipler.hin.duration, true); await oynat('hpeek');
+  }
+  kalan = sure;
+}
+async function evden() {
+  await oynat('hin', {ters: true, kesin: true}); await soldur(0);
+  const k = kapi(); kedi.position.set(k.x, 0, k.z); kedi.rotation.y = 0; klip('stand', {dongu: true, gecis: 0}); durus = 'ayakta'; await soldur(1);
+}
+
 // ---- kendi hâli ----
 let fare = {x: 0, y: 0, t: -1e9};
 const ekranda = v => { const p = v.clone().project(camera); return {x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight}; };
@@ -176,14 +185,36 @@ async function izle(sn) {   // otururken imleci gözleriyle takip eder (watch: b
     su += THREE.MathUtils.clamp(hedef - su, -dt * 9, dt * 9); a.time = Math.min(su, a.getClip().duration - 0.001); return t >= sn;
   });
 }
-// ---- gündüz, akşam: saate göre ışık ----
-function isikAyarla(simdi) {
-  const s = simdi.getHours() + simdi.getMinutes() / 60, g = s >= 19.5 || s < 6 ? 1 : s >= 18 ? (s - 18) / 1.5 : s < 7.5 ? (7.5 - s) / 1.5 : 0;
-  gok.intensity = 1.9 - 1.15 * g; gok.color.set(0xffffff).lerp(new THREE.Color(0xa9b8e8), g); gunes.intensity = 2.3 - 1.85 * g; gunes.color.set(0xfff2e4).lerp(new THREE.Color(0x9db4ff), g);
-  oda.aksam(g); document.body.classList.toggle('gece', g > 0.5);
-}
+// ---- gece ve gündüz: saate göre kendiliğinden; düğmelerle elle de. Lamba geceleri kendiliğinden yanar ----
 const DENEME_SAATI = new URLSearchParams(location.search).get('saat');   // ?saat=21: akşamı denemek için
 const simdi = () => { const d = new Date(); if (DENEME_SAATI !== null) d.setHours(+DENEME_SAATI, 0); return d; };
+let geceElle = null, lambaElle = null;   // null: kendiliğinden
+function saatteGece() { const d = simdi(), s = d.getHours() + d.getMinutes() / 60; return s >= 19.5 || s < 6 ? 1 : s >= 18 ? (s - 18) / 1.5 : s < 7.5 ? (7.5 - s) / 1.5 : 0; }
+const hedefGece = () => geceElle ?? saatteGece(), geceMi = () => hedefGece() > 0.5, lambaAcik = () => lambaElle ?? geceMi();
+let geceG = hedefGece(), lambaG = lambaAcik() ? 1 : 0;
+const GECE_GOK = new THREE.Color(0xa9b8e8), GECE_AY = new THREE.Color(0x9db4ff), metaRenk = document.querySelector('meta[name="theme-color"]');
+function isikUygula() {
+  const g = geceG, l = lambaG, los = g * (1 - l);   // los: gece, lamba sönük
+  gok.intensity = 1.9 - 1.15 * g - 0.22 * los; gok.color.set(0xffffff).lerp(GECE_GOK, g); gunes.intensity = 2.3 - 1.85 * g - 0.18 * los; gunes.color.set(0xfff2e4).lerp(GECE_AY, g);
+  oda.aksam(g, l); document.body.classList.toggle('gece', g > 0.5); if (metaRenk) metaRenk.content = g > 0.5 ? '#2a2430' : '#efe6dc';   // telefonun üst çubuğu da
+}
+function isikAdim(dt) {   // yumuşak geçiş
+  const hg = hedefGece(), hl = lambaAcik() ? 1 : 0; if (Math.abs(hg - geceG) < 0.001 && Math.abs(hl - lambaG) < 0.001) return;
+  geceG += (hg - geceG) * Math.min(1, dt * 2.5); lambaG += (hl - lambaG) * Math.min(1, dt * 8); isikUygula();
+}
+const gunD = document.getElementById('gun'), lambaD = document.getElementById('lamba');
+function dugmeYazilari() {
+  gunD.textContent = geceMi() ? (TR ? '☀️ Gündüz' : '☀️ Day') : (TR ? '🌙 Gece' : '🌙 Night');
+  lambaD.textContent = lambaAcik() ? (TR ? '💡 Işığı kapat' : '💡 Light off') : (TR ? '💡 Işığı aç' : '💡 Light on');
+}
+function lambaBas() {   // geceleyin ışığı kapatınca uykuya gider, açınca uyanır
+  lambaElle = !lambaAcik(); dugmeYazilari();
+  if (!mixer || !geceMi()) return;
+  if (!lambaAcik()) emret(ISLER.uykuVakti); else if (durus === 'evde' || durus === 'uyuyor') emret(ISLER.uyan);
+}
+gunD.addEventListener('click', () => { geceElle = geceMi() ? 0 : 1; lambaElle = null; dugmeYazilari(); if (mixer && !geceMi() && (durus === 'evde' || durus === 'uyuyor')) emret(ISLER.uyan); });
+lambaD.addEventListener('click', lambaBas);
+dugmeYazilari();
 
 const bosYer = () => new THREE.Vector3(rastgele(-0.55, 0.45) * (innerWidth / innerHeight < 0.9 ? 0.7 : 1), 0, rastgele(-0.05, 0.42));
 async function serbest() {
@@ -191,6 +222,7 @@ async function serbest() {
   if (durus === 'evde') { if (kalan <= 0) { await gec('oturuyor'); return; } const [g, p] = secim([['hcene', 'hchin'], ['hyan', 'harm'], ['hdon', 'hside']]); await oynat(g, {kesin: true}); await oynat(p, {kez: 2 + Math.floor(rastgele(0, 3))}); await oynat(g, {ters: true, kesin: true}); await oynat('hpeek'); kalan -= 8; return; }
   if (durus === 'isiniyor') { if (kalan <= 0) { await gec('oturuyor'); return; } if (Math.random() < 0.15) await oynat('kbak'); else await oynat('kuyku', {kez: 2}); klip('kuyku', {dongu: true}); kalan -= 6; return; }
   if (pencere.children.length && Math.random() < 0.05) return ISLER.isin();   // kendi de gider ısınır
+  if (geceMi() && durus !== 'uyuyor' && Math.random() < (lambaAcik() ? 0.2 : 0.6)) { if (ev.children.length && Math.random() < 0.6) return evine(rastgele(30, 60)); await gec('uyuyor'); await oynat('sleep', {kez: 6}); return; }   // gece uykusu gelir
   const r = Math.random();
   if (durus !== 'oturuyor' && durus !== 'ayakta' && r < 0.6) { await oynat(durus === 'uyuyor' ? 'sleep' : 'loaf', {kez: 3}); return; }
   if (r < 0.34) { await gec('oturuyor'); await izle(rastgele(2.5, 6)); }
@@ -221,6 +253,8 @@ const ISLER = {
     if (durus === 'yatiyor' || durus === 'uyuyor') { await gec('yatiyor'); await oynat('loaf'); return; }
     await gec('oturuyor'); await oynat(secim(['happy', 'rub', 'knead'])); await izle(2);
   },
+  async uykuVakti() { if (ev.children.length) await evine(120); else { await gec('uyuyor'); await oynat('sleep', {kez: 10}); } },
+  async uyan() { await gec('oturuyor'); await gec('ayakta'); await oynat('stretch'); await gec('oturuyor'); },
   async odul() { await gec('oturuyor'); if (aciFarki(kedi.rotation.y, Math.PI / 2) > 0.35) { await gec('ayakta'); await don(Math.PI / 2); await gec('oturuyor', {cevrilme: false}); } await oynat('treat', {kez: 5}); await oynat('happy'); },   // tüp bu açıdan ağzında görünür
   async pencere() { if (pencere.children.length) { if (durus === 'pencerede') await gec('oturuyor'); else await pencereye(40); } },
   async uyu() { if (ev.children.length) { if (durus === 'evde') await gec('oturuyor'); else await evine(60); } },
@@ -262,6 +296,7 @@ renderer.domElement.addEventListener('pointerup', e => {
   const kutu = (m, gx, gy, gz, y = 0) => isin.ray.intersectsBox(new THREE.Box3(new THREE.Vector3(m.x - gx / 2, m.y + y, m.z - gz / 2), new THREE.Vector3(m.x + gx / 2, m.y + y + gy, m.z + gz / 2)));
   const govde = durus === 'evde' ? kapi() : kedi.position;
   if (kutu(govde, 0.36, 0.45, 0.34)) return emret(ISLER.sev);
+  if (isin.ray.intersectsBox(oda.lambaKutusu())) return lambaBas();
   if (ev.children.length && kutu(ev.position, 0.9, 0.56, 0.4)) return emret(ISLER.uyu);
   if (pencere.children.length && kutu(pencere.position, 0.56, 0.55, 0.45, YUKSEK)) return emret(ISLER.pencere);
   if (pencere.children.length && kutu(new THREE.Vector3(pencere.position.x - 0.016, 0, pencere.position.z - 0.275 + ON / 2), 0.7, YUKSEK, ON)) return emret(ISLER.isin);   // yatağın altındaki kalorifer
@@ -275,11 +310,12 @@ const kiyafetSec = document.getElementById('kiyafet');
 kiyafetSec.addEventListener('change', async () => { kiyafetSec.disabled = true; try { await kediYukle(kiyafetSec.value); } finally { kiyafetSec.disabled = false; } });
 
 // ---- başla ----
-let son = performance.now(), isikZamani = -1e9;
-isikAyarla(simdi());
+let son = performance.now(), isikZamani = 0;
+isikUygula();
 renderer.setAnimationLoop(t => {
   const dt = Math.min(0.1, Math.max(0, (t - son) / 1000)); son = t;
-  if (t - isikZamani > 20000) { isikZamani = t; isikAyarla(simdi()); }
+  if (t - isikZamani > 20000) { isikZamani = t; dugmeYazilari(); }
+  isikAdim(dt);
   if (mixer) mixer.update(dt);
   islet(dt); topIsle(dt);
   for (const d of document.querySelectorAll('button[aria-pressed]')) d.removeAttribute('aria-pressed');
@@ -295,4 +331,4 @@ try {
 } catch (e) {
   console.error(e); document.querySelector('#yukleniyor span').textContent = TR ? 'Model yüklenemedi. Sayfayı yenileyip tekrar dener misin?' : EN.yuklenemedi;
 }
-window.dobby = {emret, ISLER, oyna, topAt, kusIzle, yogur: async () => { await gec('oturuyor'); await oynat('knead'); }, durum: () => ({durus, klip: sonKlip && sonKlip.ad, x: kedi.position.x, y: kedi.position.y, z: kedi.position.z, vurus})};   // denemeler için
+window.dobby = {emret, ISLER, oyna, topAt, kusIzle, lambaBas, yogur: async () => { await gec('oturuyor'); await oynat('knead'); }, durum: () => ({durus, klip: sonKlip && sonKlip.ad, x: kedi.position.x, y: kedi.position.y, z: kedi.position.z, vurus})};   // denemeler için

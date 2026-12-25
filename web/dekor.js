@@ -1,4 +1,4 @@
-// Sade oda: parke, duvarlar, akşamları soldan sıcak bir ışık ve pencerenin gece manzarası. Pencere, altındaki kalorifer
+// Sade oda: parke, duvarlar, tavandan sarkan lamba ve pencerenin gece manzarası. Pencere, altındaki kalorifer
 // ve ona asılı yatak models/pencere.glb'den gelir. Buradakiler şekillerle çizilir, fotoğraf kullanılmaz.
 import * as THREE from 'three';
 
@@ -67,6 +67,19 @@ function serceYap() {
   g.scale.setScalar(0.4); return g;
 }
 
+// tavandan sarkan lamba: kordon, kumaş abajur ve ampul
+function lambaYap() {
+  const g = new THREE.Group(), kordon = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 2, 8), std(0x3a2f28)); kordon.position.y = 1.07; g.add(kordon);
+  const kumas = new THREE.MeshStandardMaterial({color: 0xe2a866, roughness: 0.9, side: THREE.DoubleSide, emissive: 0xffa646, emissiveIntensity: 0});
+  const abajur = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.12, 0.11, 40, 1, true), kumas); abajur.position.y = 0.025; g.add(abajur);
+  const tepe = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.047, 0.014, 32), std(0x6d4125)); tepe.position.y = 0.083; g.add(tepe);
+  const kenar = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.006, 10, 48), std(0x6d4125)); kenar.rotation.x = Math.PI / 2; kenar.position.y = -0.030; g.add(kenar);
+  const ampul = new THREE.Mesh(new THREE.SphereGeometry(0.030, 20, 14), new THREE.MeshBasicMaterial({color: 0xd8d2c4, toneMapped: false})); ampul.position.y = -0.030; g.add(ampul);
+  const sonuk = new THREE.Color(0xd8d2c4), yanik = new THREE.Color(0xfff0c2);
+  g.userData.yak = (l, gece) => { kumas.emissiveIntensity = l * (0.18 + 0.62 * gece); ampul.material.color.copy(sonuk).lerp(yanik, l); };
+  return g;
+}
+
 export function odayiKur(scene) {
   const oda = new THREE.Group(); scene.add(oda);
   const yer = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), std(0xffffff, {map: parke(), roughness: 0.55})); yer.rotation.x = -Math.PI / 2; yer.position.y = -0.003; yer.receiveShadow = true; oda.add(yer);
@@ -74,16 +87,18 @@ export function odayiKur(scene) {
   const duvar = w => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 3), boya); m.position.y = 1.5; m.receiveShadow = true; const s = new THREE.Mesh(new THREE.BoxGeometry(w, 0.07, 0.014), supurgelik); s.position.set(0, 0.035, 0.007); s.receiveShadow = true; const g = new THREE.Group(); g.add(m, s); return g; };
   const arka = duvar(5), sol = duvar(4), sag = duvar(4); sol.rotation.y = Math.PI / 2; sag.rotation.y = -Math.PI / 2; oda.add(arka, sol, sag);   // tek yüzlü: kamera yana dönünce önünü kapatmaz
 
-  const isik = new THREE.PointLight(0xffc07a, 0, 3.2, 1.6), gece = geceManzarasi(), serce = serceYap(); gece.visible = serce.visible = false; oda.add(isik, gece, serce);
-  const pencereYer = new THREE.Vector3();   // akşam: soldan sıcak bir ışık
+  const isik = new THREE.PointLight(0xffc07a, 0, 3.4, 1.5), lamba = lambaYap(), gece = geceManzarasi(), serce = serceYap(); gece.visible = serce.visible = false; oda.add(isik, lamba, gece, serce);
+  gece.material.transparent = true;
+  const pencereYer = new THREE.Vector3();
 
-  let geceMiktari = 0, pencereVar = false;   // 0 gündüz .. 1 gece
-  function aksam(g) { geceMiktari = g; isik.intensity = 1.7 * g; gece.visible = pencereVar && g > 0.5; }
+  let geceMiktari = 0, lambaMiktari = 0, pencereVar = false;   // gece: 0 gündüz .. 1 gece; lamba: 0 sönük .. 1 yanık
+  function aksam(g, l = lambaMiktari) { geceMiktari = g; lambaMiktari = l; isik.intensity = l * (0.35 + 1.45 * g); lamba.userData.yak(l, g); gece.material.opacity = g; gece.visible = pencereVar && g > 0.02; }
   return {
     // dar: telefon gibi uzun ekran
     yerles(dar) {
       const z = dar ? -0.95 : -0.66, x = dar ? 1.12 : 1.72;
-      arka.position.z = z; sol.position.x = -x; sag.position.x = x; isik.position.set(dar ? -0.82 : -1.3, 1.0, z + 0.45);
+      arka.position.z = z; sol.position.x = -x; sag.position.x = x;
+      lamba.position.set(dar ? 0.02 : -0.06, dar ? 1.12 : 0.86, z + 0.24); isik.position.set(lamba.position.x, lamba.position.y - 0.10, z + 0.50);   // ışık duvardan biraz önde: leke yapmasın
       return {duvarZ: z};
     },
     pencereYeri(p) { pencereYer.copy(p); gece.position.set(p.x - 0.016, YUKSEK + 0.358, p.z - 0.2555); },
@@ -92,5 +107,6 @@ export function odayiKur(scene) {
     gunduz: () => geceMiktari < 0.5,
     pencereHazir() { pencereVar = true; aksam(geceMiktari); },
     aksam,
+    lambaKutusu: () => new THREE.Box3().setFromCenterAndSize(lamba.position, new THREE.Vector3(0.30, 0.22, 0.26)),
   };
 }
