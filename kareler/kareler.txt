@@ -95,6 +95,9 @@ detayli/haki house r 1 1 0 1 647 419 321 392
 detayli/haki hpeek r 30 12 1 5 301 250 266 223
 detayli/haki hside r 22 8.5 1 5 273 216 264 189
 detayli/haki hyan r 22 22 0 5 301 250 266 223
+detayli/haki kbak r 22 11 0 5 424 329 222 422
+detayli/haki kup r 36 22 0 7 460 464 248 446
+detayli/haki kuyku r 24 6 1 5 423 329 221 422
 detayli/haki land l 10 23 0 3 412 321 170 307
 detayli/haki land r 10 23 0 3 412 322 242 308
 detayli/haki leap l 18 33 0 4 460 339 212 318
@@ -240,6 +243,9 @@ detayli/orgu house r 1 1 0 1 647 419 321 392
 detayli/orgu hpeek r 30 12 1 5 301 250 266 223
 detayli/orgu hside r 22 8.5 1 5 273 216 264 189
 detayli/orgu hyan r 22 22 0 5 301 250 266 223
+detayli/orgu kbak r 22 11 0 5 424 329 222 422
+detayli/orgu kup r 36 22 0 7 460 464 248 446
+detayli/orgu kuyku r 24 6 1 5 423 329 221 422
 detayli/orgu land l 10 23 0 3 412 321 170 307
 detayli/orgu land r 10 23 0 3 412 322 242 308
 detayli/orgu leap l 18 33 0 4 460 339 212 318
@@ -311,6 +317,9 @@ detayli/sade house r 1 1 0 1 647 419 321 392
 detayli/sade hpeek r 30 12 1 5 301 250 266 223
 detayli/sade hside r 22 8.5 1 5 273 216 264 189
 detayli/sade hyan r 22 22 0 5 301 250 266 223
+detayli/sade kbak r 22 11 0 5 424 329 222 422
+detayli/sade kup r 36 22 0 7 460 464 248 446
+detayli/sade kuyku r 24 6 1 5 423 329 221 422
 detayli/sade land l 10 23 0 3 412 321 170 307
 detayli/sade land r 10 23 0 3 412 322 242 308
 detayli/sade leap l 18 33 0 4 460 339 212 318
@@ -456,6 +465,9 @@ gercekci/haki house r 1 1 0 1 647 419 321 392
 gercekci/haki hpeek r 44 17.6 1 7 301 250 266 223
 gercekci/haki hside r 34 13.2 1 6 259 216 265 189
 gercekci/haki hyan r 22 22 0 5 301 250 266 223
+gercekci/haki kbak r 28 14 0 5 423 329 221 422
+gercekci/haki kup r 36 22 0 7 454 459 242 442
+gercekci/haki kuyku r 32 8 1 6 421 329 219 422
 gercekci/haki land l 10 23 0 3 421 303 179 295
 gercekci/haki land r 10 23 0 3 421 303 242 295
 gercekci/haki leap l 18 33 0 4 420 314 178 306
@@ -601,6 +613,9 @@ gercekci/orgu house r 1 1 0 1 647 419 321 392
 gercekci/orgu hpeek r 44 17.6 1 7 301 250 266 223
 gercekci/orgu hside r 34 13.2 1 6 259 216 265 189
 gercekci/orgu hyan r 22 22 0 5 301 250 266 223
+gercekci/orgu kbak r 28 14 0 5 423 329 221 422
+gercekci/orgu kup r 36 22 0 7 454 459 242 442
+gercekci/orgu kuyku r 32 8 1 6 421 329 219 422
 gercekci/orgu land l 10 23 0 3 421 303 179 295
 gercekci/orgu land r 10 23 0 3 421 303 242 295
 gercekci/orgu leap l 18 33 0 4 420 314 178 306
@@ -746,6 +761,9 @@ piksel/haki house r 1 1 0 1 163 105 81 98
 piksel/haki hpeek r 44 17.6 1 7 74 61 66 55
 piksel/haki hside r 34 13.2 1 5 73 51 66 45
 piksel/haki hyan r 22 22 0 5 74 61 66 55
+piksel/haki kbak r 28 14 0 5 100 86 55 110
+piksel/haki kup r 36 22 0 7 114 116 61 111
+piksel/haki kuyku r 32 8 1 6 102 86 52 110
 piksel/haki land l 10 23 0 3 102 76 41 74
 piksel/haki land r 10 23 0 3 102 76 61 74
 piksel/haki leap l 18 33 0 4 104 79 43 77
@@ -891,6 +909,9 @@ piksel/orgu house r 1 1 0 1 163 105 81 98
 piksel/orgu hpeek r 44 17.6 1 7 74 61 66 55
 piksel/orgu hside r 34 13.2 1 6 70 52 66 46
 piksel/orgu hyan r 22 22 0 5 74 62 66 55
+piksel/orgu kbak r 28 14 0 5 103 86 55 110
+piksel/orgu kup r 36 22 0 7 114 116 61 111
+piksel/orgu kuyku r 32 8 1 6 105 89 55 110
 piksel/orgu land l 10 23 0 3 102 76 41 74
 piksel/orgu land r 10 23 0 3 102 76 61 74
 piksel/orgu leap l 18 33 0 4 104 79 43 77
@@ -1036,6 +1057,9 @@ pixelart/haki house r 1 1 0 1 191 124 95 116
 pixelart/haki hpeek r 44 17.6 1 6 90 73 80 66
 pixelart/haki hside r 34 13.2 1 6 66 52 67 51
 pixelart/haki hyan r 22 22 0 5 90 73 80 66
+pixelart/haki kbak r 28 14 0 5 100 89 52 124
+pixelart/haki kup r 36 22 0 6 139 139 73 133
+pixelart/haki kuyku r 32 8 1 6 100 84 52 119
 pixelart/haki land l 10 23 0 3 122 92 49 89
 pixelart/haki land r 10 23 0 3 122 92 73 89
 pixelart/haki leap l 18 33 0 4 124 95 51 92
@@ -1181,6 +1205,9 @@ pixelart/orgu house r 1 1 0 1 191 124 95 116
 pixelart/orgu hpeek r 44 17.6 1 6 90 73 80 66
 pixelart/orgu hside r 34 13.2 1 6 66 52 67 51
 pixelart/orgu hyan r 22 22 0 5 90 73 80 66
+pixelart/orgu kbak r 28 14 0 5 100 89 52 124
+pixelart/orgu kup r 36 22 0 6 139 139 73 133
+pixelart/orgu kuyku r 32 8 1 6 100 84 52 119
 pixelart/orgu land l 10 23 0 3 122 92 49 89
 pixelart/orgu land r 10 23 0 3 122 92 73 89
 pixelart/orgu leap l 18 33 0 4 124 95 51 92
