@@ -915,7 +915,7 @@ def hareket_listesi():
     liste = []
     for ad, (n, fps, dongu) in anims.liste(anims.CAT, True).items():
         liste.append((ad, n, fps, bool(dongu), 'kedi'))
-    for sozluk, yer in ((anims.WINDOW, 'pencere'), (anims.HOUSE, 'ev')):
+    for sozluk, yer in ((anims.WINDOW, 'pencere'), (anims.SICAK, 'pencere'), (anims.HOUSE, 'ev')):
         for ad, (n, fps, dongu) in anims.liste(sozluk, True).items():
             if ad in ('window', 'house'): continue
             liste.append((ad, n, fps, bool(dongu), yer))

@@ -22,7 +22,7 @@ namespace Dobby
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)][return: MarshalAs(UnmanagedType.I1)] delegate bool Drawn([MarshalAs(UnmanagedType.LPStr)] string clip);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int Now();
         [StructLayout(LayoutKind.Sequential)] struct State { public double X, Y; public int Direction, Posture, Frame, Inside, Perched, Asleep; public IntPtr Clip; }
-        enum Command { Greet, Pet, Treat, Sleep, Wake, Home, ComeOut, Attack, PickUp, Drop, Perch, Refresh, Warm }   // the order in windows/kopru.c
+        enum Command { Greet, Pet, Treat, Sleep, Wake, Home, ComeOut, Attack, PickUp, Drop, Perch, Refresh, Warm, Bird, Break }   // the order in windows/kopru.c
 
         readonly IntPtr brain; readonly Count frames; readonly Rate fps; readonly Loaded ready; readonly Drawn has; readonly Now hour;   // kept here: the library calls them
         State state; IntPtr clipAt; string clip = "stand";
@@ -62,6 +62,12 @@ namespace Dobby
         public void Refresh() { Do(Command.Refresh); }
         /// <summary>Onto the warm device, or down from it.</summary>
         public void Warm() { Do(Command.Warm); }
+        /// <summary>He watches the sparrow at the window (climbing up first).</summary>
+        public void Bird() { Do(Command.Bird); }
+        /// <summary>Time for a break: he comes to the middle and stretches.</summary>
+        public void Break() { Do(Command.Break); }
+        /// <summary>Counts work without a pause (idle and passed in seconds); true when he has just asked for a break.</summary>
+        public bool Work(double idle, double passed) { Place(); bool asked = dobby_calisma(brain, idle, passed) != 0; Read(); return asked; }
         /// <summary>Do not disturb: he goes home and sleeps, and tells nothing.</summary>
         public void Quiet(bool on) { Place(); dobby_sessiz(brain, on ? 1 : 0); Read(); }
         /// <summary>1 the tests passed, 2 they failed, 3 the work is done.</summary>
@@ -101,5 +107,6 @@ namespace Dobby
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void dobby_sessiz(IntPtr b, int on);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void dobby_haber(IntPtr b, int what);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void dobby_yogun(IntPtr b, int on);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int dobby_calisma(IntPtr b, double idle, double passed);
     }
 }

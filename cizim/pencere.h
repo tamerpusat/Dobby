@@ -61,6 +61,30 @@ static float askilar(v3 p) {   // yatağın iki askısı: tabanından kaloriferi
     d = minf(d, kutu(p, x, KUST + .008f, (-.657f - .432f) * .5f, .023f, .008f, (.657f - .432f) * .5f, .004f)); }
   return d;
 }
+// ---- serçe: dışarıda demire konar (wkus). Yeri pencerenin kendi ölçüsünde (TH'siz); x: ileri, KUSD ile aynalanır ----
+static int KUS = 0; static v3 KUSP; static float KUSF = 0, KUSB = 0, KUSD = 1, KUSU = 0;   // KUS: var mı; KUSF: kanat açısı; KUSB: gagalarken baş; KUSU: uçuyor
+static float kusd(v3 p, int *parca) {
+  v3 r = sub(p, KUSP); r.x *= KUSD; *parca = 0; float t; float d = len(r); if (d > .24f) return d - .20f;
+  v3 g = V(r.x * .83f + r.y * .38f, -r.x * .38f + r.y * .92f, r.z);   // gövde göğsü havada eğik
+  d = (len(V(g.x / .086f, g.y / .062f, g.z / .056f)) - 1) * .056f;
+  v3 bas = V(.062f + .022f * KUSB, .058f - .072f * KUSB, 0); float h = len(sub(r, bas)) - .043f; if (h < d) *parca = 1; d = smin(d, h, .018f);
+  float gaga = seg(r, add(bas, V(.034f, -.002f, 0)), add(bas, V(.070f, -.012f - .006f * KUSB, 0)), .014f, .002f, &t); if (gaga < d) { d = gaga; *parca = 2; }
+  float goz = len(sub(r, add(bas, V(.022f, .010f, .036f)))) - .0095f; if (goz < d) { d = goz; *parca = 3; }
+  float kuyruk = seg(V(r.x, r.y, r.z * 2.2f), V(-.060f, .000f, 0), V(-.150f, .030f - .02f * KUSU, 0), .026f, .013f, &t); if (kuyruk < d) *parca = 4; d = smin(d, kuyruk, .010f);
+  for (int s = -1; s < 2; s += 2) {   // kanatlar: kapalıyken yanında, uçarken açılıp çırpar
+    v3 kok = V(-.005f, .014f, s * .040f), uc = KUSU > .5f ? add(kok, V(-.035f, .110f * sinf(KUSF), s * .105f * cosf(KUSF))) : add(kok, V(-.085f, -.012f, s * .012f));
+    float k = seg(V(r.x, r.y, r.z), kok, uc, .026f, .008f, &t); if (k < d) { d = k; *parca = 5; } }
+  if (KUSU < .5f) for (int s = -1; s < 2; s += 2) { float b = seg(r, V(.008f, -.040f, s * .020f), V(.016f, -.092f, s * .022f), .0062f, .0058f, &t); if (b < d) { d = b; *parca = 6; } }
+  return d;
+}
+static v3 kusrenk(v3 p) {
+  int parca; kusd(p, &parca); v3 r = sub(p, KUSP); r.x *= KUSD;
+  if (parca == 2) return hex(0x3b302a); if (parca == 3) return hex(0x0e0908); if (parca == 6) return hex(0x8a6a55);
+  if (parca == 5) return fabsf(noise(mul(r, 60))) > .62f ? hex(0xc9b597) : hex(0x5b3c26);
+  if (parca == 4) return hex(0x4e3626);
+  if (parca == 1) return r.y > .072f - .05f * KUSB ? hex(0x5a3a28) : hex(0xd9cfbf);
+  return r.y < .002f ? hex(0xd3c4ad) : mul(hex(0x86603f), .85f + .3f * noise(mul(r, 80)));
+}
 static float pencered(v3 p, int *m, int fine) {
   *m = PCERCEVE; if (p.z > .40f) return ISIKTA ? 1.f : p.z - .36f; if (p.y < -.05f) return ISIKTA ? 1.f : -p.y - .02f; float d = 9, h;
   float kal = kalorifer(p); if (kal < d) { d = kal; *m = PKALORIFER; }
@@ -81,6 +105,7 @@ static float pencered(v3 p, int *m, int fine) {
     float denizlik = kutu(q, -.040f, .493f, -.575f, .700f, .026f, .068f, .012f); kasa = minf(minf(kasa, ic), denizlik); if (kasa < d) { d = kasa; *m = PCERCEVE; }
     float stor = kutu(q, -.040f, 1.172f, -.628f, .545f, .072f, .012f, .006f); if (stor < .02f) stor -= .0042f * fabsf(sinf(q.y * PI / .026f)) - .0028f; stor = minf(stor, seg(q, V(-.575f, 1.098f, -.626f), V(.495f, 1.098f, -.626f), .012f, .012f, &h)); if (stor < d) { d = stor; *m = PPERDE; }
     float dm = demirler(q); if (dm < d) { d = dm; *m = PDEMIR; }
+    if (KUS) { int kp; float k = maxf(kusd(q, &kp), maxf(fabsf(q.x + .040f) - .560f, fabsf(q.y - .895f) - .340f)); if (k < d) { d = k; *m = PKUS; } }   /* yalnız camın içinde görünür */
     float manz = kutu(q, -.040f, .895f, -.675f, .575f, .355f, .008f, 0); if (manz < d) { d = manz; *m = PMANZARA; }
   } else if (!ISIKTA) d = minf(d, p.z + .50f);   // arkadaki pencere henüz hesaplanmadı: ışın onu atlayıp geçmesin
   (void)fine; return d;
@@ -105,6 +130,7 @@ static v3 pencereRenk(v3 p, int m, float *spec, float *gl, float *sheen) {
   if (m == PKALORIFER) { *spec = .26f; *gl = 30; float u = (p.x - (KAL_X - KAL_EN + .055f)) / KAL_ADIM, ara = fabsf(u - floorf(u + .5f));   // dilim araları biraz koyu
     return p.y < KUST - .040f && ara > .36f && fabsf(p.x - KAL_X) < KAL_EN - .07f ? hex(0xc4bfb5) : hex(0xebe8e1); }
   if (m == PASKI) { *spec = .42f; *gl = 28; return hex(0x98928a); }
+  if (m == PKUS) { *sheen = .35f; p.y -= TH; return kusrenk(p); }
   p.y -= TH;   // yatağın ve pencerenin kendi yüksekliği
   if (m == PHALI) { *sheen = .50f; float n = noise(mul(p, 95)), n2 = noise(mul(p, 34)); return mul(mix3(hex(0xcfc4b2), hex(0xe6ddcd), ss(.3f, .7f, n2)), .88f + .24f * n); }
   if (m == PMINDER) { *sheen = .45f; return mul(mix3(hex(0x8f7b7b), hex(0xa38f8d), noise(mul(p, 30))), .90f + .20f * noise(mul(p, 210))); }

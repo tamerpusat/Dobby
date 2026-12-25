@@ -18,7 +18,7 @@ static bool varmi(const Beyin *b, const char *klip) { return b->var && b->var(kl
 static bool pencereOlur(const Beyin *b) { return varmi(b, "window") && varmi(b, "wup") && varmi(b, "wsit") && varmi(b, "wlook") && varmi(b, "wback"); }
 static bool yanOlur(const Beyin *b) { return varmi(b, "flop") && varmi(b, "side"); }
 static bool sicakOlur(const Beyin *b) { return varmi(b, "window") && varmi(b, "kup") && varmi(b, "kuyku") && varmi(b, "kbak"); }
-bool pencere_klibi(const char *k) { return ayni(k, "wsit") || ayni(k, "wlook") || ayni(k, "wback") || ayni(k, "kuyku") || ayni(k, "kbak"); }
+bool pencere_klibi(const char *k) { return ayni(k, "wsit") || ayni(k, "wlook") || ayni(k, "wback") || ayni(k, "wkus") || ayni(k, "kuyku") || ayni(k, "kbak"); }
 bool sicak_klibi(const char *k) { return ayni(k, "kup") || ayni(k, "kuyku") || ayni(k, "kbak"); }
 bool beyin_uyuyor(const Beyin *b) { return b->durus == UYUYOR || b->durus == YANDA; }
 
@@ -64,13 +64,21 @@ static void pencereyeCik(Beyin *b) { gec(b, AYAKTA); yuru(b, tunekYeri(b)); ekle
 // ---- sıcak yer: kaloriferin yatağında uyur; bilgisayar yoğunken daha sık çıkar ----
 static void sicagaGit(Beyin *b) { gec(b, AYAKTA); yuru(b, tunekYeri(b)); ekle(b, "kup", 1, SICAKTA, false); ekle(b, "kuyku", 2 + at_zar(b, 3), SICAKTA, false); }
 
+// ---- kuş: pencerede otururken dışarıya serçe konar (arada kendiliğinden, en erken bir dakikaya yakın sonra yine) ----
+static void kusGelsin(Beyin *b) { ekle(b, "wkus", 1, PENCEREDE, false); b->kus = 45 + at_zar(b, 60); }
+void beyin_kus(Beyin *b) {   // pencerede değilse önce çıkar
+  if (!varmi(b, "wkus") || !pencereOlur(b)) return;
+  if (sonDurus(b) != PENCEREDE) { evdenCik(b); pencereyeCik(b); }   // pencerede değil (ya da iniyor)
+  else if (b->mesgul && ayni(b->simdi.klip, "wkus")) return;
+  kusGelsin(b);
+}
 // ---- insanların yaptıkları ----
 void beyin_sev(Beyin *b) {
   if (iceride(b)) { sil(b); evdeDogrul(b); ekle(b, "hpeek", 2, EVDE, false); return; }
   if (tunekte(b)) { sil(b); if (!(b->mesgul && ayni(b->simdi.klip, "wback"))) ekle(b, "wback", 1, PENCEREDE, false); return; }   // tünekte omzunun üstünden dönüp bakar
   if (sicakta(b)) { sil(b); if (!(b->mesgul && ayni(b->simdi.klip, "kbak"))) ekle(b, "kbak", 1, SICAKTA, false); return; }   // yataktan başını kaldırıp bakar
   if (b->durus == UYUYOR || yanda(b)) { sil(b); gec(b, YATIYOR); ekle(b, "loaf", 1, YATIYOR, false); return; }
-  sil(b); gec(b, OTURUYOR); ekle(b, varmi(b, "rub") && at_zar(b, 2) ? "rub" : "happy", 1, OTURUYOR, false); ekle(b, "sit", 1, OTURUYOR, false);
+  sil(b); gec(b, OTURUYOR); int z = at_zar(b, 3); ekle(b, z == 0 && varmi(b, "knead") ? "knead" : z == 1 && varmi(b, "rub") ? "rub" : "happy", 1, OTURUYOR, false); ekle(b, "sit", 1, OTURUYOR, false);   // sevilince bazen hamur yoğurur
 }
 void beyin_odul(Beyin *b) { evdenCik(b); gec(b, OTURUYOR); ekle(b, "treat", 9, OTURUYOR, false); ekle(b, "happy", 1, OTURUYOR, false); }
 void beyin_uyut(Beyin *b) { bool ev = iceride(b), yan = !ev && yanda(b); sil(b); if (ev) { evdeDogrul(b); evdeUyu(b); return; } if (yan) { ekle(b, "side", 12, YANDA, false); return; } gec(b, UYUYOR); ekle(b, "sleep", 14, UYUYOR, false); }
@@ -108,6 +116,21 @@ void beyin_haber(Beyin *b, int ne) {   // ortaya gelip haber verir
   else { gec(b, OTURUYOR); if (varmi(b, "paw")) ekle(b, "paw", 1, OTURUYOR, false); if (varmi(b, "slowblink")) ekle(b, "slowblink", 1, OTURUYOR, false); ekle(b, "happy", 1, OTURUYOR, false); }
   ekle(b, "sit", 2, OTURUYOR, false); b->dinlen = 20;
 }
+// ---- mola: ara vermeden uzun çalışılınca ortaya gelip gerinir, esner, patisini uzatır ----
+#define MOLA_CALISMA (50 * 60.0)   // bu kadar aralıksız çalışınca
+#define MOLA_ARA (5 * 60.0)        // bu kadar dokunulmazsa ara verilmiş sayılır
+void beyin_mola(Beyin *b) {
+  if (b->sessiz || b->tutuluyor || b->dusuyor) return;
+  if (iceride(b)) evdenCik(b); else sil(b);
+  gec(b, AYAKTA); yuru(b, (b->sol + b->sag) / 2); ekle(b, "stretch", 1, AYAKTA, false); gec(b, OTURUYOR); ekle(b, "yawn", 1, OTURUYOR, false);
+  if (varmi(b, "paw")) ekle(b, "paw", 1, OTURUYOR, false); if (varmi(b, "slowblink")) ekle(b, "slowblink", 1, OTURUYOR, false); ekle(b, "sit", 3, OTURUYOR, false); b->dinlen = 30;
+}
+bool beyin_calisma(Beyin *b, double bos, double gecen) {   // bos: klavye ve fareye dokunulmayan süre; gecen: son çağrıdan beri (saniye)
+  if (bos < 0) return false;
+  if (bos >= MOLA_ARA || gecen > 120) { b->calisma = 0; return false; }   // ara verdi, ya da bilgisayar uyumuştu
+  b->calisma += gecen; if (b->calisma < MOLA_CALISMA || b->sessiz || b->tutuluyor || b->dusuyor) return false;
+  b->calisma = 0; beyin_mola(b); return true;
+}
 // ---- av: imlece pusar, atlar, pati atar ----
 static bool avda(const Beyin *b) { return b->fareVar && fabs(b->fareX - b->x) < 760 * b->olcek && b->zemin - b->fareY < 560 * b->olcek && b->fareY < b->zemin + 30 && b->fareX > b->sol && b->fareX < b->sag; }
 static void avlan(Beyin *b) {
@@ -142,7 +165,7 @@ static void karar(Beyin *b) {
       if (b->yogun && sicakOlur(b) && at_zar(b, 100) < 40) sicagaGit(b);
       else if (yeni && varmi(b, yeni)) ekle(b, yeni, 1, OTURUYOR, false);
       else if (d < 34) ekle(b, "sit", 1 + at_zar(b, 3), OTURUYOR, false); else if (d < 44) ekle(b, "yawn", 1, OTURUYOR, false); else if (d < 58) ekle(b, "lick", 1 + at_zar(b, 2), OTURUYOR, false);
-      else gec(b, d < (uykulu ? 86 : 74) ? YATIYOR : AYAKTA);
+      else { bool yat = d < (uykulu ? 86 : 74); if (yat && varmi(b, "knead") && at_zar(b, 100) < 45) ekle(b, "knead", 1, OTURUYOR, false);   /* yatmadan önce yerini yoğurur */ gec(b, yat ? YATIYOR : AYAKTA); }
       break; }
     case YATIYOR:
       if (b->sarkabilir && d < 28) ekle(b, "drape", 3 + at_zar(b, 4), YATIYOR, false); else if (d < 50) ekle(b, "loaf", 2 + at_zar(b, 3), YATIYOR, false);
@@ -159,6 +182,7 @@ static void karar(Beyin *b) {
       if (d < (uykulu ? 14 : 9)) gec(b, AYAKTA);
       else if (d < 40) ekle(b, "wlook", 1, PENCEREDE, false);
       else if (d < 52 && !ayni(b->klip, "wback")) ekle(b, "wback", 1, PENCEREDE, false);
+      else if (d < 68 && b->kus <= 0 && varmi(b, "wkus")) kusGelsin(b);
       else ekle(b, "wsit", 1 + at_zar(b, 3), PENCEREDE, false);
       break;
     case SICAKTA:   // bilgisayar yoğunken uzun uzun uyuklar, arada başını kaldırıp bakar; soğuyunca iner
@@ -199,7 +223,7 @@ void beyin_yenile(Beyin *b) {
   if (!eksik) return;
   b->planSayisi = 0; b->mesgul = b->pusuda = b->havada = false; b->zaman = 0; if (b->durus != EVDE) b->durus = AYAKTA; goster(b, b->durus == EVDE ? "house" : "stand", 0);
 }
-void beyin_basla(Beyin *b, unsigned tohum) { memset(b, 0, sizeof *b); b->zar = tohum | 1; b->yon = 1; b->olcek = .6; b->klip = "stand"; b->evVar = b->sarkabilir = true; }
+void beyin_basla(Beyin *b, unsigned tohum) { memset(b, 0, sizeof *b); b->zar = tohum | 1; b->yon = 1; b->kus = 20; b->olcek = .6; b->klip = "stand"; b->evVar = b->sarkabilir = true; }
 void beyin_selamla(Beyin *b) {
   b->planSayisi = 0; b->mesgul = false; b->y = b->zemin;
   if (b->evVar) { b->durus = EVDE; b->x = b->kapi; goster(b, "house", 0); ekle(b, "hpeek", 1, EVDE, false); ekle(b, "hin", 1, AYAKTA, true); son(b, 'C'); } else { b->durus = AYAKTA; b->x = b->sol; }
@@ -213,6 +237,7 @@ void beyin_adim(Beyin *b, double dt) {
     return;
   }
   if (b->dinlen > 0) b->dinlen -= dt;
+  if (b->kus > 0) b->kus -= dt;
   if (b->durus != EVDE) { b->y = b->zemin; b->x = fmax(b->sol, fmin(b->sag, b->x)); }
   if (!b->mesgul) {
     if (!b->planSayisi) karar(b);

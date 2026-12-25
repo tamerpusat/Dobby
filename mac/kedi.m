@@ -3,7 +3,7 @@
 #import <Vision/Vision.h>
 #import <AVFoundation/AVFoundation.h>
 #include <math.h>
-enum { TOPLAM = 1102, RENK = 5 };
+enum { TOPLAM = 1182, RENK = 5 };
 
 @interface Foto : NSView { @public NSImage *resim; NSBitmapImageRep *piksel; id hedef; } @end
 @implementation Foto

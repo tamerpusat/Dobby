@@ -32,7 +32,9 @@ Dobby gelir ve bilgisayar her açıldığında kendisi yeniden gelir. Yönetici 
 - **Tut ve taşı:** Dobby'yi de evini de istediğin yere koyabilirsin.
 - **Evine tıkla:** içeri girip uyur.
 - **Pencereden baksın:** pencerenin altındaki kalorifer yatağına zıplayıp arkasını döner, bir patisini kaloriferin üstüne koyar, dışarıyı izlerken sağa sola bakar. Arada kendisi de çıkar.
+- **Kuş izleme:** pencerede otururken dışarıya serçe konar; başıyla takip eder, kuyruğunu sallar, kuşa çıtırdar.
 - **Sıcak yer:** bilgisayar çok çalışırken kalorifer yatağına çıkar, yan yatıp bir patisi kaloriferin üstünde uyuklar.
+- **Hamur yoğurma:** yatmadan önce ya da sevince ön patileriyle yerini yoğurur.
 - **İmlecini yaklaştır:** gözleriyle takip eder, bazen pusup üstüne atlar.
 - **Sağ tıkla:** ödül ver, uyut, evine gönder, imleci kovalat. Mac'te aynı menü yukarıdaki 🐾 simgesinde de var.
 
@@ -43,6 +45,7 @@ Sağ tık menüsünden seçebileceklerin:
 - **Boyut:** küçük, orta, büyük
 - **Rahatsız etme:** toplantıda ya da ekran paylaşırken evine gidip uyur, avlanmaz, ses çıkarmaz.
 - **Özel gün:** vereceğin tarihte annemin ördüğünü giyer.
+- **Mola hatırlatsın:** 50 dakika ara vermeden çalışınca ekranın ortasına gelip gerinir, esner, patisini uzatır. Beş dakika klavyeye ve fareye dokunmazsan ara vermiş sayılırsın. Menüden kapatılır.
 - **Sesler:** kendi ses kayıtlarını (mırlama, miyavlama) "Sesler klasörünü aç" dediğin yere koyarsan sevince, ödül verince ve haber verirken onlar çalar. Kayıtlar bilgisayarından çıkmaz.
 
 "Daha gerçekçi" görünümün kareleri büyük olduğu için ayrı gelir: ilk seçtiğinde bir kez iner (yaklaşık 147 MB).
@@ -53,7 +56,7 @@ TestNG (ve Cucumber) koşun bitince ya da Claude Code işini bitirince Dobby ekr
 
 ## Web odası
 
-Kurulum istemeden, telefondan bile: Dobby'nin 3B odası. Sev, ödül ver, top at, pencereye, kaloriferde ısınmaya ya da evine gönder.
+Kurulum istemeden, telefondan bile: Dobby'nin 3B odası. Sev, ödül ver, top at, pencereye, kaloriferde ısınmaya ya da evine gönder. Gündüz pencerede serçeyi de izler. Telefonda “Telefona ekle” ile ana ekrana koyarsan uygulama gibi açılır.
 
 **https://tamerpusat.github.io/Dobby/**
 

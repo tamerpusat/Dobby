@@ -110,7 +110,7 @@ static float sekil(v3 p, int tur, int fine, int *m) {
   if (tur == T_ODUL) { int tp; float d = stickd(p, &tp); *m = STICK; return d; }
   return pencered(p, m, fine);
 }
-DISA void m3_sahne(int tur) { HOUSE = tur == T_EV; PENCERE = tur == T_PENCERE; CATON = tur == T_DERI || tur == T_GIYSI; if (!CATON) { OX = OY = OZ = 0; } }
+DISA void m3_sahne(int tur) { KUS = 0; HOUSE = tur == T_EV; PENCERE = tur == T_PENCERE; CATON = tur == T_DERI || tur == T_GIYSI; if (!CATON) { OX = OY = OZ = 0; } }
 DISA void m3_uzaklik(const float *P, int n, float *D, int *M, int tur, int fine) {
 #pragma omp parallel for schedule(dynamic, 512)
   for (int i = 0; i < n; i++) { int m = 0; D[i] = sekil(V(P[3 * i], P[3 * i + 1], P[3 * i + 2]), tur, fine, &m); if (M) M[i] = m; }

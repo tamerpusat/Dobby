@@ -62,7 +62,7 @@ static int ornekle(v3 o, v3 rd, Orn *r) {
   if (m == MOUTH) { r->id = hq.x > .10f && G.p.tongue > .2f ? O_DIL : O_AGIZ; r->yer = 7; return 1; } if (m == TOOTH) { r->id = O_DIS; r->yer = 7; return 1; }
   if (m == STICK) { int tp; stickd(p, &tp); r->id = tp == 1 ? O_KREM : tp == 2 ? O_ODUL2 : tp == 3 ? O_ODUL3 : O_ODUL1; r->yer = 10; return 1; }
   r->yer = 20 + (m > 90 ? 9 : m); float sheen, sp = 0, gl = 0;
-  if ((m >= PCERCEVE && m <= PMANZARA) || m == PKALORIFER || m == PASKI) { if (m == PMANZARA) { r->id = enyakin(manzara(p.x, p.y - TH), G_PEN); r->isik = .62f; return 1; } r->id = enyakin(pencereRenk(p, m, &sp, &gl, &sheen), G_PEN); return 1; }   // manzara kendi ışığıyla: tonu değişmez
+  if ((m >= PCERCEVE && m <= PMANZARA) || m == PKALORIFER || m == PASKI || m == PKUS) { if (m == PMANZARA) { r->id = enyakin(manzara(p.x, p.y - TH), G_PEN); r->isik = .62f; return 1; } r->id = enyakin(pencereRenk(p, m, &sp, &gl, &sheen), G_PEN); return 1; }   // manzara kendi ışığıyla: tonu değişmez
   v3 c = housecol(p, m, &sheen); int E = MZN - 6;
   if (m == WALL || m == CUSH) r->id = okl(c).l < .42f ? E + 3 : E; else if (m == ROOF) { r->id = E + 1; r->isik += .34f * (.55f - worley(V(p.x * 9, p.y * 9, p.z * 9))); } else if (m == DONUT) { r->id = okl(c).l < .35f ? E + 3 : E + 2; r->isik += .16f * (.5f - worley(V(p.x * 14, p.y * 14, p.z * 14))); } else if (m == PELUS) { r->id = E + 2; r->isik = .62f + (p.y > CMY ? .30f : .0f) * (maxf(fabsf(p.x - CMX), fabsf(p.y - CMY)) > CMR - .02f); } else if (m == INSIDE) r->id = E + 4; else r->id = E + 5;
   return 1;

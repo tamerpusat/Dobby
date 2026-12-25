@@ -6,7 +6,7 @@ fotoğraflardan kesilmiş hiçbir görüntü içermiyor.
 
 ![Dobby'nin 3B modeli: dört kıyafet ve kıyafetsiz hâli, yürürken, pencerede, evinde ve uyurken](onizleme.jpg)
 
-*English: rigged and animated glTF 2.0 model of Dobby, a sphynx cat: 42 bones, 41 clips, four outfits,
+*English: rigged and animated glTF 2.0 model of Dobby, a sphynx cat: 42 bones, 46 clips, four outfits,
 a window with a radiator bed and a cat house. Metres, +Y up, +Z forward. Clip metadata (`loop`, `fps`, `scene`) is in each
 animation's `extras`.*
 
@@ -14,7 +14,7 @@ animation's `extras`.*
 
 | Dosya | İçinde ne var |
 |---|---|
-| `dobby.glb` | Kıyafetsiz Dobby ve 41 hareketin tamamı |
+| `dobby.glb` | Kıyafetsiz Dobby ve 46 hareketin tamamı |
 | `dobby_kazak.glb` | Renkli kazağıyla |
 | `dobby_cizgili.glb` | Çizgili yeleğiyle |
 | `dobby_haki.glb` | Haki yeleğiyle |
@@ -104,6 +104,7 @@ Hareketler bunların hepsini kendisi ayarlar.
 | `slowblink` | 1,93 |  | size dönüp yavaşça göz kırpma |
 | `flop` | 1,31 |  | yan devrilme |
 | `side` | 2,67 | evet | yan yatıp uyuma (rüya görür) |
+| `knead` | 2,9 |  | hamur yoğurma: öne eğilip ön patileriyle yeri bastırma |
 
 `watch` kendi başına oynatılacak bir animasyon değil, bir bakış yelpazesidir: zamanı 0–16 sn arasında
 gezdirdiğinizde oturan Dobby başını bir yandan öbür yana çevirir (ör. fareyi ya da oyuncuyu takip etmek için).
@@ -116,6 +117,10 @@ gezdirdiğinizde oturan Dobby başını bir yandan öbür yana çevirir (ör. fa
 | `wsit` | 4,0 | evet | yatakta, bir patisi kaloriferin üstünde, dışarıyı izleme (arkadan) |
 | `wlook` | 1,12 |  | sağa sola bakma |
 | `wback` | 2,19 |  | omzunun üstünden size bakma |
+| `wkus` | 4,67 |  | dışarıya konan serçeyi izleme (serçenin kendisi modelde yok) |
+| `kup` | 1,59 |  | yatağa sıçrayıp yan yatma (tersi: kalkıp inme) |
+| `kuyku` | 4,0 | evet | yatakta, bir patisi kaloriferin üstünde uyuma |
+| `kbak` | 1,91 |  | başını kaldırıp size bakma |
 
 ### Ev (`ev.glb` ile)
 

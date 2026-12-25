@@ -13,7 +13,7 @@ enum { OLCEK = 240, TEK = 120, KE = 500, KB = 424, KT = 88, EE = 672, EB = 432, 
 static const struct { const char *ad; int n, fps, dongu, ev, yer; } HAREKET[] = {   // yer: 1 pencere ve kalorifer yatağı (yalnız sağa dönük)
   {"walk",16,18,1,0},{"stand",12,8,1,0},{"turn",6,14,0,0},{"sitdown",7,14,0,0},{"sit",28,9,1,0},{"watch",9,1,0,0},{"yawn",16,10,0,0},{"happy",16,11,0,0},{"lick",20,11,0,0},{"treat",10,12,1,0},{"stretch",18,10,0,0},{"liedown",7,12,0,0},{"loaf",20,8,1,0},{"doze",8,8,0,0},{"sleep",16,7,1,0},{"drape",20,8,1,0},{"held",10,10,1,0},{"crouch",5,14,0,0},{"stalk",16,14,1,0},{"leap",12,22,0,0},{"land",6,14,0,0},{"swat",18,14,0,0},{"house",1,1,0,1},{"hin",17,13,0,1},{"hpeek",20,8,1,1},{"hchin",16,7,1,1},{"harm",14,7,1,1},{"hside",18,7,1,1},{"hcene",8,10,0,1},{"hyan",10,10,0,1},{"hdon",20,12,0,1},
   {"sniff",20,10,0,0},{"groom",24,11,0,0},{"rub",20,11,0,0},{"paw",18,12,0,0},{"slowblink",16,8,0,0},{"flop",12,10,0,0},{"side",20,8,1,0},
-  {"window",1,1,0,0,1},{"wup",18,14,0,0,1},{"wsit",20,5,1,0,1},{"wlook",15,10,0,0,1},{"wback",22,10,0,0,1},{"kup",24,16,0,0,1},{"kuyku",16,4,1,0,1},{"kbak",16,8,0,0,1}};
+  {"window",1,1,0,0,1},{"wup",18,14,0,0,1},{"wsit",20,5,1,0,1},{"wlook",15,10,0,0,1},{"wback",22,10,0,0,1},{"knead",24,8,0,0},{"wkus",32,7,0,0,1},{"kup",24,16,0,0,1},{"kuyku",16,4,1,0,1},{"kbak",16,8,0,0,1}};
 enum { HSAY = sizeof HAREKET / sizeof *HAREKET };
 typedef unsigned char u8;
 
@@ -44,7 +44,7 @@ static void fark(u8 *f, const u8 *ev, int W, int H, float S, float alt, int esik
 static float gorunurluk(int i, int n, float bas, float son) { float t = sat(((float)i / (n - 1) - bas) / (son - bas)); return t * t * (3 - 2 * t); }
 static void karistir(u8 *f, const u8 *kedi, int n, float a) { for (int i = 0; i < n; i++, f += 4, kedi += 4) { float fa = f[3] / 255.f, ka = kedi[3] / 255.f, al = a * fa + (1 - a) * ka; for (int c = 0; c < 3; c++) f[c] = cl((a * f[c] * fa + (1 - a) * kedi[c] * ka) / maxf(al, 1e-4f) + .5f, 0, 255); f[3] = cl(al * 255 + .5f, 0, 255); } }
 static void serp(u8 *f, const u8 *kedi, int W, int H, float a) { static const u8 B[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5}; for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (!(a > (B[(y % 4) * 4 + x % 4] + .5f) / 16)) memcpy(f + 4 * (y * W + x), kedi + 4 * (y * W + x), 4); }   // piksel görünümlerde serpme desenle
-static int pencere_klibi_ad(const char *a) { return !strcmp(a, "wsit") || !strcmp(a, "wlook") || !strcmp(a, "wback") || !strcmp(a, "kuyku") || !strcmp(a, "kbak"); }   // boş tüneğin üstüne konanlar
+static int pencere_klibi_ad(const char *a) { return !strcmp(a, "wsit") || !strcmp(a, "wlook") || !strcmp(a, "wback") || !strcmp(a, "wkus") || !strcmp(a, "kuyku") || !strcmp(a, "kbak"); }   // boş tüneğin üstüne konanlar
 static int bul(const char *ad) { for (int i = 0; i < HSAY; i++) if (!strcmp(HAREKET[i].ad, ad)) return i; return -1; }
 static void paletYap(u8 *I, float *Z) {
   static const struct { const char *ad; int i; } O[] = {{"walk", 3}, {"sit", 4}, {"yawn", 8}, {"lick", 8}, {"sleep", 3}, {"stand", 5}}; int en = EE / P * (EB / P), n = 0; v3 *c = malloc(sizeof(v3) * en); float *m = malloc(sizeof(float) * en); Lab *x = malloc(sizeof(Lab) * en * 8);

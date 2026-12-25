@@ -7,7 +7,7 @@ from anims import *
 ARG=[a for a in sys.argv[1:] if not a.startswith('--')]; DET='--detayli' in sys.argv; YALNIZ=secim(sys.argv)   # None: hepsi
 OUT="../kareler"; P=4; K=ARG[0] if ARG else 'kazak'
 STIL=('detayli',) if DET else ('gercekci','pixelart','piksel'); HAM=('ham/detayli-' if DET else 'ham/')+K
-TUNEKTE=('wsit','wlook','wback','kuyku','kbak')   # boş tüneğin (window) üstüne konanlar
+TUNEKTE=('wsit','wlook','wback','wkus','kuyku','kbak')   # boş tüneğin (window) üstüne konanlar
 BELIREN=('wup','kup')   # başında yalnız kedi (wupk, kupk) ile karıştırılır: tünek yavaşça belirir
 def ek(a): return TUNEK_EK if a in WINDOW or a in SICAK or a in ('wupk','kupk') else 0   # pencere kareleri daha yüksek
 def raw(a,s,i,house): w,h=(HW,HH) if house else (CW,CH+ek(a)); return np.fromfile(f'{HAM}/{a}_{s}_{i:02d}',np.uint8).reshape(h,w,4)

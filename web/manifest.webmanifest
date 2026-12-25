@@ -1,0 +1,16 @@
+{
+  "name": "Dobby'nin Odası",
+  "short_name": "Dobby",
+  "description": "Dobby'nin 3B odası",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#efe6dc",
+  "theme_color": "#efe6dc",
+  "icons": [
+    {"src": "ikon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "ikon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "ikon-maske-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

@@ -39,7 +39,7 @@ namespace Dobby
             { "Pencereden baksın", "Look out of the window" },
             { "Pencereden insin", "Come down from the window" },
             { "Daha gerçekçi", "Extra realistic" },
-            { "Rahatsız etme", "Do not disturb" },
+            { "Rahatsız etme", "Do not disturb" }, { "Mola hatırlatsın", "Remind me to take a break" },
             { "Özel gün…", "Special day…" },
             { "Özel gün", "Special day" },
             { "Ses", "Sound" },

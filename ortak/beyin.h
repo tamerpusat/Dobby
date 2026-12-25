@@ -11,6 +11,7 @@ typedef struct {
   bool tutuluyor, dusuyor, evVar, sarkabilir, fareVar; double fareX, fareY;
   bool sessiz, yogun;   // sessiz: rahatsız etme (beyin_sessiz ile); yogun: bilgisayar çok çalışıyor, sıcak bir yer arar
   const char *klip; int no;
+  double calisma, kus;   // calisma: aralıksız çalışılan süre (mola); kus: serçenin yine gelebilmesine kalan süre
   int bak; double bekle, sure;   // tünekte: başını hangi kareye çeviriyor, orada ve pencerede ne kadar kalacak
   Adim plan[64]; int planSayisi; Adim simdi; bool mesgul; double zaman, hizY; int tur, donus; unsigned zar; double hedefX, zx, zh, dinlen; bool pusuda, havada;
 } Beyin;
@@ -25,6 +26,9 @@ void beyin_sessiz(Beyin *b, bool acik);   // rahatsız etme: evine gidip uyur, a
 enum { HABER_GECTI = 1, HABER_KALDI, HABER_BITTI };
 void beyin_haber(Beyin *b, int ne);   // testler geçti (zıplayıp sevinir), kaldı (pati atar) ya da iş bitti (patisini uzatır)
 void beyin_sicak(Beyin *b);     // ısınmaya kalorifer yatağına çıkar, oradaysa iner
+void beyin_kus(Beyin *b);       // pencerede (değilse çıkıp) serçeyi izler
+void beyin_mola(Beyin *b);      // ortaya gelip gerinir: mola vakti
+bool beyin_calisma(Beyin *b, double bos, double gecen);   // ara vermeden çalışmayı sayar; mola verdirdiyse true
 bool beyin_evde(const Beyin *b); bool ev_klibi(const char *klip);
 bool beyin_pencerede(const Beyin *b); bool beyin_uyuyor(const Beyin *b); bool pencere_klibi(const char *klip);   // pencere klipleri boş "window" resminin üstüne çizilir
 bool sicak_klibi(const char *klip);   // kalorifer yatağı klipleri (kup, kuyku, kbak): aralarında yumuşak geçiş yapılmaz, yalnız sağa bakar

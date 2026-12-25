@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dobby'nin Odası</title>
+<meta name="theme-color" content="#efe6dc">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dobby">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="ikon-192.png">
+<link rel="apple-touch-icon" href="ikon-180.png">
 <style>
   :root { --duvar1:#efe6dc; --duvar2:#d9ccbf; --yazi:#3b302a; --soluk:#6e5f54; --dugme:#fffaf4; --secili:#5b4636; --secili-yazi:#fffaf4; }
   body.gece { --duvar1:#2a2430; --duvar2:#1b1720; --yazi:#f1e9e0; --soluk:#c9bdb2; --dugme:#3a3240; --secili:#e8d9c8; --secili-yazi:#2a2430; }   /* akşam: oda loş, yazılar açık */
@@ -18,6 +25,9 @@
   nav { position: fixed; left: 0; right: 0; bottom: max(10px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 0 10px; }
   button { border: 0; border-radius: 999px; padding: 10px 16px; background: var(--dugme); color: var(--yazi); font: inherit; box-shadow: 0 1px 4px #0002; cursor: pointer; }
   button[aria-pressed="true"] { background: var(--secili); color: var(--secili-yazi); }
+  .sag { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
+  #kur { pointer-events: auto; padding: 7px 12px; font-size: 13px; }
+  #kur-ipucu { margin: 0; max-width: 220px; text-align: right; font-size: 13px; color: var(--yazi); background: var(--dugme); border-radius: 12px; padding: 8px 10px; box-shadow: 0 1px 4px #0002; }
   #yukleniyor { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; color: var(--soluk); pointer-events: none; }
   #cubuk { width: min(240px, 60vw); height: 6px; margin: 10px auto 0; border-radius: 3px; background: #0001; overflow: hidden; }
   #cubuk i { display: block; height: 100%; width: 0; background: var(--secili); transition: width .2s; }
@@ -28,6 +38,7 @@
 <body>
 <header>
   <div><h1 data-yazi="baslik">Dobby'nin Odası</h1><p class="alt" data-yazi="ipucu">Dokun: sev · Yere dokun: top at</p></div>
+  <div class="sag">
   <select id="kiyafet" aria-label="Kıyafet">
     <option value="dobby_kazak" data-yazi="kazak">Renkli kazak</option>
     <option value="dobby_cizgili" data-yazi="cizgili">Çizgili yelek</option>
@@ -35,6 +46,9 @@
     <option value="dobby_orgu" data-yazi="orgu">Annemin ördüğü</option>
     <option value="dobby" data-yazi="sade">Kıyafetsiz</option>
   </select>
+  <button id="kur" hidden data-yazi="kur">Telefona ekle</button>
+  <p id="kur-ipucu" hidden data-yazi="kurIpucu">Safari'de Paylaş ⬆︎ düğmesine, sonra “Ana Ekrana Ekle”ye dokun.</p>
+  </div>
 </header>
 <div id="yukleniyor"><div><span data-yazi="geliyor">Dobby geliyor…</span><div id="cubuk"><i></i></div></div></div>
 <div id="puan" aria-live="polite"></div>
