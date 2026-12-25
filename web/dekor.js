@@ -3,7 +3,7 @@
 // Duvarlar tek yüzlü: kamera dışarıdayken aradaki duvar çizilmez, oda bebek evi gibi her yandan görünür.
 import * as THREE from 'three';
 import {rast, std, tuval} from './arac.js';
-import {kumKosesi, mamaKabi, suKabi, kucukHali, kediAgaci, AGAC_KATLARI, minderYap, iplikBalik, akilliTopYap, TOP_R} from './esyalar.js';
+import {kumKosesi, mamaKabi, suKabi, kucukHali, kediAgaci, AGAC_KATLARI, DIREK, minderYap, iplikBalik, akilliTopYap, havaTemizleyici, TOP_R} from './esyalar.js';
 
 // models/pencere.glb'nin ölçüleri (m): yatağın yerden yüksekliği, kaloriferin üstü ve ön yüzünün duvara uzaklığı
 export const YUKSEK = 0.18, UST = YUKSEK + 0.176, ON = 0.095, YATAK_UST = YUKSEK + 0.028;
@@ -150,14 +150,14 @@ export function odayiKur(scene) {
   const ay = new THREE.PointLight(0x8fa9ff, 0, 2.6, 1.4); ay.position.set(-WX + 0.35, 1.05, -0.45); oda.add(spot, spot.target, ay);
 
   // eşyalar: arka duvarda ağaç, kaplar ve kapı; ön duvarda sürgülü cam kapı, dibinde kum kabı (girişi cama bakar); solda pencere ve ev (oda.js'te)
-  const esya = {agac: kediAgaci(), minder: minderYap(), kum: kumKosesi(), mama: mamaKabi(), su: suKabi(), balik: iplikBalik(), akilli: akilliTopYap()};
-  const yerlesim = {agac: [-1.02, 0, -0.93, 0], minder: [1.28, 0, -0.52, 0.10], kum: [1.335, 0, 0.915, -Math.PI / 2], mama: [-0.30, 0, -1.03, 0], su: [-0.02, 0, -1.03, 0], balik: [0.24, 0, 0.10, 0.7], akilli: [-0.28, TOP_R, 0.18, 0]};
+  const esya = {agac: kediAgaci(), hava: havaTemizleyici(), minder: minderYap(), kum: kumKosesi(), mama: mamaKabi(), su: suKabi(), balik: iplikBalik(), akilli: akilliTopYap()};
+  const yerlesim = {agac: [-0.80, 0, -0.93, 0], hava: [-1.40, 0, -1.04, 0], minder: [1.28, 0, -0.52, 0.10], kum: [1.29, 0, 0.89, -Math.PI / 2], mama: [-0.18, 0, -1.03, 0], su: [0.10, 0, -1.03, 0], balik: [0.24, 0, 0.10, 0.7], akilli: [-0.28, TOP_R, 0.18, 0]};
   for (const [ad, [x, y, z, don]] of Object.entries(yerlesim)) { esya[ad].position.set(x, y, z); esya[ad].rotation.y = don; oda.add(esya[ad]); }
   const hali = kucukHali(); hali.position.set(0, 0, 0.02); hali.rotation.y = 0.05; oda.add(hali);
   oda.updateMatrixWorld(true);
 
   // dokununca seçilsin diye her eşyanın kutusu: genişlik, yükseklik, derinlik
-  const OLCU = {agac: [0.52, 1.12, 0.46], minder: [0.50, 0.10, 0.38], kum: [0.52, 0.44, 0.54], mama: [0.22, 0.19, 0.14], su: [0.22, 0.19, 0.14], balik: [0.22, 0.08, 0.20], akilli: [0.11, 0.10, 0.11]};
+  const OLCU = {agac: [0.52, 1.12, 0.46], hava: [0.23, 0.38, 0.23], minder: [0.50, 0.10, 0.38], kum: [0.62, 0.53, 0.58], mama: [0.22, 0.19, 0.14], su: [0.22, 0.19, 0.14], balik: [0.22, 0.08, 0.20], akilli: [0.11, 0.10, 0.11]};
   const kutu = ad => { const p = esya[ad].position, [gx, gy, gz] = OLCU[ad], taban = ad === 'akilli' ? p.y - gy / 2 : p.y; return new THREE.Box3(new THREE.Vector3(p.x - gx / 2, taban, p.z - gz / 2), new THREE.Vector3(p.x + gx / 2, taban + gy, p.z + gz / 2)); };
 
   let geceMiktari = 0, lambaMiktari = 0, pencereVar = false;   // gece: 0 gündüz .. 1 gece; lamba: 0 sönük .. 1 yanık
@@ -173,6 +173,7 @@ export function odayiKur(scene) {
     yer: ad => esya[ad].position.clone(),
     yonu: ad => new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), esya[ad].rotation.y),
     agacKatlari: () => AGAC_KATLARI.map(p => esya.agac.localToWorld(p.clone())),
+    direk: () => esya.agac.localToWorld(DIREK.clone()),   // tırmalama direği
     kutu, adlar: Object.keys(yerlesim),
     lambaKutusu: () => new THREE.Box3().setFromCenterAndSize(lamba.position, new THREE.Vector3(0.58, 0.09, 0.34)),
     // kamera bir duvarın arkasına geçince o duvardaki kapı ya da pencere araya girmesin; döndürdüğü: pencere görünsün mü

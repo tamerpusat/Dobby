@@ -25,6 +25,9 @@
   nav { position: fixed; left: 0; right: 0; bottom: max(10px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 0 10px; }
   button { border: 0; border-radius: 999px; padding: 10px 16px; background: var(--dugme); color: var(--yazi); font: inherit; box-shadow: 0 1px 4px #0002; cursor: pointer; }
   button[aria-pressed="true"] { background: var(--secili); color: var(--secili-yazi); }
+  #komutlar { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  #komutlar[hidden] { display: none; }
+  button[aria-expanded="true"] { background: var(--secili); color: var(--secili-yazi); }
   .sag { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
   .isiklar { display: flex; gap: 6px; }
   button.ic { pointer-events: auto; padding: 7px 12px; font-size: 13px; white-space: nowrap; }
@@ -32,7 +35,7 @@
   #yukleniyor { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; color: var(--soluk); pointer-events: none; }
   #cubuk { width: min(240px, 60vw); height: 6px; margin: 10px auto 0; border-radius: 3px; background: #0001; overflow: hidden; }
   #cubuk i { display: block; height: 100%; width: 0; background: var(--secili); transition: width .2s; }
-  #puan { position: fixed; bottom: 118px; left: 0; right: 0; text-align: center; color: var(--soluk); font-size: 13px; pointer-events: none; }
+  #puan { position: fixed; bottom: 172px; left: 0; right: 0; text-align: center; color: var(--soluk); font-size: 13px; pointer-events: none; }
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 </head>
@@ -55,12 +58,19 @@
 <div id="yukleniyor"><div><span data-yazi="geliyor">Dobby geliyor…</span><div id="cubuk"><i></i></div></div></div>
 <div id="puan" aria-live="polite"></div>
 <nav>
+  <div id="komutlar" hidden>
+    <button data-is="otur" data-yazi="otur">Otur</button>
+    <button data-is="bekle" data-yazi="bekle">Bekle</button>
+    <button data-is="pati" data-yazi="pati">Pati ver</button>
+    <button data-is="cak" data-yazi="cak">Çak</button>
+  </div>
   <button data-is="sev" data-yazi="sev">Sev</button>
   <button data-is="odul" data-yazi="odul">Ödül ver</button>
   <button data-is="top" data-yazi="top">Top at</button>
   <button data-is="pencere" data-yazi="pencere">Pencere</button>
   <button data-is="isin" data-yazi="isin">Isınsın</button>
   <button data-is="uyu" data-yazi="uyu">Evine</button>
+  <button id="komut" data-yazi="komut" aria-expanded="false">Komutlar</button>
 </nav>
 <script type="module" src="./oda.js"></script>
 </body>
