@@ -153,7 +153,7 @@ static void karar(Beyin *b) {
   switch (b->durus) {
     case EVDE: evdenCik(b); break;
     case AYAKTA:
-      if (pencereOlur(b) && at_zar(b, 100) < (uykulu ? 4 : 12)) pencereyeCik(b);
+      if (pencereOlur(b) && b->camAra <= 0 && at_zar(b, 100) < (uykulu ? 4 : 12)) pencereyeCik(b);
       else if (sicakOlur(b) && at_zar(b, 100) < (b->yogun ? 55 : 4)) sicagaGit(b);
       else if (b->evVar && d < (uykulu ? 45 : 12)) beyin_evine(b);
       else if (d < 60) { double k = 130 * b->olcek, en = b->sag - b->sol - 2 * k; if (en < 1) en = 1; yuru(b, b->sol + k + en * at_zar(b, 1000) / 1000.0); }
@@ -179,7 +179,7 @@ static void karar(Beyin *b) {
       if (d < (uykulu ? 75 : 45)) ekle(b, "side", 3 + at_zar(b, 6), YANDA, false); else { gec(b, YATIYOR); ekle(b, "loaf", 1, YATIYOR, false); }
       break;
     case PENCEREDE:   // uzun uzun oturur, sağa sola bakar, arada omzunun üstünden sana döner
-      if (d < (uykulu ? 14 : 9)) gec(b, AYAKTA);
+      if (d < (uykulu ? 14 : 9)) { gec(b, AYAKTA); b->camAra = 60; }   // inince bir süre geri çıkmaz
       else if (d < 40) ekle(b, "wlook", 1, PENCEREDE, false);
       else if (d < 52 && !ayni(b->klip, "wback")) ekle(b, "wback", 1, PENCEREDE, false);
       else if (d < 68 && b->kus <= 0 && varmi(b, "wkus")) kusGelsin(b);
@@ -238,6 +238,7 @@ void beyin_adim(Beyin *b, double dt) {
   }
   if (b->dinlen > 0) b->dinlen -= dt;
   if (b->kus > 0) b->kus -= dt;
+  if (b->camAra > 0) b->camAra -= dt;
   if (b->durus != EVDE) { b->y = b->zemin; b->x = fmax(b->sol, fmin(b->sag, b->x)); }
   if (!b->mesgul) {
     if (!b->planSayisi) karar(b);

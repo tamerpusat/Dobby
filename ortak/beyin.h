@@ -11,7 +11,7 @@ typedef struct {
   bool tutuluyor, dusuyor, evVar, sarkabilir, fareVar; double fareX, fareY;
   bool sessiz, yogun;   // sessiz: rahatsız etme (beyin_sessiz ile); yogun: bilgisayar çok çalışıyor, sıcak bir yer arar
   const char *klip; int no;
-  double calisma, kus;   // calisma: aralıksız çalışılan süre (mola); kus: serçenin yine gelebilmesine kalan süre
+  double calisma, kus, camAra;   // calisma: aralıksız çalışılan süre (mola); kus: serçenin yine gelebilmesine kalan süre; camAra: indikten sonra pencereye dönmeme süresi
   int bak; double bekle, sure;   // tünekte: başını hangi kareye çeviriyor, orada ve pencerede ne kadar kalacak
   Adim plan[64]; int planSayisi; Adim simdi; bool mesgul; double zaman, hizY; int tur, donus; unsigned zar; double hedefX, zx, zh, dinlen; bool pusuda, havada;
 } Beyin;
