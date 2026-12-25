@@ -49,7 +49,7 @@ namespace Dobby
             { "İndirilemedi", "Could not download" },
             { "Dobby şimdilik gerçekçi görünümde kalıyor. İnternet bağlantını kontrol edip Görünüm'den tekrar seçer misin?", "Dobby stays in the realistic look for now. Please check your internet connection and choose it again under Look." },
             { "Daha gerçekçi görünüm indiriliyor", "Downloading the extra realistic look" },
-            { "Yaklaşık 147 MB, yalnız bir kez. Bitince Dobby kendiliğinden o görünüme geçer.", "About 147 MB, only once. Dobby switches to it by himself when it is done." },
+            { "Yaklaşık 161 MB, yalnız bir kez. Bitince Dobby kendiliğinden o görünüme geçer.", "About 161 MB, only once. Dobby switches to it by himself when it is done." },
             { "Sesler klasörünü aç", "Open the sounds folder" },
             { "Gün.ay olarak yaz (örneğin 14.03). O gün annemin ördüğünü giyer. Boş bırakırsan kapanır.", "Write day.month (for example 14.03). On that day he wears the one Mum knitted. Leave it empty to turn this off." },
             { "Tarih anlaşılamadı", "Could not read the date" },

@@ -48,7 +48,7 @@ Sağ tık menüsünden seçebileceklerin:
 - **Mola hatırlatsın:** 50 dakika ara vermeden çalışınca ekranın ortasına gelip gerinir, esner, patisini uzatır. Beş dakika klavyeye ve fareye dokunmazsan ara vermiş sayılırsın. Menüden kapatılır.
 - **Sesler:** kendi ses kayıtlarını (mırlama, miyavlama) "Sesler klasörünü aç" dediğin yere koyarsan sevince, ödül verince ve haber verirken onlar çalar. Kayıtlar bilgisayarından çıkmaz.
 
-"Daha gerçekçi" görünümün kareleri büyük olduğu için ayrı gelir: ilk seçtiğinde bir kez iner (yaklaşık 147 MB).
+"Daha gerçekçi" görünümün kareleri büyük olduğu için ayrı gelir: ilk seçtiğinde bir kez iner (yaklaşık 161 MB).
 
 ## Haber versin
 
