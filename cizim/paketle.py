@@ -7,9 +7,9 @@ from anims import *
 ARG=[a for a in sys.argv[1:] if not a.startswith('--')]; DET='--detayli' in sys.argv; YALNIZ=secim(sys.argv)   # None: hepsi
 OUT="../kareler"; P=4; K=ARG[0] if ARG else 'kazak'
 STIL=('detayli',) if DET else ('gercekci','pixelart','piksel'); HAM=('ham/detayli-' if DET else 'ham/')+K
-TUNEKTE=('wsit','wlook','wback')   # boş tüneğin (window) üstüne konanlar
-BELIREN=('wup','sup')   # başında yalnız kedi (wupk, supk) ile karıştırılır: tünek ve cihaz yavaşça belirir
-def ek(a): return TUNEK_EK if a in WINDOW or a=='wupk' else 0   # pencere kareleri daha yüksek
+TUNEKTE=('wsit','wlook','wback','kuyku','kbak')   # boş tüneğin (window) üstüne konanlar
+BELIREN=('wup','kup')   # başında yalnız kedi (wupk, kupk) ile karıştırılır: tünek yavaşça belirir
+def ek(a): return TUNEK_EK if a in WINDOW or a in SICAK or a in ('wupk','kupk') else 0   # pencere kareleri daha yüksek
 def raw(a,s,i,house): w,h=(HW,HH) if house else (CW,CH+ek(a)); return np.fromfile(f'{HAM}/{a}_{s}_{i:02d}',np.uint8).reshape(h,w,4)
 def fark(f,taban,esik,s=None,alt=None):   # yalnız boş evden (ya da tünekten) farklı yerler saklanır; program bunu onun üstüne koyar. s: birimin pikseli, alt: zeminin altı
     m=(np.abs(f.astype(np.int16)-taban.astype(np.int16))>esik).any(-1); h,w=m.shape
@@ -17,8 +17,8 @@ def fark(f,taban,esik,s=None,alt=None):   # yalnız boş evden (ya da tünekten)
     o=np.where(m[...,None],f,0).astype(np.uint8); o[m,3]=np.maximum(f[m,3],3); return o
 def rawpx(a,s,i,house): w,h=(PHW,PHH) if house else (PW,PH+ek(a)*PS//S); return np.fromfile(f'{HAM}/px_{a}_{s}_{i:02d}',np.uint8).reshape(h,w,4)
 # tüneğe çıkarken boş tünek hareketin ilk yarısında yavaşça belirir: tam kare (tam) ile yalnız kedinin (kedi) karışımı
-def gorunurluk(i,n,a='wup'):   # tünek hareketin ilk yarısında belirir; sıcak cihaz kedi havadayken (poses.h: cihaza)
-    bas,son=(0,.45) if a=='wup' else (.32,.56); t=min(1,max(0,(i/(n-1)-bas)/(son-bas))); return t*t*(3-2*t)
+def gorunurluk(i,n,a='wup'):   # tünek sıçramanın ilk yarısında belirir (kup'un ilk %62'si sıçramadır: poses.h kalorifere)
+    bas,son=(0,.45) if a=='wup' else (0,.28); t=min(1,max(0,(i/(n-1)-bas)/(son-bas))); return t*t*(3-2*t)
 def karistir(tam,kedi,a):
     F=tam.astype(np.float32)/255; C=kedi.astype(np.float32)/255; al=a*F[...,3:]+(1-a)*C[...,3:]; rgb=(a*F[...,:3]*F[...,3:]+(1-a)*C[...,:3]*C[...,3:])/np.maximum(al,1e-4)
     return (np.concatenate([rgb,al],-1)*255).round().clip(0,255).astype(np.uint8)
@@ -69,18 +69,17 @@ def sheet(fr,px,py,path,quant):
     save(S,path,quant); return cols,w,h,px-x0,py-y0
 if __name__=='__main__':
     for s in STIL: os.makedirs(f"{OUT}/{s}/{K}",exist_ok=True)
-    sec={a:v for a,v in liste({**CAT,**WINDOW,**SICAK,**HOUSE},DET).items() if (YALNIZ is None or a in YALNIZ) and a!='sbos'}
+    sec={a:v for a,v in liste({**CAT,**WINDOW,**SICAK,**HOUSE},DET).items() if YALNIZ is None or a in YALNIZ}
     pal=None if DET else (eski_palet() if YALNIZ is not None else palette()); L=[]; miss=[]
     if any(a in HOUSE for a in sec): e=raw('house','r',0,True); EV=(e,None,None) if DET else (e,pixel(e,pal),rawpx('house','r',0,True))
-    if any(a in WINDOW for a in sec):
+    if any(a in WINDOW or a in SICAK for a in sec):
         w=raw('window','r',0,False)
         if not DET: wpal=pencere_paleti(pal,w); TUNEK=(w,pixel(w,wpal),rawpx('window','r',0,False))
         else: TUNEK=(w,None,None)
-    if not DET and any(a in SICAK for a in sec): spal=pencere_paleti(pal,raw('sbos','r',0,False))   # cihazın renkleri yalnız sıcak cihaz hareketlerinde
     for a,(n,fps,loop) in sec.items():
-        house=a in HOUSE; ust=house and a!='house'; pencere=a in WINDOW
+        house=a in HOUSE; ust=house and a!='house'; pencere=a in WINDOW or a in SICAK
         for s in 'rl':
-            if s=='l' and (house or pencere or a in SICAK or a=='turn'): continue
+            if s=='l' and (house or pencere or a=='turn'): continue
             fr=[];
             for i in range(n):
                 try: fr.append(raw(a,s,i,house))
@@ -91,7 +90,7 @@ if __name__=='__main__':
             else: gf=[fark(f,TUNEK[0],3) for f in fr] if a in TUNEKTE else [fark(f,EV[0],3,S,HB) for f in fr] if ust else fr
             g=sheet(gf,px,py,f'{OUT}/{STIL[0]}/{K}/{a}_{s}.png',False); L.append(f'{STIL[0]}/{K} {a} {s} {n} {fps} {loop} '+' '.join(map(str,g)))
             if DET: continue
-            pl=wpal if pencere else spal if a in SICAK else pal; pf=[pixel(f,pl) for f in fr]
+            pl=wpal if pencere else pal; pf=[pixel(f,pl) for f in fr]
             if a in BELIREN: pf=[serp(f,pixel(c,pl),gorunurluk(i,n,a)) for i,(f,c) in enumerate(zip(pf,kedi))]
             elif a in TUNEKTE: pf=[fark(f,TUNEK[1],0) for f in pf]
             elif ust: pf=[fark(f,EV[1],0,S/P,HB/P) for f in pf]

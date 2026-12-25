@@ -7,7 +7,7 @@
 static const struct { const char *k; int n; char bas, son; } T[] = {{"walk",16,'A','A'},{"stand",12,'A','A'},{"turn",6,'A','A'},{"stretch",18,'A','A'},{"sitdown",7,'A','O'},{"sit",28,'O','O'},{"watch",9,'O','O'},{"yawn",16,'O','O'},{"happy",16,'O','O'},{"lick",20,'O','O'},{"treat",10,'O','O'},{"liedown",7,'O','Y'},{"loaf",20,'Y','Y'},{"drape",20,'Y','Y'},{"doze",8,'Y','U'},{"sleep",16,'U','U'},{"held",10,'*','*'},{"crouch",5,'A','P'},{"stalk",16,'P','P'},{"leap",12,'P','L'},{"land",6,'L','A'},{"swat",18,'O','O'},{"hin",17,'A','E'},{"hpeek",20,'E','E'},{"hchin",16,'C','C'},{"harm",14,'H','H'},{"hside",18,'S','S'},{"house",1,'E','E'},{"hcene",8,'E','C'},{"hyan",10,'E','H'},{"hdon",20,'E','S'},
   {"sniff",34,'O','O'},{"groom",40,'O','O'},{"rub",32,'O','O'},{"paw",30,'O','O'},{"slowblink",28,'O','O'},{"flop",20,'Y','K'},{"side",32,'K','K'},
   {"window",1,'W','W'},{"wup",30,'A','W'},{"wsit",32,'W','W'},{"wlook",25,'W','W'},{"wback",36,'W','W'},
-  {"sup",22,'O','X'},{"sicak",32,'X','X'},{"sbak",28,'X','X'}};
+  {"kup",36,'A','X'},{"kuyku",32,'X','X'},{"kbak",28,'X','X'}};
 static int YENI;   // "sniff"ten sonrakiler sonradan eklendi; kendi yaptığın kedide bunlar yok
 static int bul(const char *k) { for (unsigned i = 0; i < sizeof T / sizeof *T; i++) if (!strcmp(T[i].k, k)) return (int)i; printf("bilinmeyen klip %s\n", k); exit(1); }
 static bool eski;   // yeni hareketleri olmayan bir görünüm (kendi kedin gibi)
@@ -31,9 +31,9 @@ static void senaryolar(void) {
     bool zipladi = false, ortada = false; double yuksek = 1000; beyin_haber(&b, HABER_GECTI);
     for (int i = 0; i < 2000; i++) { beyin_adim(&b, .025); if (!strcmp(b.klip, "leap")) { zipladi = true; if (b.y < yuksek) yuksek = b.y; if (fabs(b.x - 960) < 20) ortada = true; } }
     if (!zipladi || !ortada || yuksek > 1000 - 40 * b.olcek) { hata++; printf("haber gelmedi %u zipla %d orta %d %.0f\n", t, zipladi, ortada, yuksek); }
-    b.yogun = true; int sicak = 0; for (int i = 0; i < 24000; i++) { beyin_adim(&b, .025); sicak += !strcmp(b.klip, "sicak"); } if (sicak > 2000) iyi++;
+    b.yogun = true; int sicak = 0; for (int i = 0; i < 24000; i++) { beyin_adim(&b, .025); sicak += !strcmp(b.klip, "kuyku"); } if (sicak > 2000) iyi++;
   }
-  printf("senaryolar: yogunken cihazda gecen %d/200\n", iyi); if (iyi < 150) { hata++; printf("yogunken sicaga az cikiyor\n"); }
+  printf("senaryolar: yogunken kaloriferde gecen %d/200\n", iyi); if (iyi < 150) { hata++; printf("yogunken sicaga az cikiyor\n"); }
 }
 int main(void) {
   int say[64] = {0}, tunek = 0, yan = 0; YENI = bul("sniff");

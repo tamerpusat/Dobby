@@ -32,7 +32,7 @@ Dobby gelir ve bilgisayar her açıldığında kendisi yeniden gelir. Yönetici 
 - **Tut ve taşı:** Dobby'yi de evini de istediğin yere koyabilirsin.
 - **Evine tıkla:** içeri girip uyur.
 - **Pencereden baksın:** pencerenin altındaki kalorifer yatağına zıplayıp arkasını döner, bir patisini kaloriferin üstüne koyar, dışarıyı izlerken sağa sola bakar. Arada kendisi de çıkar.
-- **Sıcak yer:** bilgisayar çok çalışırken sıcak bir cihazın üstüne kıvrılıp uyuklar. Videolarından birinde ses arayüzünün üstünde böyle yatıyordu.
+- **Sıcak yer:** bilgisayar çok çalışırken kalorifer yatağına çıkar, yan yatıp bir patisi kaloriferin üstünde uyuklar.
 - **İmlecini yaklaştır:** gözleriyle takip eder, bazen pusup üstüne atlar.
 - **Sağ tıkla:** ödül ver, uyut, evine gönder, imleci kovalat. Mac'te aynı menü yukarıdaki 🐾 simgesinde de var.
 

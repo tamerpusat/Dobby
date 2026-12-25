@@ -35,8 +35,6 @@ detayli/cizgili paw l 30 20 0 7 228 333 118 316
 detayli/cizgili paw r 30 20 0 7 226 333 109 316
 detayli/cizgili rub l 32 18 0 7 269 333 157 317
 detayli/cizgili rub r 32 18 0 7 269 334 111 318
-detayli/cizgili sbak r 22 11 0 5 336 252 176 231
-detayli/cizgili sicak r 24 6 1 5 336 241 176 220
 detayli/cizgili side l 24 9 1 4 432 165 212 140
 detayli/cizgili side r 24 9 1 4 431 164 219 139
 detayli/cizgili sit l 32 10.4 1 7 215 327 101 309
@@ -55,7 +53,6 @@ detayli/cizgili stand l 16 10.7 1 4 417 322 170 309
 detayli/cizgili stand r 16 10.7 1 4 417 323 247 310
 detayli/cizgili stretch l 38 21 0 6 426 324 184 309
 detayli/cizgili stretch r 38 21 0 6 428 325 243 310
-detayli/cizgili sup r 22 18 0 5 363 330 202 309
 detayli/cizgili swat l 32 25 0 8 212 327 99 309
 detayli/cizgili swat r 32 25 0 8 213 328 112 310
 detayli/cizgili treat l 14 17 1 5 221 317 111 302
@@ -109,8 +106,6 @@ detayli/haki paw l 30 20 0 7 228 333 118 316
 detayli/haki paw r 30 20 0 7 226 333 109 316
 detayli/haki rub l 32 18 0 7 269 333 157 317
 detayli/haki rub r 32 18 0 7 269 334 111 318
-detayli/haki sbak r 22 11 0 5 336 252 176 231
-detayli/haki sicak r 24 6 1 5 336 241 176 220
 detayli/haki side l 24 9 1 4 432 165 212 140
 detayli/haki side r 24 9 1 4 431 164 219 139
 detayli/haki sit l 32 10.4 1 7 215 327 101 309
@@ -129,7 +124,6 @@ detayli/haki stand l 16 10.7 1 4 417 322 170 309
 detayli/haki stand r 16 10.7 1 4 417 323 247 310
 detayli/haki stretch l 38 21 0 6 426 324 184 309
 detayli/haki stretch r 38 21 0 6 428 325 243 310
-detayli/haki sup r 22 18 0 5 363 330 202 309
 detayli/haki swat l 32 25 0 8 212 327 99 309
 detayli/haki swat r 32 25 0 8 213 328 112 310
 detayli/haki treat l 14 17 1 5 221 317 111 302
@@ -183,8 +177,6 @@ detayli/kazak paw l 30 20 0 7 228 333 118 316
 detayli/kazak paw r 30 20 0 7 226 333 109 316
 detayli/kazak rub l 32 18 0 7 269 333 157 317
 detayli/kazak rub r 32 18 0 7 269 334 111 318
-detayli/kazak sbak r 22 11 0 5 336 252 176 231
-detayli/kazak sicak r 24 6 1 5 336 241 176 220
 detayli/kazak side l 24 9 1 4 432 165 212 140
 detayli/kazak side r 24 9 1 4 431 164 219 139
 detayli/kazak sit l 32 10.4 1 7 215 327 101 309
@@ -203,7 +195,6 @@ detayli/kazak stand l 16 10.7 1 4 417 322 170 309
 detayli/kazak stand r 16 10.7 1 4 417 323 247 310
 detayli/kazak stretch l 38 21 0 6 426 324 184 309
 detayli/kazak stretch r 38 21 0 6 428 325 243 310
-detayli/kazak sup r 22 18 0 5 363 330 202 309
 detayli/kazak swat l 32 25 0 8 212 327 99 309
 detayli/kazak swat r 32 25 0 8 213 328 112 310
 detayli/kazak treat l 14 17 1 5 221 317 111 302
@@ -257,8 +248,6 @@ detayli/orgu paw l 30 20 0 7 228 333 118 316
 detayli/orgu paw r 30 20 0 7 226 333 109 316
 detayli/orgu rub l 32 18 0 7 269 333 157 317
 detayli/orgu rub r 32 18 0 7 269 334 111 318
-detayli/orgu sbak r 22 11 0 5 336 252 176 231
-detayli/orgu sicak r 24 6 1 5 336 241 176 220
 detayli/orgu side l 24 9 1 4 432 165 212 140
 detayli/orgu side r 24 9 1 4 431 164 219 139
 detayli/orgu sit l 32 10.4 1 7 215 327 101 309
@@ -277,7 +266,6 @@ detayli/orgu stand l 16 10.7 1 4 417 322 170 309
 detayli/orgu stand r 16 10.7 1 4 417 323 247 310
 detayli/orgu stretch l 38 21 0 6 426 324 184 309
 detayli/orgu stretch r 38 21 0 6 428 325 243 310
-detayli/orgu sup r 22 18 0 5 363 330 202 309
 detayli/orgu swat l 32 25 0 8 212 327 99 309
 detayli/orgu swat r 32 25 0 8 213 328 112 310
 detayli/orgu treat l 14 17 1 5 221 317 111 302
@@ -331,8 +319,6 @@ detayli/sade paw l 30 20 0 7 228 333 118 316
 detayli/sade paw r 30 20 0 7 226 333 109 316
 detayli/sade rub l 32 18 0 7 269 333 157 317
 detayli/sade rub r 32 18 0 7 269 334 111 318
-detayli/sade sbak r 22 11 0 5 336 252 176 231
-detayli/sade sicak r 24 6 1 5 336 241 176 220
 detayli/sade side l 24 9 1 4 432 165 212 140
 detayli/sade side r 24 9 1 4 431 164 219 139
 detayli/sade sit l 32 10.4 1 7 215 327 101 309
@@ -351,7 +337,6 @@ detayli/sade stand l 16 10.7 1 4 417 322 170 309
 detayli/sade stand r 16 10.7 1 4 417 323 247 310
 detayli/sade stretch l 38 21 0 6 426 324 184 309
 detayli/sade stretch r 38 21 0 6 428 325 243 310
-detayli/sade sup r 22 18 0 5 363 330 202 309
 detayli/sade swat l 32 25 0 8 212 327 99 309
 detayli/sade swat r 32 25 0 8 213 328 112 310
 detayli/sade treat l 14 17 1 5 221 317 111 302
@@ -405,8 +390,6 @@ gercekci/cizgili paw l 30 20 0 7 203 312 114 303
 gercekci/cizgili paw r 30 20 0 7 203 312 89 303
 gercekci/cizgili rub l 32 18 0 7 245 314 156 305
 gercekci/cizgili rub r 32 18 0 7 245 314 89 305
-gercekci/cizgili sbak r 28 14 0 5 282 241 147 231
-gercekci/cizgili sicak r 32 8 1 6 274 231 147 221
 gercekci/cizgili side l 32 12 1 5 341 173 140 141
 gercekci/cizgili side r 32 12 1 5 341 173 201 141
 gercekci/cizgili sit l 48 15.5 1 9 187 305 97 296
@@ -425,7 +408,6 @@ gercekci/cizgili stand l 24 16 1 5 426 304 179 297
 gercekci/cizgili stand r 24 16 1 5 426 304 247 297
 gercekci/cizgili stretch l 38 21 0 6 421 308 179 297
 gercekci/cizgili stretch r 38 21 0 6 421 308 242 297
-gercekci/cizgili sup r 22 18 0 5 335 307 197 295
 gercekci/cizgili swat l 32 25 0 8 191 305 99 296
 gercekci/cizgili swat r 32 25 0 8 191 305 92 296
 gercekci/cizgili treat l 20 24 1 6 195 299 106 290
@@ -479,8 +461,6 @@ gercekci/haki paw l 30 20 0 7 203 312 114 303
 gercekci/haki paw r 30 20 0 7 203 312 89 303
 gercekci/haki rub l 32 18 0 7 245 314 156 305
 gercekci/haki rub r 32 18 0 7 245 314 89 305
-gercekci/haki sbak r 28 14 0 5 282 241 147 231
-gercekci/haki sicak r 32 8 1 6 274 231 147 221
 gercekci/haki side l 32 12 1 5 341 173 140 141
 gercekci/haki side r 32 12 1 5 341 173 201 141
 gercekci/haki sit l 48 15.5 1 9 187 305 97 296
@@ -499,7 +479,6 @@ gercekci/haki stand l 24 16 1 5 426 304 179 297
 gercekci/haki stand r 24 16 1 5 426 304 247 297
 gercekci/haki stretch l 38 21 0 6 421 308 179 297
 gercekci/haki stretch r 38 21 0 6 421 308 242 297
-gercekci/haki sup r 22 18 0 5 335 307 197 295
 gercekci/haki swat l 32 25 0 8 191 305 99 296
 gercekci/haki swat r 32 25 0 8 191 305 92 296
 gercekci/haki treat l 20 24 1 6 195 299 106 290
@@ -553,8 +532,6 @@ gercekci/kazak paw l 30 20 0 7 203 312 114 303
 gercekci/kazak paw r 30 20 0 7 203 312 89 303
 gercekci/kazak rub l 32 18 0 7 245 314 156 305
 gercekci/kazak rub r 32 18 0 7 245 314 89 305
-gercekci/kazak sbak r 28 14 0 5 282 241 147 231
-gercekci/kazak sicak r 32 8 1 6 274 231 147 221
 gercekci/kazak side l 32 12 1 5 341 173 140 141
 gercekci/kazak side r 32 12 1 5 341 173 201 141
 gercekci/kazak sit l 48 15.5 1 9 187 305 97 296
@@ -573,7 +550,6 @@ gercekci/kazak stand l 24 16 1 5 426 304 179 297
 gercekci/kazak stand r 24 16 1 5 426 304 247 297
 gercekci/kazak stretch l 38 21 0 6 421 308 179 297
 gercekci/kazak stretch r 38 21 0 6 421 308 242 297
-gercekci/kazak sup r 22 18 0 5 335 307 197 295
 gercekci/kazak swat l 32 25 0 8 191 305 99 296
 gercekci/kazak swat r 32 25 0 8 191 305 92 296
 gercekci/kazak treat l 20 24 1 6 195 299 106 290
@@ -627,8 +603,6 @@ gercekci/orgu paw l 30 20 0 7 203 312 114 303
 gercekci/orgu paw r 30 20 0 7 203 312 89 303
 gercekci/orgu rub l 32 18 0 7 245 314 156 305
 gercekci/orgu rub r 32 18 0 7 245 314 89 305
-gercekci/orgu sbak r 28 14 0 5 282 241 147 231
-gercekci/orgu sicak r 32 8 1 6 274 231 147 221
 gercekci/orgu side l 32 12 1 5 341 173 140 141
 gercekci/orgu side r 32 12 1 5 341 173 201 141
 gercekci/orgu sit l 48 15.5 1 9 187 305 97 296
@@ -647,7 +621,6 @@ gercekci/orgu stand l 24 16 1 5 426 304 179 297
 gercekci/orgu stand r 24 16 1 5 426 304 247 297
 gercekci/orgu stretch l 38 21 0 6 421 308 179 297
 gercekci/orgu stretch r 38 21 0 6 421 308 242 297
-gercekci/orgu sup r 22 18 0 5 335 307 197 295
 gercekci/orgu swat l 32 25 0 8 191 305 99 296
 gercekci/orgu swat r 32 25 0 8 191 305 92 296
 gercekci/orgu treat l 20 24 1 6 195 299 106 290
@@ -701,8 +674,6 @@ piksel/cizgili paw l 30 20 0 7 52 79 29 76
 piksel/cizgili paw r 30 20 0 7 52 79 23 76
 piksel/cizgili rub l 32 18 0 7 62 79 39 76
 piksel/cizgili rub r 32 18 0 7 62 79 23 76
-piksel/cizgili sbak r 28 14 0 5 71 61 37 58
-piksel/cizgili sicak r 32 8 1 6 69 58 37 55
 piksel/cizgili side l 32 12 1 4 86 39 35 36
 piksel/cizgili side r 32 12 1 4 86 38 51 35
 piksel/cizgili sit l 48 15.5 1 9 48 77 25 74
@@ -721,7 +692,6 @@ piksel/cizgili stand l 24 16 1 5 103 77 41 75
 piksel/cizgili stand r 24 16 1 5 103 77 62 75
 piksel/cizgili stretch l 38 21 0 6 103 78 42 75
 piksel/cizgili stretch r 38 21 0 6 103 78 61 75
-piksel/cizgili sup r 22 18 0 5 82 77 50 74
 piksel/cizgili swat l 32 25 0 8 48 77 25 74
 piksel/cizgili swat r 32 25 0 8 48 77 23 74
 piksel/cizgili treat l 20 24 1 6 50 76 27 73
@@ -775,8 +745,6 @@ piksel/haki paw l 30 20 0 7 52 79 29 76
 piksel/haki paw r 30 20 0 7 52 79 23 76
 piksel/haki rub l 32 18 0 7 62 79 39 76
 piksel/haki rub r 32 18 0 7 62 79 23 76
-piksel/haki sbak r 28 14 0 5 71 61 37 58
-piksel/haki sicak r 32 8 1 6 69 58 37 55
 piksel/haki side l 32 12 1 4 86 39 35 36
 piksel/haki side r 32 12 1 4 86 38 51 35
 piksel/haki sit l 48 15.5 1 9 48 77 25 74
@@ -795,7 +763,6 @@ piksel/haki stand l 24 16 1 5 103 77 41 75
 piksel/haki stand r 24 16 1 5 103 77 62 75
 piksel/haki stretch l 38 21 0 6 103 78 42 75
 piksel/haki stretch r 38 21 0 6 103 78 61 75
-piksel/haki sup r 22 18 0 5 82 77 50 74
 piksel/haki swat l 32 25 0 8 48 77 25 74
 piksel/haki swat r 32 25 0 8 48 77 23 74
 piksel/haki treat l 20 24 1 6 50 76 27 73
@@ -849,8 +816,6 @@ piksel/kazak paw l 30 20 0 7 52 79 29 76
 piksel/kazak paw r 30 20 0 7 52 79 23 76
 piksel/kazak rub l 32 18 0 7 62 79 39 76
 piksel/kazak rub r 32 18 0 7 62 79 23 76
-piksel/kazak sbak r 28 14 0 5 71 61 37 58
-piksel/kazak sicak r 32 8 1 6 69 58 37 55
 piksel/kazak side l 32 12 1 4 86 39 35 36
 piksel/kazak side r 32 12 1 4 86 38 51 35
 piksel/kazak sit l 48 15.5 1 9 48 77 25 74
@@ -869,7 +834,6 @@ piksel/kazak stand l 24 16 1 5 103 77 41 75
 piksel/kazak stand r 24 16 1 5 103 77 62 75
 piksel/kazak stretch l 38 21 0 6 103 78 42 75
 piksel/kazak stretch r 38 21 0 6 103 78 61 75
-piksel/kazak sup r 22 18 0 5 82 77 50 74
 piksel/kazak swat l 32 25 0 8 48 77 25 74
 piksel/kazak swat r 32 25 0 8 48 77 23 74
 piksel/kazak treat l 20 24 1 6 50 76 27 73
@@ -923,8 +887,6 @@ piksel/orgu paw l 30 20 0 7 52 79 29 76
 piksel/orgu paw r 30 20 0 7 52 79 23 76
 piksel/orgu rub l 32 18 0 7 62 79 39 76
 piksel/orgu rub r 32 18 0 7 62 79 23 76
-piksel/orgu sbak r 28 14 0 5 71 61 37 58
-piksel/orgu sicak r 32 8 1 6 69 58 37 55
 piksel/orgu side l 32 12 1 4 86 39 35 36
 piksel/orgu side r 32 12 1 4 86 38 51 35
 piksel/orgu sit l 48 15.5 1 9 48 77 25 74
@@ -943,7 +905,6 @@ piksel/orgu stand l 24 16 1 5 103 77 41 75
 piksel/orgu stand r 24 16 1 5 103 77 62 75
 piksel/orgu stretch l 38 21 0 6 103 78 42 75
 piksel/orgu stretch r 38 21 0 6 103 78 61 75
-piksel/orgu sup r 22 18 0 5 82 77 50 74
 piksel/orgu swat l 32 25 0 8 48 77 25 74
 piksel/orgu swat r 32 25 0 8 48 77 23 74
 piksel/orgu treat l 20 24 1 6 50 76 27 73
@@ -997,8 +958,6 @@ pixelart/cizgili paw l 30 20 0 7 62 94 35 91
 pixelart/cizgili paw r 30 20 0 7 62 94 27 91
 pixelart/cizgili rub l 32 18 0 7 74 95 47 92
 pixelart/cizgili rub r 32 18 0 7 74 95 27 92
-pixelart/cizgili sbak r 28 14 0 5 85 73 44 70
-pixelart/cizgili sicak r 32 8 1 6 83 69 44 66
 pixelart/cizgili side l 32 12 1 4 103 47 42 43
 pixelart/cizgili side r 32 12 1 4 103 46 61 42
 pixelart/cizgili sit l 48 15.5 1 9 57 92 30 89
@@ -1017,7 +976,6 @@ pixelart/cizgili stand l 24 16 1 5 123 91 49 89
 pixelart/cizgili stand r 24 16 1 5 123 91 74 89
 pixelart/cizgili stretch l 38 21 0 6 124 93 51 89
 pixelart/cizgili stretch r 38 21 0 6 124 93 73 89
-pixelart/cizgili sup r 22 18 0 5 98 93 59 89
 pixelart/cizgili swat l 32 25 0 8 58 92 30 89
 pixelart/cizgili swat r 32 25 0 8 58 92 28 89
 pixelart/cizgili treat l 20 24 1 6 59 90 32 87
@@ -1071,8 +1029,6 @@ pixelart/haki paw l 30 20 0 7 62 94 35 91
 pixelart/haki paw r 30 20 0 7 62 94 27 91
 pixelart/haki rub l 32 18 0 7 74 95 47 92
 pixelart/haki rub r 32 18 0 7 74 95 27 92
-pixelart/haki sbak r 28 14 0 5 85 73 44 70
-pixelart/haki sicak r 32 8 1 6 83 69 44 66
 pixelart/haki side l 32 12 1 4 103 47 42 43
 pixelart/haki side r 32 12 1 4 103 46 61 42
 pixelart/haki sit l 48 15.5 1 9 57 92 30 89
@@ -1091,7 +1047,6 @@ pixelart/haki stand l 24 16 1 5 123 91 49 89
 pixelart/haki stand r 24 16 1 5 123 91 74 89
 pixelart/haki stretch l 38 21 0 6 124 93 51 89
 pixelart/haki stretch r 38 21 0 6 124 93 73 89
-pixelart/haki sup r 22 18 0 5 98 93 59 89
 pixelart/haki swat l 32 25 0 8 58 92 30 89
 pixelart/haki swat r 32 25 0 8 58 92 28 89
 pixelart/haki treat l 20 24 1 6 59 90 32 87
@@ -1145,8 +1100,6 @@ pixelart/kazak paw l 30 20 0 7 62 94 35 91
 pixelart/kazak paw r 30 20 0 7 62 94 27 91
 pixelart/kazak rub l 32 18 0 7 74 95 47 92
 pixelart/kazak rub r 32 18 0 7 74 95 27 92
-pixelart/kazak sbak r 28 14 0 5 85 73 44 70
-pixelart/kazak sicak r 32 8 1 6 83 69 44 66
 pixelart/kazak side l 32 12 1 4 103 47 42 43
 pixelart/kazak side r 32 12 1 4 103 46 61 42
 pixelart/kazak sit l 48 15.5 1 9 57 92 30 89
@@ -1165,7 +1118,6 @@ pixelart/kazak stand l 24 16 1 5 123 91 49 89
 pixelart/kazak stand r 24 16 1 5 123 91 74 89
 pixelart/kazak stretch l 38 21 0 6 124 93 51 89
 pixelart/kazak stretch r 38 21 0 6 124 93 73 89
-pixelart/kazak sup r 22 18 0 5 98 93 59 89
 pixelart/kazak swat l 32 25 0 8 58 92 30 89
 pixelart/kazak swat r 32 25 0 8 58 92 28 89
 pixelart/kazak treat l 20 24 1 6 59 90 32 87
@@ -1219,8 +1171,6 @@ pixelart/orgu paw l 30 20 0 7 62 94 35 91
 pixelart/orgu paw r 30 20 0 7 62 94 27 91
 pixelart/orgu rub l 32 18 0 7 74 95 47 92
 pixelart/orgu rub r 32 18 0 7 74 95 27 92
-pixelart/orgu sbak r 28 14 0 5 85 73 44 70
-pixelart/orgu sicak r 32 8 1 6 83 69 44 66
 pixelart/orgu side l 32 12 1 4 103 47 42 43
 pixelart/orgu side r 32 12 1 4 103 46 61 42
 pixelart/orgu sit l 48 15.5 1 9 57 92 30 89
@@ -1239,7 +1189,6 @@ pixelart/orgu stand l 24 16 1 5 123 91 49 89
 pixelart/orgu stand r 24 16 1 5 123 91 74 89
 pixelart/orgu stretch l 38 21 0 6 124 93 51 89
 pixelart/orgu stretch r 38 21 0 6 124 93 73 89
-pixelart/orgu sup r 22 18 0 5 98 93 59 89
 pixelart/orgu swat l 32 25 0 8 58 92 30 89
 pixelart/orgu swat r 32 25 0 8 58 92 28 89
 pixelart/orgu treat l 20 24 1 6 59 90 32 87

@@ -5,7 +5,7 @@
 #   python3 ciz.py kazak 2/4                                (işin dörtte ikincisi: birkaç bilgisayara bölmek için)
 #   python3 ciz.py --detayli sade && python3 paketle.py --detayli sade
 #   python3 ciz.py --yeni kazak && python3 paketle.py --yeni kazak     (yalnız sonradan eklenen hareketler)
-#   python3 ciz.py --yalniz=sup,sicak,sbak,sbos kazak && python3 paketle.py --yalniz=sup,sicak,sbak,sbos kazak   (yalnız bunlar)
+#   python3 ciz.py --yalniz=window,kup,kuyku,kbak kazak && python3 paketle.py --yalniz=window,kup,kuyku,kbak kazak   (yalnız bunlar)
 import subprocess,os,sys
 from anims import *
 def ciz(kiyafet,satirlar,ayar,pixelart=False,detayli=False):
@@ -19,9 +19,9 @@ def kareler(k,detayli=False,yeni=None):   # yeni: yalnız bu hareketler
     for a,(n,f,l) in sec(WINDOW).items():   # 2: pencere, daha yüksek tuvale
         yield from ((2,f"{a} {i} {n} 1 {ham}/{a}_r_{i:02d}") for i in range(n))
         if a=='wup': yield from ((2,f"wupk {i} {n} 1 {ham}/wupk_r_{i:02d}") for i in range(n))   # tüneksiz kedi: tünek yavaşça belirsin diye
-    for a,(n,f,l) in sec(SICAK).items():
-        yield from ((1,f"{a} {i} {n} 1 {ham}/{a}_r_{i:02d}") for i in range(n))
-        if a=='sup': yield from ((1,f"supk {i} {n} 1 {ham}/supk_r_{i:02d}") for i in range(n))   # cihazsız kedi: cihaz yavaşça belirsin diye
+    for a,(n,f,l) in sec(SICAK).items():   # kalorifer yatağı: pencereyle aynı tuval
+        yield from ((2,f"{a} {i} {n} 1 {ham}/{a}_r_{i:02d}") for i in range(n))
+        if a=='kup': yield from ((2,f"kupk {i} {n} 1 {ham}/kupk_r_{i:02d}") for i in range(n))   # yataksız kedi: yatak yavaşça belirsin diye
     for a,(n,f,l) in sec(HOUSE).items(): yield from ((0,f"{a} {i} {n} 1 {ham}/{a}_r_{i:02d}") for i in range(n))
 if __name__=='__main__':
     arg=[a for a in sys.argv[1:] if not a.startswith('--')]; detayli='--detayli' in sys.argv; yeni=secim(sys.argv)

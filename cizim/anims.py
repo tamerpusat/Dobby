@@ -6,11 +6,11 @@ CAT = dict(walk=(28,31.5,1), stand=(24,16,1), turn=(10,24,0), sitdown=(13,26,0),
 # pencere tüneği: arkası dönük dışarıyı izler. Yalnız bir yöne (sağa) çizilir; window boş tünektir, ötekiler onun üstüne konur
 WINDOW = dict(window=(1,1,0), wup=(30,24,0), wsit=(32,8,1), wlook=(25,16,0), wback=(36,16,0))
 TUNEK_EK = 120   # pencere kareleri bu kadar (240 piksellik birimde) daha yüksek çizilir: kalorifer ve ona asılı yatak
-# sıcak cihaz (videosunda ses arayüzünün üstündeydi): sup üstüne çıkar (tersine oynayınca iner), sicak uyuklar, sbak sana bakar. sbos yalnız cihaz (pixel paleti)
-SICAK = dict(sbos=(1,1,0), sup=(22,18,0), sicak=(32,8,1), sbak=(28,14,0))
+# sıcak yer, kaloriferin yatağı (pencereyle aynı tuvale): kup yatağa sıçrayıp yan yatar (tersine oynayınca iner), kuyku uyur, kbak başını kaldırıp bakar
+SICAK = dict(kup=(36,22,0), kuyku=(32,8,1), kbak=(28,14,0))
 # "Daha gerçekçi" görünüm: kareleri büyük olduğundan, yavaş bekleme döngüleri daha az kareyle çizilir (süreleri aynı kalır)
 DETAYLI = dict(stand=(16,10.7,1), sit=(32,10.4,1), treat=(14,17,1), loaf=(24,9.6,1), sleep=(20,8.7,1), drape=(24,9.6,1), held=(14,14,1), side=(24,9,1),
-               wsit=(24,6,1), wlook=(19,16,0), sicak=(24,6,1), sbak=(22,11,0), hpeek=(30,12,1), hchin=(20,8.7,1), harm=(18,9,1), hside=(22,8.5,1))
+               wsit=(24,6,1), wlook=(19,16,0), kuyku=(24,6,1), kbak=(22,11,0), hpeek=(30,12,1), hchin=(20,8.7,1), harm=(18,9,1), hside=(22,8.5,1))
 YENI = ('sniff','groom','rub','paw','slowblink','flop','side') + tuple(WINDOW) + tuple(SICAK)   # sonradan eklenenler: mevcut karelere dokunmadan bunlar çizilebilir
 def secim(argv):   # --yeni: sonradan eklenenler; --yalniz=a,b: yalnız bunlar; hiçbiri: None (hepsi)
     for a in argv:

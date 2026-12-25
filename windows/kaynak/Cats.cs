@@ -33,7 +33,7 @@ namespace Dobby
     /// <summary>The folder with the person's own cats, and the program that draws them on this computer.</summary>
     public static class Cats
     {
-        public const int AllFrames = 1092;
+        public const int AllFrames = 1102;
         public static string Root { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Dobby", "Kediler"); } }
         public static List<Cat> All() { try { return Directory.Exists(Root) ? Directory.GetDirectories(Root).Where(d => File.Exists(Path.Combine(d, "kareler.txt"))).OrderBy(d => d, StringComparer.Ordinal).Select(d => Cat.Read(Path.GetFileName(d))).Where(c => c != null).ToList() : new List<Cat>(); } catch (IOException) { return new List<Cat>(); } }
         public static void Delete(string id) { if (string.IsNullOrEmpty(id) || id.IndexOfAny(new[] { '/', '\\', '.' }) >= 0) return; Remove(Path.Combine(Root, id)); }

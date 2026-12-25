@@ -2,7 +2,7 @@
 #ifndef BEYIN_H
 #define BEYIN_H
 #include <stdbool.h>
-typedef enum { AYAKTA, OTURUYOR, YATIYOR, UYUYOR, EVDE, PENCEREDE, YANDA, SICAKTA } Durus;   // PENCEREDE: tünekte dışarıyı seyrediyor; YANDA: yan yatmış uyuyor; SICAKTA: sıcak cihazın üstünde
+typedef enum { AYAKTA, OTURUYOR, YATIYOR, UYUYOR, EVDE, PENCEREDE, YANDA, SICAKTA } Durus;   // PENCEREDE: tünekte dışarıyı seyrediyor; YANDA: yan yatmış uyuyor; SICAKTA: kaloriferin yatağında uyuyor
 typedef struct { const char *klip; bool ters; int tekrar; Durus sonra; bool yuru; double hedef; char bitince; bool fareye, zipla, yerinde; } Adim;   // bitince: 'C' evden çıktı, 'D' döndü, 'Z' atladı; fareye: imlece dönerek başlar; yerinde: olduğu yerde zıplar
 typedef struct {
   int (*kare)(const char *klip); double (*hiz)(const char *klip); bool (*hazir)(const char *klip, int yon); int (*saat)(void);   // dışarıdan verilir
@@ -24,8 +24,8 @@ void beyin_yenile(Beyin *b);    // görünüm değişti: artık çizemeyeceği b
 void beyin_sessiz(Beyin *b, bool acik);   // rahatsız etme: evine gidip uyur, avlanmaz, haber vermez
 enum { HABER_GECTI = 1, HABER_KALDI, HABER_BITTI };
 void beyin_haber(Beyin *b, int ne);   // testler geçti (zıplayıp sevinir), kaldı (pati atar) ya da iş bitti (patisini uzatır)
-void beyin_sicak(Beyin *b);     // sıcak cihaza çıkar, üstündeyse iner
+void beyin_sicak(Beyin *b);     // ısınmaya kalorifer yatağına çıkar, oradaysa iner
 bool beyin_evde(const Beyin *b); bool ev_klibi(const char *klip);
 bool beyin_pencerede(const Beyin *b); bool beyin_uyuyor(const Beyin *b); bool pencere_klibi(const char *klip);   // pencere klipleri boş "window" resminin üstüne çizilir
-bool sicak_klibi(const char *klip);   // sıcak cihaz klipleri (sup, sicak, sbak): aralarında yumuşak geçiş yapılmaz, yalnız sağa bakar
+bool sicak_klibi(const char *klip);   // kalorifer yatağı klipleri (kup, kuyku, kbak): aralarında yumuşak geçiş yapılmaz, yalnız sağa bakar
 #endif

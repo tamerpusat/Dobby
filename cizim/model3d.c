@@ -9,7 +9,7 @@ enum { T_DERI, T_GIYSI, T_EV, T_PENCERE, T_ODUL };
 
 DISA void m3_baslat(void) { kedioku(NULL); TILT = .115f; WIDE = 0; kamera(0); }
 
-static void ortam(int kiyafet) { HOUSE = 0; CATON = 1; PENCERE = 0; CIHAZ = 0; OX = OY = OZ = 0; OUT = kiyafet; }
+static void ortam(int kiyafet) { HOUSE = 0; CATON = 1; PENCERE = 0; OX = OY = OZ = 0; OUT = kiyafet; }
 // Bir hareketin bir karesi. Dönen değer: 1 ev sahnesinde, 2 pencere tüneğinde
 DISA int m3_poz(const char *an, int fr, int cnt, int kiyafet) { ortam(kiyafet); Pose P = pose(an, fr, cnt); rig(P, 0); return (HOUSE ? 1 : 0) + (PENCERE ? 2 : 0); }
 // Bağlama pozu: dümdüz bakar, bacaklar ayrık, kuyruk geriye uzanmış, ağız hafif açık (dişler ve dil de modele girsin diye)

@@ -20,8 +20,8 @@ namespace Dobby
     {
         const int Keep = 9;
         public static readonly HashSet<string> HouseClips = new HashSet<string> { "house", "hin", "hpeek", "hchin", "harm", "hside", "hcene", "hyan", "hdon" };
-        public static readonly HashSet<string> PerchClips = new HashSet<string> { "wup", "wsit", "wlook", "wback", "sup", "sicak", "sbak" };   // at the window and on the warm device: these follow each other directly
-        static readonly HashSet<string> OnPerch = new HashSet<string> { "wsit", "wlook", "wback" };   // these hold only what differs from the empty perch, "window"
+        public static readonly HashSet<string> PerchClips = new HashSet<string> { "wup", "wsit", "wlook", "wback", "kup", "kuyku", "kbak" };   // at the window and in the bed on the radiator: these follow each other directly
+        static readonly HashSet<string> OnPerch = new HashSet<string> { "wsit", "wlook", "wback", "kuyku", "kbak" };   // these hold only what differs from the empty perch, "window"
         readonly Dictionary<string, ClipMeta> meta = new Dictionary<string, ClipMeta>(); readonly Dictionary<string, Clip> loaded = new Dictionary<string, Clip>();
         readonly List<string> wanted = new List<string>(); readonly AutoResetEvent work = new AutoResetEvent(false); readonly object gate = new object(); long clock; bool closing;
         public string Style { get; private set; } public double Scale { get; private set; }
