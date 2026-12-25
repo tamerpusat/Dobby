@@ -170,6 +170,8 @@ detayli/kazak hpeek r 30 12 1 5 301 250 266 223
 detayli/kazak hside r 22 8.5 1 5 273 216 264 189
 detayli/kazak hyan r 22 22 0 5 301 250 266 223
 detayli/kazak kbak r 22 11 0 5 424 329 222 422
+detayli/kazak knead l 30 10 0 7 245 325 134 307
+detayli/kazak knead r 30 10 0 7 243 327 110 309
 detayli/kazak kup r 36 22 0 7 460 469 248 446
 detayli/kazak kuyku r 24 6 1 5 423 329 221 422
 detayli/kazak land l 10 23 0 3 412 321 170 307
@@ -215,6 +217,7 @@ detayli/kazak watch l 17 1 0 5 225 324 115 310
 detayli/kazak watch r 17 1 0 5 223 324 109 310
 detayli/kazak wback r 36 16 0 6 355 349 148 442
 detayli/kazak window r 1 1 0 1 438 434 226 442
+detayli/kazak wkus r 36 7.5 0 6 345 345 157 438
 detayli/kazak wlook r 19 16 0 5 355 346 148 439
 detayli/kazak wsit r 24 6 1 5 361 344 154 437
 detayli/kazak wup r 30 24 0 6 460 469 248 446
@@ -540,6 +543,8 @@ gercekci/kazak hpeek r 44 17.6 1 7 301 250 266 223
 gercekci/kazak hside r 34 13.2 1 6 259 216 265 189
 gercekci/kazak hyan r 22 22 0 5 301 250 266 223
 gercekci/kazak kbak r 28 14 0 5 423 329 221 422
+gercekci/kazak knead l 42 14 0 8 219 309 130 295
+gercekci/kazak knead r 42 14 0 8 219 309 89 295
 gercekci/kazak kup r 36 22 0 7 454 465 242 442
 gercekci/kazak kuyku r 32 8 1 6 421 329 219 422
 gercekci/kazak land l 10 23 0 3 421 304 179 295
@@ -585,6 +590,7 @@ gercekci/kazak watch l 17 1 0 6 200 306 111 297
 gercekci/kazak watch r 17 1 0 6 200 306 89 297
 gercekci/kazak wback r 36 16 0 7 355 396 148 441
 gercekci/kazak window r 1 1 0 1 438 434 226 442
+gercekci/kazak wkus r 48 10 0 8 375 391 169 436
 gercekci/kazak wlook r 25 16 0 6 354 396 148 441
 gercekci/kazak wsit r 32 8 1 6 355 396 149 441
 gercekci/kazak wup r 30 24 0 6 454 465 242 442
@@ -836,6 +842,8 @@ piksel/kazak hpeek r 44 17.6 1 7 74 62 66 55
 piksel/kazak hside r 34 13.2 1 5 69 50 62 44
 piksel/kazak hyan r 22 22 0 5 74 62 66 55
 piksel/kazak kbak r 28 14 0 5 103 86 55 110
+piksel/kazak knead l 42 14 0 8 56 78 33 74
+piksel/kazak knead r 42 14 0 8 56 78 23 74
 piksel/kazak kup r 36 22 0 7 114 117 61 111
 piksel/kazak kuyku r 32 8 1 6 101 86 53 110
 piksel/kazak land l 10 23 0 3 102 77 41 74
@@ -881,6 +889,7 @@ piksel/kazak watch l 17 1 0 6 51 78 28 75
 piksel/kazak watch r 17 1 0 6 51 78 23 75
 piksel/kazak wback r 36 16 0 7 92 101 42 110
 piksel/kazak window r 1 1 0 1 110 109 57 111
+piksel/kazak wkus r 48 10 0 8 86 101 42 110
 piksel/kazak wlook r 25 16 0 6 91 101 42 110
 piksel/kazak wsit r 32 8 1 6 90 101 41 110
 piksel/kazak wup r 30 24 0 6 114 117 61 111
@@ -1132,6 +1141,8 @@ pixelart/kazak hpeek r 44 17.6 1 6 90 73 80 66
 pixelart/kazak hside r 34 13.2 1 6 66 52 67 51
 pixelart/kazak hyan r 22 22 0 5 90 73 80 66
 pixelart/kazak kbak r 28 14 0 5 100 89 52 124
+pixelart/kazak knead l 42 14 0 8 66 93 39 89
+pixelart/kazak knead r 42 14 0 8 66 93 27 89
 pixelart/kazak kup r 36 22 0 6 139 139 73 133
 pixelart/kazak kuyku r 32 8 1 6 100 84 52 119
 pixelart/kazak land l 10 23 0 3 122 92 49 89
@@ -1177,6 +1188,7 @@ pixelart/kazak watch l 17 1 0 6 61 92 34 89
 pixelart/kazak watch r 17 1 0 6 61 92 27 89
 pixelart/kazak wback r 36 16 0 6 108 97 46 132
 pixelart/kazak window r 1 1 0 1 134 131 68 133
+pixelart/kazak wkus r 48 10 0 7 101 101 51 129
 pixelart/kazak wlook r 25 16 0 5 110 97 48 132
 pixelart/kazak wsit r 32 8 1 6 103 90 47 125
 pixelart/kazak wup r 30 24 0 6 139 139 73 133
