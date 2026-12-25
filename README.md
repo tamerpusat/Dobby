@@ -45,7 +45,7 @@ Sağ tık menüsünden seçebileceklerin:
 - **Özel gün:** vereceğin tarihte annemin ördüğünü giyer.
 - **Sesler:** kendi ses kayıtlarını (mırlama, miyavlama) "Sesler klasörünü aç" dediğin yere koyarsan sevince, ödül verince ve haber verirken onlar çalar. Kayıtlar bilgisayarından çıkmaz.
 
-"Daha gerçekçi" görünümün kareleri büyük olduğu için ayrı gelir: ilk seçtiğinde bir kez iner (yaklaşık 145 MB).
+"Daha gerçekçi" görünümün kareleri büyük olduğu için ayrı gelir: ilk seçtiğinde bir kez iner (yaklaşık 147 MB).
 
 ## Haber versin
 
