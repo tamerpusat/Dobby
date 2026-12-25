@@ -27,7 +27,7 @@
   button[aria-pressed="true"] { background: var(--secili); color: var(--secili-yazi); }
   .sag { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
   .isiklar { display: flex; gap: 6px; }
-  button.ic { pointer-events: auto; padding: 7px 12px; font-size: 13px; }
+  button.ic { pointer-events: auto; padding: 7px 12px; font-size: 13px; white-space: nowrap; }
   #kur-ipucu { margin: 0; max-width: 220px; text-align: right; font-size: 13px; color: var(--yazi); background: var(--dugme); border-radius: 12px; padding: 8px 10px; box-shadow: 0 1px 4px #0002; }
   #yukleniyor { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; color: var(--soluk); pointer-events: none; }
   #cubuk { width: min(240px, 60vw); height: 6px; margin: 10px auto 0; border-radius: 3px; background: #0001; overflow: hidden; }
@@ -38,7 +38,7 @@
 </head>
 <body>
 <header>
-  <div><h1 data-yazi="baslik">Dobby'nin Odası</h1><p class="alt" data-yazi="ipucu">Dokun: sev · Yere dokun: top at</p></div>
+  <div><h1 data-yazi="baslik">Dobby'nin Odası</h1><p class="alt" data-yazi="ipucu">Dokun: sev · Yere dokun: top at · Örtüyü sürükle</p></div>
   <div class="sag">
   <select id="kiyafet" aria-label="Kıyafet">
     <option value="dobby_kazak" data-yazi="kazak">Renkli kazak</option>

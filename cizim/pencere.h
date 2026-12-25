@@ -7,13 +7,31 @@
 #define TH .450f      // yatak yerden bu kadar yukarıda, kaloriferde asılı (1 birim = 40 cm)
 #define KUST (TH + .440f)   // kaloriferin düz üstü: yatakta oturan Dobby'nin ön patileri buraya gelir
 #define KAL_X -.040f  // pencerenin ortası
+#ifdef WEB_ODA   // web odasında pencere büyük ve yukarıda, kalorifer iri; masaüstünün tuvali dar, orada eski ölçüler
+#define KAL_EN 1.060f // kaloriferin yarı eni
+#define KAL_ALT .050f // panelin altı
+#define KAL_DILIM 15  // dilim sayısı eksi bir
+#define PEN_OLCU 1.15f
+#define PEN_YUK .120f
+#else
 #define KAL_EN .910f  // kaloriferin yarı eni: yataktan geniş, iki yandan görünür
+#define KAL_ALT .100f
+#define KAL_DILIM 13
+#endif
 // yatağın yan tahtaları: ortası, dönüşü (başının yanı geniş olsun diye soldaki dışarıda ve daha düz)
 #define SOL_X -.775f
 #define SOL_A .36f
 #define SAG_X .615f
 #define SAG_A .52f
-#define KAL_ADIM ((2 * KAL_EN - .11f) / 13)   // dilimlerin arası
+#define KAL_ADIM ((2 * KAL_EN - .11f) / KAL_DILIM)   // dilimlerin arası
+// pencerenin kendi koordinatı (yatağınki gibi TH'siz). Web odasında denizliğin altına göre büyür ve yukarı kayar
+static v3 pencereKoord(v3 p) {
+#ifdef WEB_ODA
+  return V((p.x - KAL_X) / PEN_OLCU + KAL_X, (p.y - TH - .468f - PEN_YUK) / PEN_OLCU + .468f, p.z);
+#else
+  return V(p.x, p.y - TH, p.z);
+#endif
+}
 
 static float kutu(v3 p, float cx, float cy, float cz, float hx, float hy, float hz, float r) {   // köşeleri yuvarlak kutu
   float qx = fabsf(p.x - cx) - hx + r, qy = fabsf(p.y - cy) - hy + r, qz = fabsf(p.z - cz) - hz + r;
@@ -51,9 +69,9 @@ static float demirler(v3 p) {   // dışarıdaki ferforje: altta göbek yapan ç
   return maxf(d, kutu(p, -.040f, .895f, zb, .565f, .345f, .05f, 0));
 }
 static float kalorifer(v3 p) {   // yere göre: panel gövde, yuvarlak dilimler, düz üst kapak, iki boru, vana
-  const float alt = .10f, zd = -.493f, r = .043f, y = (KUST - .035f + alt) * .5f, h = (KUST - .035f - alt) * .5f; float t;
+  const float alt = KAL_ALT, zd = -.493f, r = .043f, y = (KUST - .035f + alt) * .5f, h = (KUST - .035f - alt) * .5f; float t;
   float d = kutu(p, KAL_X, y, (-.657f + zd) * .5f, KAL_EN, h, (zd + .657f) * .5f, .020f);
-  float u = p.x - (KAL_X - KAL_EN + .055f), i = minf(maxf(floorf(u / KAL_ADIM + .5f), 0), 13);
+  float u = p.x - (KAL_X - KAL_EN + .055f), i = minf(maxf(floorf(u / KAL_ADIM + .5f), 0), KAL_DILIM);
   d = minf(d, kutu(V(u - i * KAL_ADIM, p.y, p.z), 0, y, zd, r, h - .006f, r, r * .9f));
   d = minf(d, kutu(p, KAL_X, KUST - .0175f, (-.657f - .450f) * .5f, KAL_EN + .012f, .0175f, (.657f - .450f) * .5f, .008f));
   for (int s = -1; s < 2; s += 2) d = minf(d, seg(p, V(KAL_X + s * (KAL_EN - .12f), 0, -.555f), V(KAL_X + s * (KAL_EN - .12f), alt + .03f, -.555f), .022f, .022f, &t));
@@ -105,13 +123,14 @@ static float pencered(v3 p, int *m, int fine) {
   if (minf(sol, sag) < d) { d = minf(sol, sag); *m = PTAHTA; }
   // pencere: kasa, denizlik, stor, demirler, manzara
   if (p.z < -.42f) {
-    float kasa = maxf(kutu(q, -.040f, .895f, -.610f, .665f, .425f, .040f, .014f), -kutu(q, -.040f, .895f, -.610f, .565f, .345f, .100f, .006f));
-    float ic = maxf(kutu(q, -.040f, .895f, -.625f, .590f, .370f, .016f, .006f), -kutu(q, -.040f, .895f, -.625f, .540f, .322f, .060f, .004f));   // içteki ince kanat
-    float denizlik = kutu(q, -.040f, .493f, -.575f, .700f, .026f, .068f, .012f); kasa = minf(minf(kasa, ic), denizlik); if (kasa < d) { d = kasa; *m = PCERCEVE; }
-    float stor = kutu(q, -.040f, 1.172f, -.628f, .545f, .072f, .012f, .006f); if (stor < .02f) stor -= .0042f * fabsf(sinf(q.y * PI / .026f)) - .0028f; stor = minf(stor, seg(q, V(-.575f, 1.098f, -.626f), V(.495f, 1.098f, -.626f), .012f, .012f, &h)); if (stor < d) { d = stor; *m = PPERDE; }
-    float dm = demirler(q); if (dm < d) { d = dm; *m = PDEMIR; }
-    if (KUS) { int kp; float k = maxf(kusd(q, &kp), maxf(fabsf(q.x + .040f) - .560f, fabsf(q.y - .895f) - .340f)); if (k < d) { d = k; *m = PKUS; } }   /* yalnız camın içinde görünür */
-    float manz = kutu(q, -.040f, .895f, -.675f, .575f, .355f, .008f, 0); if (manz < d) { d = manz; *m = PMANZARA; }
+    const v3 w = pencereKoord(p);
+    float kasa = maxf(kutu(w, -.040f, .895f, -.610f, .665f, .425f, .040f, .014f), -kutu(w, -.040f, .895f, -.610f, .565f, .345f, .100f, .006f));
+    float ic = maxf(kutu(w, -.040f, .895f, -.625f, .590f, .370f, .016f, .006f), -kutu(w, -.040f, .895f, -.625f, .540f, .322f, .060f, .004f));   // içteki ince kanat
+    float denizlik = kutu(w, -.040f, .493f, -.575f, .700f, .026f, .068f, .012f); kasa = minf(minf(kasa, ic), denizlik); if (kasa < d) { d = kasa; *m = PCERCEVE; }
+    float stor = kutu(w, -.040f, 1.172f, -.628f, .545f, .072f, .012f, .006f); if (stor < .02f) stor -= .0042f * fabsf(sinf(w.y * PI / .026f)) - .0028f; stor = minf(stor, seg(w, V(-.575f, 1.098f, -.626f), V(.495f, 1.098f, -.626f), .012f, .012f, &h)); if (stor < d) { d = stor; *m = PPERDE; }
+    float dm = demirler(w); if (dm < d) { d = dm; *m = PDEMIR; }
+    if (KUS) { int kp; float k = maxf(kusd(w, &kp), maxf(fabsf(w.x + .040f) - .560f, fabsf(w.y - .895f) - .340f)); if (k < d) { d = k; *m = PKUS; } }   /* yalnız camın içinde görünür */
+    float manz = kutu(w, -.040f, .895f, -.675f, .575f, .355f, .008f, 0); if (manz < d) { d = manz; *m = PMANZARA; }
   } else if (!ISIKTA) d = minf(d, p.z + .50f);   // arkadaki pencere henüz hesaplanmadı: ışın onu atlayıp geçmesin
   (void)fine; return d;
 }
@@ -135,7 +154,7 @@ static v3 pencereRenk(v3 p, int m, float *spec, float *gl, float *sheen) {
   if (m == PKALORIFER) { *spec = .26f; *gl = 30; float u = (p.x - (KAL_X - KAL_EN + .055f)) / KAL_ADIM, ara = fabsf(u - floorf(u + .5f));   // dilim araları biraz koyu
     return p.y < KUST - .040f && ara > .36f && fabsf(p.x - KAL_X) < KAL_EN - .07f ? hex(0xc4bfb5) : hex(0xebe8e1); }
   if (m == PASKI) { *spec = .42f; *gl = 28; return hex(0x98928a); }
-  if (m == PKUS) { *sheen = .35f; p.y -= TH; return kusrenk(p); }
+  if (m == PKUS) { *sheen = .35f; return kusrenk(pencereKoord(p)); }
   p.y -= TH;   // yatağın ve pencerenin kendi yüksekliği
   if (m == PHALI) { *sheen = .50f; float n = noise(mul(p, 95)), n2 = noise(mul(p, 34)); return mul(mix3(hex(0xcfc4b2), hex(0xe6ddcd), ss(.3f, .7f, n2)), .88f + .24f * n); }
   if (m == PMINDER) { *sheen = .45f; return mul(mix3(hex(0x8f7b7b), hex(0xa38f8d), noise(mul(p, 30))), .90f + .20f * noise(mul(p, 210))); }
