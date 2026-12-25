@@ -31,8 +31,8 @@ function uSekil(en, boy, r, k, a) {
 export function kumKosesi() {
   const g = new THREE.Group(), EN = 0.50, BOY = 0.52, A = 0.125, plastik = std(0xe9e3d9, {roughness: 0.45}), ust = std(0x97adb3, {roughness: 0.45}), ic = std(0x6d7a80, {roughness: 0.85});
   const petek = tuval(512, 512, (x, W) => { x.fillStyle = '#8c8f93'; x.fillRect(0, 0, W, W); const r = 18; for (let s = 0; s * r * 1.5 < W + r; s++) for (let q = 0; q * r * 1.732 < W + r; q++) { const px = s * r * 1.5, py = q * r * 1.732 + (s % 2) * r * 0.866; x.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; x[i ? 'lineTo' : 'moveTo'](px + Math.cos(a) * r * 0.74, py + Math.sin(a) * r * 0.74); } x.closePath(); x.fillStyle = '#5c5f64'; x.fill(); } });
-  petek.wrapS = petek.wrapT = THREE.RepeatWrapping; petek.repeat.set(1 / 0.66, 1 / 0.68); petek.offset.set(0.5, 0.5);
-  const paspas = tabaka(yuvarlak(0.64, 0.66, 0.09), 0.005, [std(0xffffff, {map: petek, roughness: 0.95}), std(0x76797d)]); paspas.position.z = 0.14; g.add(paspas);
+  petek.wrapS = petek.wrapT = THREE.RepeatWrapping; petek.repeat.set(1 / 0.56, 1 / 0.80); petek.offset.set(0.5, 0.5);
+  const paspas = tabaka(yuvarlak(0.56, 0.80, 0.07), 0.005, [std(0xffffff, {map: petek, roughness: 0.95}), std(0x76797d)]); paspas.position.set(-0.035, 0, 0.135); g.add(paspas);   // köşeye sığar
   g.add(serpinti(110, () => [(rast() - 0.5) * 0.30, 0.012, BOY / 2 + 0.02 + rast() * rast() * 0.17], 0.004, SILIKA, 0.3));   // paspasın topladığı kumlar
   const taban = tabaka(yuvarlak(EN - 0.02, BOY - 0.02, 0.07), 0.008, plastik); taban.position.y = 0.006; g.add(taban);
   const alt = tabaka(uSekil(EN, BOY, 0.08, 0.016, A), 0.115, plastik); alt.position.y = 0.006; g.add(alt);
@@ -69,12 +69,12 @@ function kap(desen, koyu) {
 // altında boyun gibi uzanan ayak: kap yükseltilmiş
 function ayakli(kase, renk) {
   const g = new THREE.Group(), sir = std(0xf1e8d6, {roughness: 0.22, metalness: 0.04});
-  const profil = [[0, 0], [0.056, 0], [0.057, 0.008], [0.034, 0.018], [0.021, 0.040], [0.022, 0.056], [0.038, 0.070], [0.042, 0.078], [0, 0.078]].map(([r, y]) => new THREE.Vector2(r, y));
+  const profil = [[0, 0], [0.060, 0], [0.061, 0.009], [0.036, 0.020], [0.022, 0.046], [0.021, 0.084], [0.025, 0.104], [0.038, 0.116], [0.042, 0.124], [0, 0.124]].map(([r, y]) => new THREE.Vector2(r, y));
   const ayak = new THREE.Mesh(new THREE.LatheGeometry(profil, 48), sir); ayak.scale.x = 1.3; ayak.castShadow = ayak.receiveShadow = true;
-  const bilezik = new THREE.Mesh(new THREE.TorusGeometry(0.0215, 0.0035, 8, 36), std(renk, {roughness: 0.25})); bilezik.rotation.x = Math.PI / 2; bilezik.position.y = 0.045; bilezik.scale.x = 1.3;
+  const bilezik = new THREE.Mesh(new THREE.TorusGeometry(0.0215, 0.0035, 8, 36), std(renk, {roughness: 0.25})); bilezik.rotation.x = Math.PI / 2; bilezik.position.y = 0.070; bilezik.scale.x = 1.3;
   kase.position.y = KAP_AYAK; g.add(ayak, bilezik, kase); return g;
 }
-export const KAP_AYAK = 0.074;
+export const KAP_AYAK = 0.120;   // boyun gibi uzun ayak: ayakta, boynunu eğip yer
 export function mamaKabi() { const g = kap('#b5654a', '#6e3f2e'); g.add(serpinti(120, () => { const a = rast() * 7, r = Math.sqrt(rast()) * 0.036; return [Math.cos(a) * r * 1.42, 0.018 + (1 - r / 0.04) * 0.012 * rast(), Math.sin(a) * r]; }, 0.0062, [0x8a5a34, 0x9c6b40, 0x76492a, 0xa9784a], 0.8)); return ayakli(g, 0xb5654a); }
 export function suKabi() { const g = kap('#4f7ea8', '#2f4f73'), su = new THREE.Mesh(new THREE.CircleGeometry(0.047, 48), new THREE.MeshStandardMaterial({color: 0xaed3ea, roughness: 0.04, metalness: 0.2, transparent: true, opacity: 0.82})); su.rotation.x = -Math.PI / 2; su.scale.set(1.42, 1, 1); su.position.y = 0.034; g.add(su); return ayakli(g, 0x4f7ea8); }
 export function kucukHali() {   // sade, düz renk dokuma; kısa püskül
@@ -121,10 +121,10 @@ export function kediAgaci() {
   return g;
 }
 
-// ---- minder: koyu gri, kenarları kabarık; videodaki gibi ----
+// ---- minder: gri, kenarları kabarık; videodaki gibi ----
 export const MINDER_EN = 0.50, MINDER_BOY = 0.38, MINDER_IC = 0.022, MINDER_KENAR = 0.070;
 export function minderYap() {
-  const g = new THREE.Group(), kece = std(0xffffff, {map: pelusDoku('#54565d', 'rgba(255,255,255,.12)', 'rgba(0,0,0,.22)'), roughness: 1}), ic = std(0xffffff, {map: pelusDoku('#66686f', 'rgba(255,255,255,.10)', 'rgba(0,0,0,.18)'), roughness: 1});
+  const g = new THREE.Group(), kece = std(0xffffff, {map: pelusDoku('#9a9ca2', 'rgba(255,255,255,.18)', 'rgba(0,0,0,.14)'), roughness: 1}), ic = std(0xffffff, {map: pelusDoku('#aeb0b5', 'rgba(255,255,255,.16)', 'rgba(0,0,0,.11)'), roughness: 1});
   const taban = tabaka(yuvarlak(MINDER_EN - 0.04, MINDER_BOY - 0.04, 0.10), 0.016, ic); g.add(taban);
   const yol = new THREE.CatmullRomCurve3(yuvarlak(MINDER_EN - 0.06, MINDER_BOY - 0.06, 0.09).getSpacedPoints(48).slice(0, -1).map(p => new THREE.Vector3(p.x, 0, -p.y)), true);
   const kenar = new THREE.Mesh(new THREE.TubeGeometry(yol, 96, 0.036, 14, true), kece); kenar.position.y = 0.034; kenar.castShadow = kenar.receiveShadow = true; g.add(kenar);

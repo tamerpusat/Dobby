@@ -1174,7 +1174,7 @@ def obj_yaz(klasor, C, deri, goz, biyik):
 
 # ------------------------------------------------------------------ ev ve pencere (sabit dekor)
 def dekor_uret(C, cikti, hizli):
-    for ad, tur, alt, ust, h, hedef in (('pencere', T_PENCERE, (-1.14, -.04, -.70), (1.08, 2.08, .38), .0042, 46000), ('ev', T_EV, (-1.34, -.02, -.66), (1.30, 1.68, .60), .0065, 40000)):
+    for ad, tur, alt, ust, h, hedef in (('pencere', T_PENCERE, (-1.32, -.04, -.70), (1.24, 3.66, .38), .005, 56000), ('ev', T_EV, (-1.34, -.02, -.66), (1.30, 1.68, .60), .0065, 40000)):
         bilgi(f'dekor: {ad}')
         C.sahne(tur)
         V, F = poligonlastir(C, tur, alt, ust, h * (2 if hizli else 1))

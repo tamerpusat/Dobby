@@ -56,7 +56,7 @@ TestNG (ve Cucumber) koşun bitince ya da Claude Code işini bitirince Dobby ekr
 
 ## Web odası
 
-Kurulum istemeden, telefondan bile: Dobby'nin 3B odası. Sev, ödül ver, top at, pencereye, kaloriferde ısınmaya ya da evine gönder. Gündüz pencerede serçeyi de izler. Telefonda “Telefona ekle” ile ana ekrana koyarsan uygulama gibi açılır.
+Kurulum istemeden, telefondan bile: Dobby'nin 3B odası. Dört duvarında onun eşyaları var: pencere ve kalorifer yatağı, kedi ağacı, gri evi, minderi, kapalı kum kabı ve paspası, ayaklı mama ve su kapları, iplik balığı, kendi kendine giden topu. Odanın çevresinde dönebilirsin. Sev, ödül ver, top at, eşyalarına dokun; lila örtüsünü sürükleyip mindere ya da yatağa ser, uyurken üstünü ört. Gece gündüz saate göre değişir, lambayı kendin de açıp kapatabilirsin. Gündüz pencerede serçeyi izler. Telefonda “Telefona ekle” ile ana ekrana koyarsan uygulama gibi açılır.
 
 **https://tamerpusat.github.io/Dobby/**
 

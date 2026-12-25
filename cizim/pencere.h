@@ -8,11 +8,13 @@
 #define KUST (TH + .440f)   // kaloriferin düz üstü: yatakta oturan Dobby'nin ön patileri buraya gelir
 #define KAL_X -.040f  // pencerenin ortası
 #ifdef WEB_ODA   // web odasında pencere büyük ve yukarıda, kalorifer iri; masaüstünün tuvali dar, orada eski ölçüler
-#define KAL_EN 1.060f // kaloriferin yarı eni
+#define KAL_EN 1.200f // kaloriferin yarı eni
 #define KAL_ALT .050f // panelin altı
-#define KAL_DILIM 15  // dilim sayısı eksi bir
-#define PEN_OLCU 1.15f
+#define KAL_DILIM 17  // dilim sayısı eksi bir
+#define PEN_OLCU 1.65f  // pencerenin denizliği kaloriferle aynı genişlikte
 #define PEN_YUK .120f
+#define PEN_ORTA 1.060f // bu çizginin üstü (düz demirler) yukarı uzar: boylu pencere, kedi ağacının tepesinden de bakılır
+#define PEN_UZAT .670f
 #else
 #define KAL_EN .910f  // kaloriferin yarı eni: yataktan geniş, iki yandan görünür
 #define KAL_ALT .100f
@@ -24,13 +26,20 @@
 #define SAG_X .615f
 #define SAG_A .52f
 #define KAL_ADIM ((2 * KAL_EN - .11f) / KAL_DILIM)   // dilimlerin arası
-// pencerenin kendi koordinatı (yatağınki gibi TH'siz). Web odasında denizliğin altına göre büyür ve yukarı kayar
-static v3 pencereKoord(v3 p) {
+// pencerenin kendi koordinatı (yatağınki gibi TH'siz). Web odasında denizliğin altına göre büyür, yukarı kayar ve üstü uzar
+static v3 manzaraKoord(v3 p) {   // dışarısı uzamaz: üstte gökyüzü kalır
 #ifdef WEB_ODA
   return V((p.x - KAL_X) / PEN_OLCU + KAL_X, (p.y - TH - .468f - PEN_YUK) / PEN_OLCU + .468f, p.z);
 #else
   return V(p.x, p.y - TH, p.z);
 #endif
+}
+static v3 pencereKoord(v3 p) {
+  v3 w = manzaraKoord(p);
+#ifdef WEB_ODA
+  float u = w.y - PEN_ORTA; w.y -= u < 0 ? 0 : u > PEN_UZAT ? PEN_UZAT : u;
+#endif
+  return w;
 }
 
 static float kutu(v3 p, float cx, float cy, float cz, float hx, float hy, float hz, float r) {   // köşeleri yuvarlak kutu
@@ -135,8 +144,9 @@ static float pencered(v3 p, int *m, int fine) {
   (void)fine; return d;
 }
 // ---- renkler ----
-static v3 manzara(float x, float y) {   // dışarısı: bulutlu aydınlık gök, beyaz apartmanlar, ağaçlar
-  v3 gok = mix3(hex(0xd5dde6), hex(0xf3f5f7), ss(.80f, 1.20f, y)); float bulut = fbm(V(x * 3.2f + 4, y * 6.5f, 1.7f)); gok = mix3(gok, hex(0xfdfdfd), .75f * ss(.50f, .74f, bulut)); v3 c = gok;
+// beyaz apartmanlar ve ağaçlar: c arkalarındaki gök (web'de dağlar da)
+static v3 sehir(float x, float y, v3 c) {
+  const v3 gok = c;
   static const float B[7][4] = {{-.66f, -.43f, .930f, 0}, {-.43f, -.27f, 1.010f, 1}, {-.27f, -.09f, .865f, 2}, {-.11f, .10f, 1.075f, 0}, {.10f, .23f, .905f, 1}, {.23f, .41f, 1.010f, 2}, {.41f, .60f, .885f, 0}};
   static const unsigned DUVAR[3] = {0xeceae4, 0xe2d9c8, 0xf4f3f0};
   for (int i = 0; i < 7; i++) { if (x < B[i][0] || x >= B[i][1] || y > B[i][2]) continue;
@@ -148,8 +158,31 @@ static v3 manzara(float x, float y) {   // dışarısı: bulutlu aydınlık gök
   float agac = .625f + .100f * noise(V(x * 8.5f + 2, 3, 0)) + .045f * noise(V(x * 31, 5, 0));
   float yaprak = agac + .012f * noise(V(x * 130, y * 130, 2)) - y;
   if (yaprak > 0) { c = mix3(hex(0x3d5433), hex(0x7d9658), ss(.30f, .75f, noise(V(x * 42, y * 42, 4)))); c = mix3(c, hex(0x2b3b26), .45f * ss(.55f, .80f, noise(V(x * 90, y * 90, 9)))); if (yaprak < .016f) c = mix3(c, gok, .30f); }
-  return mix3(c, hex(0xeef2f6), .12f);
+  return c;
 }
+#ifdef WEB_ODA
+// web odasında evlerin arkasında bulutlu gök ve arka arkaya yeşil dağlar
+static float sirt(float x, const float (*z)[3], int n) { float h = 0; for (int i = 0; i < n; i++) { float t = 1 - fabsf(x - z[i][0]) / z[i][1]; if (t > 0) h = maxf(h, z[i][2] * t * (2 - t) * .55f + z[i][2] * t * .45f); } return h; }
+static v3 daglar(float x, float y) {
+  v3 c = mix3(hex(0xc9def0), hex(0x6a9fd8), ss(1.05f, 1.90f, y));
+  static const float B[6][3] = {{-.36f, 1.66f, .17f}, {-.22f, 1.70f, .13f}, {.20f, 1.50f, .12f}, {.30f, 1.53f, .15f}, {.40f, 1.49f, .11f}, {.02f, 1.84f, .14f}};
+  float bulut = 0; for (int i = 0; i < 6; i++) { float dx = x - B[i][0], dy = (y - B[i][1]) * 1.7f; if (dy < -.04f) dy *= 1.5f; bulut = maxf(bulut, 1 - sqrtf(dx * dx + dy * dy) / B[i][2]); }   // altı yassı, üstü kabarık
+  bulut = ss(.02f, .55f, bulut + .80f * (fbm(V(x * 14, y * 17, 3.1f)) - .5f));
+  c = mix3(c, mix3(hex(0xc3ccda), hex(0xf4f6fa), ss(-.02f, .10f, y - 1.55f + .12f * (fbm(V(x * 9, y * 9, 1)) - .5f) + (x > .1f ? .12f : 0))), bulut);
+  static const float U[3][3] = {{-.30f, .42f, .40f}, {.24f, .36f, .28f}, {.55f, .25f, .18f}}, O[3][3] = {{.03f, .46f, .34f}, {-.58f, .34f, .22f}, {.52f, .36f, .24f}};
+  float uzak = 1.08f + sirt(x, U, 3) + .040f * (fbm(V(x * 11, .5f, 2)) - .5f), orta = .90f + sirt(x, O, 3) + .045f * (fbm(V(x * 17, 2.5f, 0)) - .5f);
+  float kir = .045f * (fbm(V(x * 18, y * 9, 3)) - .5f);   // yamaçların ışık sınırı düz çizgi olmasın
+  if (y < uzak) { float isik = ss(-.022f, .022f, sirt(x + .035f, U, 3) - sirt(x - .035f, U, 3) + kir); c = mul(mix3(hex(0x6f9488), hex(0x8fb0a8), ss(.20f, .02f, uzak - y)), (.88f + .14f * isik) * (.94f + .12f * fbm(V(x * 30, y * 30, 4)))); c = mix3(c, hex(0xc9def0), .22f); }
+  if (y < orta) { float isik = ss(-.025f, .025f, sirt(x + .035f, O, 3) - sirt(x - .035f, O, 3) + kir); c = mul(mix3(hex(0x3c6b3e), hex(0x5d8d4c), ss(.22f, .01f, orta - y)), (.84f + .24f * isik) * (.82f + .36f * fbm(V(x * 38, y * 38, 7)))); c = mix3(c, hex(0xc9def0), .08f); }
+  return c;
+}
+static v3 manzara(float x, float y) { return mix3(sehir(x, y, daglar(x, y)), hex(0xeef2f6), .07f); }
+#else
+static v3 manzara(float x, float y) {   // dışarısı: bulutlu aydınlık gök, beyaz apartmanlar, ağaçlar
+  v3 gok = mix3(hex(0xd5dde6), hex(0xf3f5f7), ss(.80f, 1.20f, y)); float bulut = fbm(V(x * 3.2f + 4, y * 6.5f, 1.7f)); gok = mix3(gok, hex(0xfdfdfd), .75f * ss(.50f, .74f, bulut));
+  return mix3(sehir(x, y, gok), hex(0xeef2f6), .12f);
+}
+#endif
 static v3 pencereRenk(v3 p, int m, float *spec, float *gl, float *sheen) {
   if (m == PKALORIFER) { *spec = .26f; *gl = 30; float u = (p.x - (KAL_X - KAL_EN + .055f)) / KAL_ADIM, ara = fabsf(u - floorf(u + .5f));   // dilim araları biraz koyu
     return p.y < KUST - .040f && ara > .36f && fabsf(p.x - KAL_X) < KAL_EN - .07f ? hex(0xc4bfb5) : hex(0xebe8e1); }
