@@ -330,6 +330,8 @@ detayli/sade hpeek r 30 12 1 5 301 250 266 223
 detayli/sade hside r 22 8.5 1 5 273 216 264 189
 detayli/sade hyan r 22 22 0 5 301 250 266 223
 detayli/sade kbak r 22 11 0 5 424 329 222 422
+detayli/sade knead l 30 10 0 7 245 325 134 307
+detayli/sade knead r 30 10 0 7 243 327 110 309
 detayli/sade kup r 36 22 0 7 460 464 248 446
 detayli/sade kuyku r 24 6 1 5 423 329 221 422
 detayli/sade land l 10 23 0 3 412 321 170 307
@@ -375,6 +377,7 @@ detayli/sade watch l 17 1 0 5 225 324 115 310
 detayli/sade watch r 17 1 0 5 223 324 109 310
 detayli/sade wback r 36 16 0 6 355 349 148 442
 detayli/sade window r 1 1 0 1 438 434 226 442
+detayli/sade wkus r 36 7.5 0 6 345 345 157 438
 detayli/sade wlook r 19 16 0 5 355 346 148 439
 detayli/sade wsit r 24 6 1 5 361 344 154 437
 detayli/sade wup r 30 24 0 6 460 464 248 446
