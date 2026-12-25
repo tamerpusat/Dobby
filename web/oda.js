@@ -349,7 +349,7 @@ function orteDobby(yer) {
   puanYaz(TR ? 'Üstünü örttün 🤍' : 'You tucked him in 🤍', 4);
 }
 // minderin kendi ölçüsünde (u en, w boy) yüzey: içi alçak, kenarı kabarık, dışı yer
-function minderKesiti(u, w) { const d = Math.max(Math.abs(u) - 0.150, Math.abs(w) - 0.095, 0); return d <= 0 ? MINDER_IC : d < 0.035 ? MINDER_IC + (MINDER_KENAR + 0.006 - MINDER_IC) * d / 0.035 : d < 0.085 ? MINDER_KENAR + 0.006 : Math.max(0, MINDER_KENAR + 0.006 - (d - 0.085) * 2.5); }
+function minderKesiti(u, w) { const d = Math.max(Math.abs(u) - 0.150, Math.abs(w) - 0.095, 0); return d <= 0 ? MINDER_IC : d < 0.035 ? MINDER_IC + (MINDER_KENAR + 0.006 - MINDER_IC) * d / 0.035 : d < 0.085 ? MINDER_KENAR + 0.006 : Math.max(0, MINDER_KENAR + 0.006 - (d - 0.085) * 1.2); }
 function minderYuzeyi(x, z) { const m = oda.yer('minder'), a = oda.esya.minder.rotation.y, dx = x - m.x, dz = z - m.z; return minderKesiti(Math.cos(a) * dx - Math.sin(a) * dz, Math.sin(a) * dx + Math.cos(a) * dz); }
 const minderSer = () => ortu.ser('minder', oda.yer('minder'), -oda.esya.minder.rotation.y, 0.47, 0.35, (u, w) => minderKesiti(u, w) + 0.008);
 function yatakSiniri(x, z) {   // örtü yatağın tahtalarının arasında kalır
